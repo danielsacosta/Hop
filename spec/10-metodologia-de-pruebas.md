@@ -60,6 +60,41 @@ Sondas iniciales:
 | `input.xinput` | input.xinput1_3 input.xinput1_4 | Mando virtual que inyecta una secuencia fija y la sonda la lee |
 | `video.mf` | video.mf | Decodifica un MP4 H.264 de prueba y compara un frame |
 | `cpu.avx2` | arch.avx arch.avx2 | Ejecuta instrucciones AVX2 y verifica el resultado con Rosetta 2 |
+| `runtime.vcrun` **(decisión de la spec)** | runtime.vcrun | Con el redistribuible de Visual C++ 2015–2022 instalado en el bottle: excepciones de C++, hilos y `std::filesystem` con un resultado fijo. Casi todo juego de Windows depende de este runtime |
+
+#### 10.3.1 Arquitectura en `covers`
+
+Cada sonda se compila para x86_64 e i686 y se corre en las dos (salvo `gfx.d3d12.basic_scene`, que solo existe en 64 bits). La corrida agrega a su `covers` la feature `arch.x86_64` o `arch.i386` según el binario. Así las 9 sondas cubren las dos arquitecturas sin sondas extra.
+
+#### 10.3.2 Catálogo de pruebas
+
+`probes/catalogo.toml` lista cada sonda con su id, nivel (`L3`), arquitecturas y `covers`. Es la fuente de `hop coverage` (7.1) y de `select_tests` del agente (11.3). Una prueba L0 verifica que el `covers` que escribe cada sonda en su `probe-result.json` coincide con el del catálogo; si no coincide, falla.
+
+#### 10.3.3 Orden de construcción por frecuencia
+
+Las sondas se construyen en el orden que cubra más juegos primero. Hasta tener datos de una biblioteca real, el orden es:
+
+| # | Sonda | Por qué va en este lugar |
+| --- | --- | --- |
+| 1 | `gfx.d3d9.fixed_and_sm3` | Criterio de cierre del canvas F1; juegos de 32 bits |
+| 2 | `gfx.d3d11.basic_scene` | Criterio de cierre del canvas F1; D3D11 + DXGI es la API de la mayoría de juegos de Steam actuales |
+| 3 | `runtime.vcrun` | La usan casi todos los juegos |
+| 4 | `audio.xaudio2` | Audio de la mayoría de juegos con Unity y Unreal |
+| 5 | `input.xinput` | Mando en casi todos los juegos con soporte de control |
+| 6 | `gfx.d3d11.compute` | Compute shaders de Unreal 4/5 y Unity moderno |
+| 7 | `cpu.avx2` | Juegos recientes que exigen AVX2 |
+| 8 | `video.mf` | Cinemáticas con Media Foundation |
+| 9 | `gfx.d3d12.basic_scene` | Solo corre con D3DMetal (P2); si no está instalado, compila pero se reporta «sin stack» |
+
+Cuando exista una biblioteca escaneada (`hop coverage --library` o `--dir`, 7.1), el orden de las sondas que falten y de las features nuevas sale de cuántos juegos usan cada feature, de mayor a menor.
+
+#### 10.3.4 Qué no cubren las sondas
+
+`platform.*`, `engine.*`, `drm.denuvo`, `runtime.dotnet`, `runtime.physx`, `video.bink`, `video.dshow`, `audio.fmod`, `audio.wwise`, `audio.dsound`, `input.dinput8` e `input.rawinput` no tienen sonda inicial: se cubren con L2, L4 y L5. `hop coverage` las muestra como `sin_prueba_local` para que el usuario sepa cuánto de su biblioteca se puede predecir antes de tener el Mac mini.
+
+#### 10.3.5 Validación en una Mac de desarrollo
+
+Las sondas de gráficos, `cpu.avx2`, `runtime.vcrun` y `video.mf` se validan completas en cualquier Mac con un stack instalado. `audio.xaudio2` necesita un dispositivo de loopback e `input.xinput` el mando virtual: si la Mac no los tiene o falta un permiso de macOS, la sonda corre y verifica que el dispositivo abre, y la comparación completa se marca `pendiente_runner` en vez de verde. Nunca se marca verde algo que no se midió.
 
 ### 10.4 Replay de trazas
 

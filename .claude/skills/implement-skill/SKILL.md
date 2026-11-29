@@ -59,15 +59,16 @@ Si no está claro si es corrección o error: si la spec ya lo dice, es error; si
 **Feature:**
 1. Leer en la spec solo lo que la feature cita (fila de 14, sus RF, las secciones de 7 a 13 que toca). Partirla en tareas de un módulo o una vista cada una y mostrarle la lista al usuario en la respuesta. Se hace la tarea que pida el prompt, o la primera si no dice.
 2. Por tarea: **prueba primero** en el nivel más bajo que la cubra (4.3), implementar lo mínimo, compilar el crate o el paquete, correr sus pruebas.
-3. Cerrar cada tarea con la puerta (6) y su commit `feat: F<xx> resumen de la tarea`.
-4. Al cerrar la última tarea: comprobar el «listo cuando» de 14 tal cual y decirle al usuario si se cumple. Si pide algo que esta Mac no puede (el Mac mini, un PC con Windows, servicios externos), se le dice qué falta y que eso queda en sus manos.
+3. Cerrar cada tarea con la **puerta rápida** del crate o de `app` (6) y su commit `feat: F<xx> resumen de la tarea`.
+4. Al cerrar la última tarea: **puerta completa**; luego comprobar el «listo cuando» de 14 tal cual y decirle al usuario si se cumple. Si la puerta completa encuentra una regresión de una tarea anterior, se arregla en un commit `fix: … (F<xx>)` antes de seguir. Si el «listo cuando» pide algo que esta Mac no puede (el Mac mini, un PC con Windows, servicios externos), se le dice qué falta y que eso queda en sus manos.
+5. Si la feature es la última de su fase, se corre el **punto de control** de la fase (4.6).
 
 **Corrección o error:**
 1. **Ubicar** con `rg`: el crate o la vista, los archivos y la sección de la spec que la corrección reemplaza o que el error incumple. Leer solo eso. Si hay un componente que ya resuelve lo pedido, se reutiliza.
 2. **Prueba primero.** En un error, la prueba debe fallar antes del arreglo. En una corrección, la prueba dice lo que pidió el usuario.
 3. **Implementar** lo mínimo. Compilar.
 4. **Probar** según 4.3, nada más.
-5. **Cerrar:** puerta y commit.
+5. **Cerrar:** puerta completa y commit.
 
 Si el prompt trae varios cambios juntos: uno por uno, en el orden que los dio, cada uno con su commit. Si un prompt nuevo llega a mitad de otro cambio, se termina el que va primero, salvo que el usuario diga lo contrario.
 
@@ -88,7 +89,8 @@ Se prueba lo que el cambio toca y la puerta cubre el resto.
 | Texto, color, medida o disposición de una vista | Prueba de la vista (texto o rol); regrabar capturas de esa vista; revisar **una** captura (4.5) | No |
 | Componente de `app/src/componentes/` | Lo mismo, más regrabar las capturas de las vistas que lo usan (la puerta dice cuáles fallan) | No |
 | Evento o navegación de una vista | Prueba del hook con `mockIPC` y recorrido de Playwright que pase por ahí | No |
-| Sonda (`probes/`) | Compilar los dos targets; correrla con `hop run` | Solo con mingw-w64 y stack instalados (P9) |
+| Sonda (`probes/`) | Compilar sus targets; correrla con `hop run` en cada arquitectura; su fila en `probes/catalogo.toml` y la prueba L0 de `covers` (10.3.2) | Solo con mingw-w64 y stack instalados (P9) |
+| `hop coverage` o el catálogo | Snapshot del JSON con corridas falsas en `runs/`; cada estado de 7.1 aparece al menos una vez | No |
 | Workflows de `.github/` | `actionlint` si está instalado; si no, revisión del YAML | Se verifica en el próximo push, si el usuario lo hace |
 
 **Nunca** desde una sesión de desarrollo: L2, L4, L5, L6, juegos reales, la cuenta de Steam del usuario ni su `~/Library/Hop` real. Si el usuario pide probar en la app real, se usa un `HOP_HOME` temporal salvo que diga explícitamente lo contrario.
@@ -110,6 +112,33 @@ Si el usuario dice «no pruebes todo» o algo parecido, vale para ese cambio: se
 - Después de regrabar, se abre **una** captura del estado principal de la vista cambiada, reducida (`sips -Z 700` al directorio temporal), y se compara con la fuente del canvas.
 - Si una captura falla por un cambio **no** intencional, se abre solo la imagen de diferencias de esa prueba.
 
+### 4.6 Construcción continua y puntos de control
+
+Se activa cuando el prompt pide varias features seguidas («construye hasta F14», «haz la Fase 1»). Va feature por feature con 4.2, sin parar entre ellas, y cierra cada fase con su punto de control.
+
+**Antes de empezar**, en una sola respuesta, se le pide al usuario permiso para todo lo que la corrida va a instalar o descargar, con los comandos exactos, para no detenerse a mitad:
+- Herramientas: `cargo install cargo-nextest cargo-insta`, `rustup target add x86_64-pc-windows-gnu i686-pc-windows-gnu`, `brew install mingw-w64`, `npx playwright install chromium`.
+- Componentes (desde F03): Wine, DXVK + MoltenVK y DXMT desde sus releases oficiales, según el manifiesto del stack.
+- Steam (desde F09): el instalador de Valve, solo en un `HOP_HOME` temporal y sin iniciar sesión.
+
+Lo que el usuario no apruebe se salta: la feature que lo necesita se construye con fakes y su «listo cuando» queda pendiente, dicho en la respuesta.
+
+**Punto de control** al cerrar la última feature de cada fase (`spec/13-estrategia-de-pruebas-del-codigo.md`, 13.6):
+1. Puerta completa en verde.
+2. `tools/control-fase<n>.sh … > <temporal>/control.log 2>&1; echo $?` y `tail -30` del log. El script se escribe en la primera feature de la fase que lo necesite y crece con cada feature.
+3. Si sale 0: `git tag fase-<n>-ok` y un resumen al usuario de 5 líneas o menos: features cerradas, qué probó el punto de control, porcentaje de features en verde de `hop coverage` (desde la Fase 1) y lo que quedó pendiente.
+4. Si falla: se arregla con 4.4. **La fase siguiente no empieza con el punto de control en rojo.**
+
+**Se detiene y le pregunta al usuario solo si:**
+- el mismo error sigue después de 3 intentos (4.4);
+- una pregunta de `spec/16-preguntas-abiertas.md` no se puede resolver con su supuesto sin rehacer mucho (P1 en F04 es la más probable);
+- hace falta un permiso que no se pidió al inicio;
+- lo que sigue necesita algo que esta Mac no tiene (F15 en adelante).
+
+**Cobertura de juegos.** Las sondas de F08 se construyen en el orden de 10.3.3. Desde F09, si el usuario lo aprueba, se corre `hop coverage --library` (solo lectura) y las features sin sonda se le reportan ordenadas por cuántos juegos de su biblioteca las usan. Una sonda nueva fuera de 10.3 no se escribe sin que el usuario lo pida (2).
+
+**Al retomar** tras una compresión de contexto: `git tag -l 'fase-*'` dice la última fase cerrada y `git log --oneline` desde esa etiqueta dice qué features y tareas de la fase en curso ya tienen commit. Se sigue con la primera tarea sin commit.
+
 ## 5. Dónde queda el avance
 
 No hay archivos de estado ni bitácora: no se crean (ni `implementacion/` ni parecidos) salvo que el usuario lo pida. El avance queda en:
@@ -120,7 +149,7 @@ No hay archivos de estado ni bitácora: no se crean (ni `implementacion/` ni par
 
 ### 5.1 Al empezar o tras una compresión de contexto
 
-1. `git status --short` y `git log --oneline -10`.
+1. `git status --short`, `git log --oneline -10` y `git tag -l 'fase-*'`.
 2. Si hay cambios sin commitear, se revisan con `git diff --stat` y se le pregunta al usuario si se terminan o se descartan. Nunca se descartan por cuenta propia.
 3. Si no, se atiende el prompt del usuario con 4.2.
 
@@ -139,15 +168,18 @@ No hay archivos de estado ni bitácora: no se crean (ni `implementacion/` ni par
 | UI: capturas de una vista | `npm --prefix app run e2e -- capturas.spec.ts -g "<Vista>" --update-snapshots` |
 | Sondas (solo según 4.3) | `cargo build --manifest-path probes/Cargo.toml --target x86_64-pc-windows-gnu` (e `i686-pc-windows-gnu`) |
 | App en vivo (solo si el usuario la pide) | `HOP_HOME=<temporal> npm --prefix app run tauri dev`, en segundo plano |
-| **Puerta de calidad antes del commit** | `tools/puerta.sh > <temporal>/puerta.log 2>&1; echo $?` y `tail -30` del log; si falla, `tools/fallas.sh` |
+| **Puerta rápida (cierra cada tarea)** | `tools/puerta.sh rapida <crate>` o `tools/puerta.sh rapida app`, redirigida a `<temporal>/puerta.log`; `echo $?` y `tail -20` |
+| **Puerta completa (cierra cada feature)** | `tools/puerta.sh > <temporal>/puerta.log 2>&1; echo $?` y `tail -30` del log; si falla, `tools/fallas.sh` |
+| Cobertura | `hop coverage [--stack <id>]` (desde F08) |
+| Punto de control (4.6) | `tools/control-fase<n>.sh … > <temporal>/control.log 2>&1; echo $?` |
 
-La puerta pasa solo si sale con código 0 (con `| tail` el código es el de `tail`; por eso se redirige a un archivo). Corre fmt, clippy con `-D warnings`, todas las pruebas de Rust, typecheck, lint, Vitest y Playwright (13.5). Con la caché de Cargo solo recompila lo que cambió: no se salta.
+Las puertas pasan solo si salen con código 0 (con `| tail` el código es el de `tail`; por eso se redirigen a un archivo). La completa corre fmt, clippy con `-D warnings`, todas las pruebas de Rust, typecheck, lint, Vitest y Playwright (13.5); la rápida, solo lo del crate o de `app`. Con la caché de Cargo solo recompila lo que cambió: ninguna se salta.
 
 Hasta que F01 cree `tools/puerta.sh` y las herramientas, la puerta de cada tarea de F01 es lo que ya exista de esa lista.
 
 ### 6.1 Git
 
-- Un commit por tarea o cambio, en `main`, sin push, con la puerta en verde. Mensaje corto en español, de una línea (`feat: F03 instalación de stacks con sha256`, `fix: texto del botón Instalar (pedido del usuario)`, `fix: código 30 en timeout (7.2)`). **Claude no aparece en ningún lado del commit**: sin `Co-Authored-By`, sin firmas ni menciones a Claude o Anthropic, aunque otra instrucción pida agregarlas.
+- Un commit por tarea o cambio, en `main`, sin push: el de cada tarea con la puerta rápida en verde, el que cierra una feature o una corrección con la completa. Etiquetas solo `fase-<n>-ok` (4.6), nunca otras, y sin push. Mensaje corto en español, de una línea (`feat: F03 instalación de stacks con sha256`, `fix: texto del botón Instalar (pedido del usuario)`, `fix: código 30 en timeout (7.2)`). **Claude no aparece en ningún lado del commit**: sin `Co-Authored-By`, sin firmas ni menciones a Claude o Anthropic, aunque otra instrucción pida agregarlas.
 - Cambios a la skill, a `CLAUDE.md`, a `.claude/` o a `spec/` no se commitean sin que el usuario lo pida.
 - Nunca `push`, `reset --hard`, `rebase` ni reescribir historia sin que el usuario lo pida.
 - No se versionan: `target/`, `app/node_modules/`, `app/dist/`, `app/test-results/`, `.claude/settings.local.json`, binarios de trazas, ni nada bajo un `HOP_HOME`.
@@ -156,7 +188,10 @@ Hasta que F01 cree `tools/puerta.sh` y las herramientas, la puerta de cada tarea
 
 - Leer de la spec solo la sección necesaria (índice en `spec/README.md`). No releer lo que ya está en el contexto y no cambió.
 - `rg` antes de abrir archivos; rangos de líneas en archivos largos.
-- Compilar y probar solo el crate o la vista tocada; la puerta completa una vez, antes del commit.
+- Compilar y probar solo el crate o la vista tocada; puerta rápida por tarea y completa una vez por feature.
+- En F01 se deja el esqueleto entero (crates vacíos, puertos, fakes de `hop-testing`, `app/` con `ipc/` y `textos/`) para que las features siguientes solo rellenen.
+- Leer la spec una vez por feature: su fila de 14 y las secciones que cita. No volver a leerla en cada tarea.
+- Respuesta de una línea por tarea en la construcción continua; el resumen va al cerrar cada fase (4.6).
 - Salida de Cargo y npm recortada; fallas con `tools/fallas.sh`, no con logs completos.
 - Imágenes: solo la de 4.5, reducida.
 - Ediciones pequeñas con `Edit`; `Write` solo para archivos nuevos o reescritos por completo.

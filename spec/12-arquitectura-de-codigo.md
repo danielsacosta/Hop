@@ -57,7 +57,7 @@ hop/
 │   │   └── main.tsx, rutas.tsx
 │   ├── e2e/                      Playwright con mockIPC (13.3)
 │   └── package.json
-├── probes/                       workspace aparte: sondas hop-probe (crate windows), targets windows-gnu
+├── probes/                       workspace aparte: sondas hop-probe (crate windows), targets windows-gnu; catalogo.toml (10.3.2)
 ├── agent/                        (F19) orquestador con Claude Agent SDK
 ├── schemas/                      JSON Schema generados (perfil, run, probe-result, salidas del CLI)
 ├── traces/                       manifiestos de trazas (los binarios van a R2)

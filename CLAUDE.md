@@ -11,7 +11,7 @@ App de escritorio para macOS (Apple Silicon, macOS 14+) que corre juegos de Stea
 - El usuario dirige la implementación con sus prompts: cada prompt dice qué se hace. No hay archivos de seguimiento; el avance vive en los commits (`git log`). No crees archivos de estado, bitácora ni decisiones salvo que el usuario lo pida.
 - Sin subagentes, workflows ni sesiones paralelas: están bloqueados en `.claude/settings.json`. Todo el trabajo ocurre en la sesión actual. El «agente de pruebas» de `spec/11-agente-de-pruebas-y-ci.md` es código del producto, no una forma de trabajar.
 - Nunca desde una sesión: pruebas L2 a L6, juegos reales, la cuenta de Steam del usuario ni su `~/Library/Hop` real (usa un `HOP_HOME` temporal). Nunca instales herramientas (brew, cargo install, Playwright) ni descargues Wine, traductores o Steam sin permiso del usuario.
-- Commits: uno por tarea o cambio, con la puerta en verde, en `main` y sin push (skill, 6.1). Ningún otro commit sin que el usuario lo pida. En los commits no aparece Claude en ningún lado: sin `Co-Authored-By` ni menciones a Claude o Anthropic.
+- Commits: uno por tarea o cambio, en `main` y sin push: cada tarea con la puerta rápida en verde, cada feature cierra con la completa (skill, 6.1). Cada fase cierra con su punto de control y la etiqueta `fase-<n>-ok` (skill, 4.6). Ningún otro commit sin que el usuario lo pida. En los commits no aparece Claude en ningún lado: sin `Co-Authored-By` ni menciones a Claude o Anthropic.
 - Lo que pide el usuario en el prompt manda sobre la spec; si la contradice, avisa en una línea qué sección reemplaza (skill, 1).
 
 ## Dónde está cada cosa
@@ -26,13 +26,16 @@ App de escritorio para macOS (Apple Silicon, macOS 14+) que corre juegos de Stea
 | Fases y features (F01–F21) | `spec/14-fases.md` |
 | Preguntas abiertas con su supuesto | `spec/16-preguntas-abiertas.md` |
 | Diseño exacto (marcado, CSS, SVG) | `spec/diseno/README.md` y `spec/diseno/fuente/` |
-| Avance | `git log --oneline` (un commit por tarea con su `F<xx>`) |
+| Avance | `git log --oneline` (un commit por tarea con su `F<xx>`) y `git tag -l 'fase-*'` (fases cerradas) |
 
 ## Comandos
 
 | Para | Comando |
 | --- | --- |
-| Puerta de calidad | `tools/puerta.sh` (desde F01) |
+| Puerta completa (cierra cada feature) | `tools/puerta.sh` (desde F01) |
+| Puerta rápida (cierra cada tarea) | `tools/puerta.sh rapida <crate\|app>` |
+| Punto de control de una fase | `tools/control-fase<n>.sh` (13.6) |
+| Cobertura de features | `hop coverage` (desde F08) |
 | Resumen de pruebas fallidas | `tools/fallas.sh` |
 | Pruebas de un crate | `cargo nextest run -p <crate>` |
 | Pruebas de una vista | `npm --prefix app test -- --run src/vistas/<Vista>` |

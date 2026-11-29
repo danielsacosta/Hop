@@ -57,3 +57,19 @@ Corre solo si hay un stack instalado en la máquina (`HOP_L1_STACK=<stack_id>`);
 7. `npm --prefix app run e2e`
 
 Sale con 0 solo si todo pasa. No incluye L1 ni nada de 10.2 desde L2.
+
+**Puerta rápida** (`tools/puerta.sh rapida <crate>` o `tools/puerta.sh rapida app`): fmt, clippy y pruebas de un solo crate, o typecheck, lint y Vitest de la interfaz. Es la que cierra cada tarea; la completa cierra cada feature (skill, 4.2).
+
+### 13.6 Puntos de control por fase
+
+Cada fase cierra con un script de `tools/` que prueba de punta a punta contra el código real, no contra fakes. Corre después de la puerta completa y sale con 0 solo si todo pasa. Al pasar, se crea la etiqueta de git `fase-<n>-ok` sobre ese commit.
+
+| Fase | Script | Qué prueba |
+| --- | --- | --- |
+| 0 | `tools/control-fase0.sh` | La puerta completa en verde; `cargo tauri build --debug` termina; el binario abre con un `HOP_HOME` temporal y sigue vivo a los 5 s |
+| 1 | `tools/control-fase1.sh <stack_id>` | Con un stack real en un `HOP_HOME` temporal: `hop stack list` lo muestra; `hop bottle create` + `hop run` del exe de consola sale 0; `reset` conserva un archivo de partida; `hop scan` sobre `fixtures/exe/` da los vectores esperados; las 9 sondas corren en sus arquitecturas y ninguna da rojo (10.3.5); `hop coverage` sale 0 y su JSON se guarda como evidencia; L1 completo (`--profile l1`) |
+| 2 | `tools/control-fase2.sh <stack_id>` | El recorrido completo de Playwright (13.3); la prueba de humo `app/src-tauri/tests/humo.rs`, que llama a los comandos Tauri reales (sin webview) sobre `hop-core` real en un `HOP_HOME` temporal: instalar el stack, `steam install` y `steam status` (sin iniciar sesión), `library list` vacía sin error, y lanzar la sonda `gfx.d3d11.basic_scene` desde el comando de «Jugar» con métricas en vivo hasta el cierre |
+
+Las fases 3 a 7 tienen su punto de control en su «listo cuando» (14), porque necesitan el Mac mini o servicios externos.
+
+Cada punto de control imprime al final un resumen corto: pasos en verde, pasos en rojo y, desde la Fase 1, el porcentaje de features de 9.2 en verde según `hop coverage`.

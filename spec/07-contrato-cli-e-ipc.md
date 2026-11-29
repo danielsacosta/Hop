@@ -30,6 +30,7 @@ Agregados por la spec para cubrir RF-01 a RF-42 con la misma regla **(decisión 
 | `hop profiles update` | Descarga y verifica el JSON firmado de perfiles | RF-50 |
 | `hop settings get\|set <clave> [valor]` | Ajustes de la app | RF-40 a RF-42 |
 | `hop report <run_id> [--send]` | Arma el reporte de telemetría; solo lo envía con `--send` | RF-53 |
+| `hop coverage [--stack <stack_id>] [--library \| --dir <carpeta>]` | Cobertura del mapa de features (10.3.2): por feature, si es bloqueante, qué pruebas la cubren y su estado (`verde`, `rojo`, `inestable`, `pendiente_runner`, `sin_prueba_local`, `sin_prueba`) según las corridas en `runs/`. Con `--library` (biblioteca de Steam, desde F09) o `--dir` (cualquier carpeta con juegos de Windows, solo lectura), agrega cuántos juegos usan cada feature y el porcentaje de juegos con todas sus features en verde | 9.3, 10.3.3 |
 
 ### 7.2 Salida y códigos
 

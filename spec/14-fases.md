@@ -18,7 +18,7 @@ Las Fases 1 y 3 a 7 son el «orden de construcción» del canvas (F1 a F6 de la 
 | F05 | Launcher y métricas: `hop run`, `hop capture` | L1 completo: logs, exit code, timeout 30, limpieza; captura con entropía |
 | F06 | hop-scan: `hop scan` | Corpus de `fixtures/exe/` en verde; bloqueantes detectados |
 | F07 | Perfiles: capas, firma, caché, `profile resolve` | L0 de 13.2 para `profiles`; `profiles.json` de prueba firmado |
-| F08 | hop-probe D3D9 (32 bits) y D3D11 (64 bits) + `hop-oracle` | Las dos sondas dan verde con `hop run` en un stack real (criterio del canvas F1) |
+| F08 | `hop-oracle`, las 9 sondas de 10.3 en el orden de 10.3.3, `probes/catalogo.toml` y `hop coverage` | Las sondas D3D9 (32 bits) y D3D11 (64 bits) dan verde con `hop run` en un stack real (criterio del canvas F1); las 9 compilan para sus arquitecturas; cada una da verde, `pendiente_runner` (10.3.5) o «sin stack» (D3D12 sin D3DMetal), nunca rojo; `hop coverage` reporta el estado de las 45 features de 9.2 |
 
 ### Fase 2 · App usable (spec)
 
@@ -62,5 +62,7 @@ Las Fases 1 y 3 a 7 son el «orden de construcción» del canvas (F1 a F6 de la 
 | --- | --- | --- |
 | F20 | `explore_game` y scripts de L5 | 15 juegos tienen script grabado por el agente |
 | F21 | Telemetría opt-in (RF-53) y `hop-telemetry` | La telemetría alimenta el mapa |
+
+Cada fase cierra con su **punto de control** (13.6): una prueba de punta a punta contra el código real. Una fase no está cerrada hasta que su punto de control da verde, y la siguiente no empieza antes.
 
 Requisitos fuera de esta Mac (Mac mini M4 self-hosted, PC con Windows para trazas, Supabase o Neon, R2, cuenta de Steam de pruebas) los consigue el usuario; al llegar a una feature que los necesita, la sesión le dice qué falta.

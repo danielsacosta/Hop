@@ -164,7 +164,7 @@ Cuatro reglas: **(1)** pasa o falla lo decide código determinista, nunca una pe
 | **L0** Unitarias | Lógica de Rust, parsers de Steam, perfiles, hop-scan contra un corpus de exe; interfaz con `mockIPC` | GitHub Actions macOS arm64 | Cada push |
 | **L1** Integración | Crear un bottle, lanzar un exe de consola, logs, exit code, limpieza | GitHub Actions macOS arm64 | Cada push |
 | **L2** Conformance | Suites de Wine para d3d8, d3d9, d3d10core, d3d11 y dxgi contra cada traductor | Mac mini M4 | Cada PR |
-| **L3** Sondas | Exe de Windows propios y deterministas (gráficos, audio, input, video, CPU) en 32 y 64 bits | Mac mini M4 | Cada PR |
+| **L3** Sondas | Exe de Windows propios y deterministas (gráficos, audio, input, video, CPU y runtime de Visual C++) en 32 y 64 bits | Mac mini M4 | Cada PR |
 | **L4** Trazas | Replay con apitrace de escenas de juegos reales contra referencias de Windows | Mac mini M4 | Cada merge |
 | **L5** Juegos reales | Oráculo genérico sobre 15 a 20 juegos representativos | Mac mini M4 | Cada noche |
 | **L6** Telemetría | Reportes opt-in de usuarios con el mismo oráculo | Equipos de usuarios | Continuo |
@@ -181,6 +181,8 @@ Los **oráculos** convierten métricas en verde o rojo, con umbrales versionados
 | Pantalla válida | Entropía de la captura > 3,0 bits |
 | Sin errores | Ninguna ventana de error de Wine ni línea `err:` fatal |
 | Memoria · Arranque | Crece < 15 % entre los segundos 30 y 90 · primer frame en ≤ 45 s |
+
+`hop coverage` dice, feature por feature, qué está en verde y cuánto de una biblioteca se puede predecir. Las sondas se construyen en el orden que cubre más juegos primero: D3D9 y D3D11, runtime de Visual C++, XAudio2, XInput, compute, AVX2, Media Foundation y D3D12.
 
 Una prueba que pasa en un reintento queda marcada como **inestable**. Si sale inestable 3 veces en 7 días, entra en **cuarentena**.
 
@@ -244,7 +246,7 @@ hop/
 | Fase | Contenido | Features |
 | --- | --- | --- |
 | 0 · Base | Workspace, app vacía, puerta de calidad, CI de push | F01 |
-| 1 · Harness | CLI, stacks, bottles, launcher, hop-scan, perfiles, primeras sondas D3D9 y D3D11 | F02–F08 |
+| 1 · Harness | CLI, stacks, bottles, launcher, hop-scan, perfiles, las 9 sondas iniciales y `hop coverage` | F02–F08 |
 | 2 · App usable | Steam integrado y las 8 vistas de la interfaz | F09–F14 |
 | 3 · Conformance | Suites de Wine en L2, `hop-results` y tablero | F15–F16 |
 | 4 · Trazas | L4 con apitrace | F17 |
@@ -272,7 +274,7 @@ cargo nextest run -p hop-core
 npm --prefix app run tauri dev
 ```
 
-La puerta de calidad corre, en orden: `cargo fmt`, `clippy` con `-D warnings`, las pruebas de Rust, typecheck, lint, Vitest y Playwright. Cada cambio entra con la puerta en verde. Las reglas de trabajo, incluidas las de las sesiones con Claude Code, están en [CLAUDE.md](CLAUDE.md) y en [la skill de implementación](.claude/skills/implement-skill/SKILL.md).
+Cada tarea cierra con la puerta rápida de su crate (`tools/puerta.sh rapida <crate>`), cada feature con la completa y cada fase con un punto de control de punta a punta contra el código real, que deja la etiqueta `fase-<n>-ok`. La puerta completa corre, en orden: `cargo fmt`, `clippy` con `-D warnings`, las pruebas de Rust, typecheck, lint, Vitest y Playwright. Cada cambio entra con la puerta en verde. Las reglas de trabajo, incluidas las de las sesiones con Claude Code, están en [CLAUDE.md](CLAUDE.md) y en [la skill de implementación](.claude/skills/implement-skill/SKILL.md).
 
 ## Documentación
 
