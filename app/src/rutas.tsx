@@ -1,9 +1,26 @@
-import { Route, Routes } from 'react-router';
+import { useEffect } from 'react';
+import { Route, Routes, useNavigate } from 'react-router';
+import { ipc } from './ipc';
+import { Bienvenida } from './vistas/Bienvenida';
 
-// 12.5: una ruta por vista de 5.1. Se llenan desde F10.
+/// «/»: sin Steam o sin sesión va al primer arranque (V1); si no, a la biblioteca (V2).
+function Arranque() {
+  const navegar = useNavigate();
+  useEffect(() => {
+    ipc
+      .steamStatus()
+      .then((s) => navegar(s.instalado && s.sesion ? '/biblioteca' : '/bienvenida', { replace: true }))
+      .catch(() => navegar('/bienvenida', { replace: true }));
+  }, [navegar]);
+  return <main aria-label="Hop" />;
+}
+
+// 12.5: una ruta por vista de 5.1.
 export function Rutas() {
   return (
     <Routes>
+      <Route path="/" element={<Arranque />} />
+      <Route path="/bienvenida" element={<Bienvenida />} />
       <Route path="*" element={<main aria-label="Hop" />} />
     </Routes>
   );

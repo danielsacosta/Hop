@@ -1,6 +1,57 @@
-// 12.3: único módulo que llama a @tauri-apps/api. Las vistas solo usan estas funciones.
+// 12.3: único módulo que llama a @tauri-apps/api. Cada función es un comando de
+// hop_model::ipc::COMANDOS con el tipo de salida generado en tipos.ts.
 import { invoke } from '@tauri-apps/api/core';
+import { listen, type UnlistenFn } from '@tauri-apps/api/event';
+import type {
+  AccionSteam,
+  Ajustes,
+  Almacenamiento,
+  Biblioteca,
+  Bottle,
+  PerfilResuelto,
+  Run,
+  StackInstall,
+  StackList,
+  SteamStatus,
+} from './tipos';
+
+export type * from './tipos';
+
+export interface Marcas {
+  appid: number;
+  favorito: boolean;
+  oculto: boolean;
+  avisar: boolean;
+}
+
+export interface Progreso {
+  tarea: string;
+  bytes: number;
+  total: number | null;
+}
+
+export type Marca = 'favorite' | 'hidden' | 'notify';
 
 export const ipc = {
-  invoke,
+  stackList: () => invoke<StackList>('stack_list'),
+  stackInstall: (stackId: string) => invoke<StackInstall>('stack_install', { stackId }),
+  steamStatus: () => invoke<SteamStatus>('steam_status'),
+  steamInstall: () => invoke<AccionSteam>('steam_install', { stackId: null }),
+  steamLogin: () => invoke<AccionSteam>('steam_login'),
+  steamLogout: () => invoke<AccionSteam>('steam_logout'),
+  libraryList: () => invoke<Biblioteca>('library_list'),
+  libraryInstall: (appid: number) => invoke<AccionSteam>('library_install', { appid }),
+  libraryVerify: (appid: number) => invoke<AccionSteam>('library_verify', { appid }),
+  librarySet: (appid: number, marca: Marca, valor: boolean) => invoke<Marcas>('library_set', { appid, marca, valor }),
+  libraryOpen: (appid: number) => invoke<AccionSteam>('library_open', { appid }),
+  profileResolve: (appid: number) => invoke<PerfilResuelto>('profile_resolve', { appid }),
+  profileSet: (appid: number, clave: string, valor: string) => invoke<PerfilResuelto>('profile_set', { appid, clave, valor }),
+  profileReset: (appid: number) => invoke<PerfilResuelto>('profile_reset', { appid }),
+  sessionStatus: (runId: string) => invoke<Run>('session_status', { runId }),
+  sessionKill: (runId: string) => invoke<Run>('session_kill', { runId }),
+  bottleReset: (bottleId: string) => invoke<Bottle>('bottle_reset', { bottleId }),
+  settingsGet: () => invoke<Ajustes>('settings_get'),
+  settingsSet: (clave: string, valor: string) => invoke<Ajustes>('settings_set', { clave, valor }),
+  storage: () => invoke<Almacenamiento>('storage'),
+  alProgreso: (f: (p: Progreso) => void): Promise<UnlistenFn> => listen<Progreso>('progreso', (e) => f(e.payload)),
 };

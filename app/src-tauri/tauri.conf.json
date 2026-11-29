@@ -21,7 +21,7 @@
         "theme": "Dark"
       }
     ],
-    "security": { "csp": "default-src 'self'; img-src 'self' asset: data:; style-src 'self' 'unsafe-inline'" }
+    "security": { "csp": "default-src 'self'; img-src 'self' asset: data: https://cdn.cloudflare.steamstatic.com; style-src 'self' 'unsafe-inline'" }
   },
   "bundle": {
     "active": true,

@@ -57,7 +57,7 @@ export type BottleBorrado = { bottle_id: string, };
 
 export type FinRun = "corriendo" | "salio" | "vivo_al_final" | "timeout" | "forzado";
 
-export type Muestra = { t_s: number, rss_kb: bigint, cpu: number, };
+export type Muestra = { t_s: number, rss_kb: number, cpu: number, };
 
 export type Run = { run_id: string, 
 /**
@@ -67,7 +67,7 @@ exe: string, args: Array<string>, stack_id: string, bottle_id: string,
 /**
  * Segundos Unix.
  */
-inicio: bigint, fin: bigint | null, estado: FinRun, pid: number | null, exit_code: number | null, 
+inicio: number, fin: number | null, estado: FinRun, pid: number | null, exit_code: number | null, 
 /**
  * Salida estándar del proceso.
  */
@@ -187,7 +187,7 @@ juegos: number | null, juegos_en_verde: number | null, };
 
 export type Cuenta = { usuario: string, nombre_visible: string, };
 
-export type Descarga = { appid: number, nombre: string, bytes: bigint, total: bigint, 
+export type Descarga = { appid: number, nombre: string, bytes: number, total: number, 
 /**
  * 0 a 100.
  */
@@ -197,11 +197,11 @@ export type SteamStatus = { instalado: boolean, sesion: Cuenta | null, corriendo
 
 export type VeredictoJuego = "funciona_perfecto" | "jugable" | "deberia_funcionar" | "no_compatible";
 
-export type Juego = { appid: number, nombre: string, desarrollador: string | null, genero: string | null, instalado: boolean, tamano_bytes: bigint, minutos_jugados: bigint, 
+export type Juego = { appid: number, nombre: string, desarrollador: string | null, genero: string | null, instalado: boolean, tamano_bytes: number, minutos_jugados: number, 
 /**
  * Segundos Unix; `None` si nunca se jugó.
  */
-ultima_vez: bigint | null, favorito: boolean, oculto: boolean, avisar: boolean, 
+ultima_vez: number | null, favorito: boolean, oculto: boolean, avisar: boolean, 
 /**
  * `None` mientras no hay datos para decidir (P5).
  */
@@ -218,3 +218,35 @@ carpeta: string | null, };
 export type Biblioteca = { juegos: Array<Juego>, };
 
 export type AccionSteam = { accion: string, detalle: string, };
+
+export type Ajustes = { 
+/**
+ * «Actualizar automáticamente» (solo cuando no se está jugando).
+ */
+actualizar_auto: boolean, 
+/**
+ * «Abrir Hop al iniciar la Mac».
+ */
+abrir_al_iniciar: boolean, 
+/**
+ * `es` o `en` (P6: solo `es` tiene textos).
+ */
+idioma: string, 
+/**
+ * Reportes opt-in (RF-53).
+ */
+telemetria: boolean, };
+
+export type Almacenamiento = { juegos_bytes: number, componentes_bytes: number, 
+/**
+ * Bytes libres en el disco de `HOP_HOME`.
+ */
+libres_bytes: number, 
+/**
+ * Bytes totales del disco de `HOP_HOME`.
+ */
+total_bytes: number, 
+/**
+ * Carpeta de juegos de Steam, como la muestra V7 (`~/Library/Hop/Steam`).
+ */
+carpeta_juegos: string, };

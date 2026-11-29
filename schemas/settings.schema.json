@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ajustes",
+  "description": "`hop settings get`.",
+  "type": "object",
+  "properties": {
+    "abrir_al_iniciar": {
+      "description": "«Abrir Hop al iniciar la Mac».",
+      "type": "boolean"
+    },
+    "actualizar_auto": {
+      "description": "«Actualizar automáticamente» (solo cuando no se está jugando).",
+      "type": "boolean"
+    },
+    "idioma": {
+      "description": "`es` o `en` (P6: solo `es` tiene textos).",
+      "type": "string"
+    },
+    "telemetria": {
+      "description": "Reportes opt-in (RF-53).",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "actualizar_auto",
+    "abrir_al_iniciar",
+    "idioma",
+    "telemetria"
+  ]
+}

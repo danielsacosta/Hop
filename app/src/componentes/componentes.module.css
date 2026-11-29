@@ -1,0 +1,72 @@
+/* 5.4: componentes. Valores de spec/diseno/fuente/. */
+.fondo { position: absolute; border-radius: 50%; pointer-events: none; }
+
+.primario {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  height: 54px; padding: 0 28px; border-radius: 27px;
+  background: var(--texto); color: var(--fondo); font-size: 15px; font-weight: 600;
+}
+.primario:disabled { opacity: 0.5; cursor: default; }
+.secundario {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 46px; padding: 0 20px; border-radius: 23px; color: var(--texto); font-size: 14px;
+}
+.secundario:disabled { opacity: 0.5; cursor: default; }
+.icono {
+  width: 46px; height: 46px; border-radius: 23px; color: var(--texto);
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { height: 40px; padding: 0 18px; border-radius: 20px; font-size: 13px; font-weight: 500; color: var(--texto-3); }
+.chip[aria-pressed='true'] { background: var(--texto); color: var(--fondo); }
+
+.punto { width: 6px; height: 6px; border-radius: 3px; border: 1px solid var(--texto-3); box-sizing: border-box; flex: none; }
+.v_funciona_perfecto { background: #f2f2f2; }
+.v_jugable { background: #4a4a4e; }
+.v_deberia_funcionar { background: #26262a; }
+.v_no_compatible { background: transparent; }
+
+.tarjeta {
+  position: relative; overflow: hidden; aspect-ratio: 3 / 4; border-radius: 20px;
+  display: flex; flex-direction: column; justify-content: flex-end; padding: 8px; box-sizing: border-box;
+  background: #2b2b2e; color: var(--blanco); text-align: left;
+}
+.portada { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.placa { position: relative; border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.placaNombre { font-size: 14px; font-weight: 600; color: var(--blanco); }
+.placaEstado { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--texto-3); }
+.instalar { margin-top: 6px; height: 36px; border-radius: 18px; background: var(--texto); color: var(--fondo); font-size: 13px; font-weight: 600; }
+
+.interruptor {
+  width: 54px; height: 32px; border-radius: 16px; border: 1px solid var(--cristal-fuerte); padding: 3px;
+  box-sizing: border-box; background: rgba(255, 255, 255, 0.08); display: flex; justify-content: flex-start;
+}
+.interruptor[aria-pressed='true'] { background: var(--texto); justify-content: flex-end; }
+.perilla { width: 24px; height: 24px; border-radius: 12px; background: var(--texto-2); }
+.interruptor[aria-pressed='true'] .perilla { background: var(--fondo); }
+
+.selector {
+  height: 44px; padding: 0 14px; border-radius: 22px; background: rgba(255, 255, 255, 0.08);
+  color: var(--texto); border: 1px solid var(--cristal-fuerte); font-size: 14px;
+}
+
+.fila { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 20px; }
+.fila + .fila { border-top: 1px solid var(--separador); }
+.filaTitulo { font-size: 15px; font-weight: 500; }
+.filaAyuda { font-size: 13px; color: var(--texto-2); margin-top: 2px; }
+
+.progreso { height: 4px; border-radius: 2px; background: var(--pista); }
+.progresoRelleno { height: 4px; border-radius: 2px; background: var(--texto); }
+
+.barra {
+  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); height: 68px; padding: 0 10px;
+  border-radius: 34px; display: flex; align-items: center; gap: 6px; background: rgba(30, 30, 32, 0.55); z-index: 10;
+}
+.barraBoton { width: 52px; height: 52px; border-radius: 26px; color: var(--texto-2); display: flex; align-items: center; justify-content: center; background: transparent; }
+.barraBoton[aria-current='page'] { background: var(--texto); color: var(--fondo); }
+.barraCentro { width: 60px; height: 60px; border-radius: 30px; margin: 0 4px; color: var(--texto); display: flex; align-items: center; justify-content: center; background: var(--cristal-fuerte); }
+
+.metrica { padding: 20px; border-radius: 22px; }
+.metricaEtiqueta { font-size: 12px; color: var(--texto-2); }
+.metricaValor { margin-top: 8px; font-family: var(--titulos); font-size: 28px; font-weight: 600; }

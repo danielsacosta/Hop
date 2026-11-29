@@ -84,6 +84,9 @@ enum Comando {
     /// Perfiles firmados de hop-profiles.
     #[command(subcommand)]
     Profiles(ComandoPerfiles),
+    /// Ajustes de la app (RF-40 a RF-42).
+    #[command(subcommand)]
+    Settings(ComandoAjustes),
 }
 
 #[derive(Subcommand, Debug)]
@@ -115,6 +118,8 @@ enum ComandoBiblioteca {
     Install { appid: u32 },
     /// Pide a Steam verificar los archivos de un juego.
     Verify { appid: u32 },
+    /// Muestra la carpeta del juego en el Finder (RF-32).
+    Open { appid: u32 },
     /// Marcas locales.
     Set {
         appid: u32,
@@ -145,8 +150,20 @@ enum ComandoPerfiles {
 
 #[derive(Subcommand, Debug)]
 enum ComandoSession {
+    /// Estado y métricas de una corrida.
+    Status { run_id: String },
     /// Fuerza el cierre de una corrida.
     Kill { run_id: String },
+}
+
+#[derive(Subcommand, Debug)]
+enum ComandoAjustes {
+    /// Ajustes de la app.
+    Get,
+    /// Cambia un ajuste: `actualizar_auto`, `abrir_al_iniciar`, `idioma`, `telemetria`.
+    Set { clave: String, valor: String },
+    /// Uso del disco por juegos y componentes.
+    Storage,
 }
 
 #[derive(Subcommand, Debug)]
@@ -290,6 +307,28 @@ pub fn ejecutar(args: &[String], hop: &Hop) -> Salida {
             }
             Err(e) => Salida::error(Codigo::Runtime, "captura", e.to_string()),
         },
+        Some(Comando::Session(ComandoSession::Status { run_id })) => {
+            match launcher::leer(hop, &run_id) {
+                Ok(r) => Salida::ok(&r),
+                Err(e) => error_run(&e),
+            }
+        }
+        Some(Comando::Settings(c)) => {
+            use hop_core::ajustes::{self, ErrorAjuste};
+            let r = match c {
+                ComandoAjustes::Get => ajustes::leer(hop).map(|a| Salida::ok(&a)),
+                ComandoAjustes::Set { clave, valor } => {
+                    ajustes::fijar(hop, &clave, &valor).map(|a| Salida::ok(&a))
+                }
+                ComandoAjustes::Storage => ajustes::almacenamiento(hop).map(|a| Salida::ok(&a)),
+            };
+            r.unwrap_or_else(|e| match e {
+                ErrorAjuste::Clave(_) | ErrorAjuste::Valor(..) => {
+                    Salida::error(Codigo::Uso, "ajuste", e.to_string())
+                }
+                _ => Salida::error(Codigo::Runtime, "ajuste", e.to_string()),
+            })
+        }
         Some(Comando::Session(ComandoSession::Kill { run_id })) => {
             match launcher::forzar_cierre(hop, &run_id) {
                 Ok(r) => Salida::ok(&r),
@@ -394,6 +433,13 @@ fn biblioteca(hop: &Hop, c: ComandoBiblioteca) -> Salida {
             steam::uri(hop, &format!("steam://install/{appid}"))
                 .map_or_else(|e| error_steam(&e), |a| Salida::ok(&a))
         }
+        ComandoBiblioteca::Open { appid } => match library::abrir(hop, appid) {
+            Ok(d) => Salida::ok(&hop_model::steam::AccionSteam {
+                accion: "open".into(),
+                detalle: d.display().to_string(),
+            }),
+            Err(e) => error(e),
+        },
         ComandoBiblioteca::Verify { appid } => {
             steam::uri(hop, &format!("steam://validate/{appid}"))
                 .map_or_else(|e| error_steam(&e), |a| Salida::ok(&a))

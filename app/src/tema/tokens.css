@@ -1,4 +1,10 @@
-/* 5.3: tokens del sistema visual. Valores de spec/diseno/fuente/. */
+/* 5.3: tokens del sistema visual. Valores de spec/diseno/fuente/. Fuentes locales (12.1). */
+@font-face { font-family: Inter; font-weight: 400; font-display: block; src: url('../fuentes/inter-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: Inter; font-weight: 500; font-display: block; src: url('../fuentes/inter-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: Inter; font-weight: 600; font-display: block; src: url('../fuentes/inter-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Space Grotesk'; font-weight: 500; font-display: block; src: url('../fuentes/space-grotesk-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Space Grotesk'; font-weight: 600; font-display: block; src: url('../fuentes/space-grotesk-latin-600-normal.woff2') format('woff2'); }
+
 :root {
   --fondo: #0a0a0b;
   --texto: #f2f2f2;
@@ -6,9 +12,13 @@
   --texto-3: #d4d4d8;
   --texto-4: #b4b4b9;
   --texto-nota: #8a8a8f;
+  --blanco: #ffffff;
   --cristal: rgba(255, 255, 255, 0.06);
   --cristal-borde: rgba(255, 255, 255, 0.12);
+  --cristal-fuerte: rgba(255, 255, 255, 0.14);
   --separador: rgba(255, 255, 255, 0.08);
+  --pista: rgba(255, 255, 255, 0.12);
+  --titulos: 'Space Grotesk', sans-serif;
   color-scheme: dark;
 }
 
@@ -20,10 +30,40 @@ body {
   font-family: Inter, system-ui, sans-serif;
 }
 
+a {
+  color: var(--texto);
+  text-decoration: none;
+}
+
+button,
+input,
+select {
+  font-family: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+}
+
+.glass {
+  background: var(--cristal);
+  border: 1px solid var(--cristal-borde);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+}
+
 .sr {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip: rect(0 0 0 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
 }

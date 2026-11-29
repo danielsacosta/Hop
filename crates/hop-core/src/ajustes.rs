@@ -1,0 +1,108 @@
+//! Ajustes de la app (RF-40 a RF-42) guardados en `hop.db`, y uso del disco (RF-41).
+
+use hop_model::ajustes::{Ajustes, Almacenamiento};
+
+use crate::Hop;
+use crate::state::{self, ErrorEstado};
+
+#[derive(Debug, thiserror::Error)]
+pub enum ErrorAjuste {
+    #[error("ajuste desconocido: {0}")]
+    Clave(String),
+    #[error("valor inválido para {0}: {1}")]
+    Valor(String, String),
+    #[error(transparent)]
+    Estado(#[from] ErrorEstado),
+    #[error(transparent)]
+    Io(#[from] std::io::Error),
+}
+
+/// Valores por defecto: los del canvas (V7).
+pub fn leer(hop: &Hop) -> Result<Ajustes, ErrorAjuste> {
+    let c = state::abrir(hop)?;
+    let b = |k: &str, d: bool| -> Result<bool, ErrorAjuste> {
+        Ok(state::ajuste(&c, k)?.map_or(d, |v| v == "true"))
+    };
+    Ok(Ajustes {
+        actualizar_auto: b("actualizar_auto", true)?,
+        abrir_al_iniciar: b("abrir_al_iniciar", false)?,
+        idioma: state::ajuste(&c, "idioma")?.unwrap_or_else(|| "es".into()),
+        telemetria: b("telemetria", false)?,
+    })
+}
+
+/// `hop settings set <clave> <valor>`.
+pub fn fijar(hop: &Hop, clave: &str, valor: &str) -> Result<Ajustes, ErrorAjuste> {
+    let invalido = || ErrorAjuste::Valor(clave.into(), valor.into());
+    match clave {
+        "actualizar_auto" | "abrir_al_iniciar" | "telemetria" => {
+            valor.parse::<bool>().map_err(|_| invalido())?;
+        }
+        // P6: «English» no se habilita hasta tener sus textos.
+        "idioma" if valor == "es" => {}
+        "idioma" => return Err(invalido()),
+        _ => return Err(ErrorAjuste::Clave(clave.into())),
+    }
+    state::fijar_ajuste(&state::abrir(hop)?, clave, valor)?;
+    leer(hop)
+}
+
+fn tamano(p: &std::path::Path) -> u64 {
+    let Ok(m) = std::fs::symlink_metadata(p) else {
+        return 0;
+    };
+    if m.is_dir() {
+        std::fs::read_dir(p)
+            .map(|rd| rd.filter_map(|e| e.ok()).map(|e| tamano(&e.path())).sum())
+            .unwrap_or(0)
+    } else {
+        m.len()
+    }
+}
+
+/// `hop settings storage`: juegos instalados (tamaño en disco de Steam) y componentes de Hop
+/// (stacks y descargas).
+pub fn almacenamiento(hop: &Hop) -> Result<Almacenamiento, ErrorAjuste> {
+    let juegos = crate::library::listar(hop)
+        .map(|b| {
+            b.juegos
+                .iter()
+                .filter(|j| j.instalado)
+                .map(|j| j.tamano_bytes)
+                .sum()
+        })
+        .unwrap_or(0);
+    let componentes = tamano(&hop.home.stacks()) + tamano(&hop.home.root().join("descargas"));
+    let (libres, total) = disco(hop.home.root());
+    let carpeta = hop.home.steam();
+    let home = std::env::var("HOME").unwrap_or_default();
+    let mostrar = carpeta.display().to_string();
+    Ok(Almacenamiento {
+        juegos_bytes: juegos,
+        componentes_bytes: componentes,
+        libres_bytes: libres,
+        total_bytes: total,
+        carpeta_juegos: if !home.is_empty() && mostrar.starts_with(&home) {
+            format!("~{}", &mostrar[home.len()..])
+        } else {
+            mostrar
+        },
+    })
+}
+
+/// (libres, total) del disco de `p`, con `df -k`.
+fn disco(p: &std::path::Path) -> (u64, u64) {
+    let Ok(o) = std::process::Command::new("/bin/df")
+        .args(["-k", &p.display().to_string()])
+        .output()
+    else {
+        return (0, 0);
+    };
+    let t = String::from_utf8_lossy(&o.stdout);
+    let Some(l) = t.lines().nth(1) else {
+        return (0, 0);
+    };
+    let c: Vec<&str> = l.split_whitespace().collect();
+    let kb = |i: usize| c.get(i).and_then(|x| x.parse::<u64>().ok()).unwrap_or(0) * 1024;
+    (kb(3), kb(1))
+}

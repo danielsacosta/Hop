@@ -149,3 +149,31 @@ fn library_list_sin_steam_es_error_de_uso() {
 fn library_set_marca_un_favorito() {
     insta::assert_json_snapshot!(hop(&["library", "set", "620", "--favorite", "true"]));
 }
+
+#[test]
+fn settings_get_trae_los_valores_por_defecto_del_canvas() {
+    insta::assert_json_snapshot!(hop(&["settings", "get"]));
+}
+
+#[test]
+fn settings_set_de_english_no_se_permite_todavia() {
+    let (codigo, json) = hop(&["settings", "set", "idioma", "en"]);
+    assert_eq!(
+        (codigo, json["error"]["code"].as_str()),
+        (2, Some("ajuste"))
+    );
+}
+
+// 7.3: cada comando IPC tiene su subcomando de `hop`.
+#[test]
+fn cada_comando_ipc_tiene_su_subcomando() {
+    for (ipc, cli) in hop_model::ipc::COMANDOS {
+        let mut a: Vec<String> = cli.iter().map(|s| s.to_string()).collect();
+        a.push("--help".into());
+        assert!(
+            hop_cli::es_ayuda(&a).is_some(),
+            "{ipc}: `hop {}` no existe",
+            cli.join(" ")
+        );
+    }
+}

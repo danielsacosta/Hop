@@ -1,0 +1,14 @@
+---
+source: crates/hop-cli/tests/contrato.rs
+expression: "hop(&[\"settings\", \"get\"])"
+---
+[
+  0,
+  {
+    "abrir_al_iniciar": false,
+    "actualizar_auto": true,
+    "idioma": "es",
+    "schema_version": 1,
+    "telemetria": false
+  }
+]

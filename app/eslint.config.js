@@ -17,5 +17,6 @@ export default tseslint.config(
       'no-restricted-imports': ['error', { patterns: [{ group: ['@tauri-apps/api', '@tauri-apps/api/*'], message: 'Usa src/ipc/ (spec 12.3).' }] }],
     },
   },
-  { files: ['src/ipc/**'], rules: { 'no-restricted-imports': 'off' } },
+  // main.tsx solo importa eventos de Tauri en modo e2e, para el IPC falso.
+  { files: ['src/ipc/**', 'src/main.tsx'], rules: { 'no-restricted-imports': 'off' } },
 );

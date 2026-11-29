@@ -278,3 +278,20 @@ pub fn ruta_windows(hop: &Hop, p: &Path) -> String {
         Err(_) => format!("Z:{}", p.display()),
     }
 }
+
+/// «Abrir carpeta del juego» (RF-32): la muestra en el Finder.
+pub fn abrir(hop: &Hop, appid: u32) -> Result<PathBuf, ErrorBiblioteca> {
+    let Some(d) = carpeta_de(hop, appid)? else {
+        return Err(ErrorBiblioteca::Io(std::io::Error::new(
+            std::io::ErrorKind::NotFound,
+            format!("el juego {appid} no está instalado"),
+        )));
+    };
+    let c = crate::ports::CommandSpec {
+        program: "/usr/bin/open".into(),
+        args: vec![d.display().to_string()],
+        ..Default::default()
+    };
+    hop.proc.spawn(&c)?;
+    Ok(d)
+}

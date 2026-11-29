@@ -3,8 +3,10 @@
 //! Schema (`schemas/`) y su tipo de TypeScript (`app/src/ipc/tipos.ts`), generados por
 //! `cargo xtask schemas`.
 
+pub mod ajustes;
 pub mod bottle;
 pub mod features;
+pub mod ipc;
 pub mod perfil;
 pub mod prueba;
 pub mod run;
@@ -57,6 +59,8 @@ macro_rules! para_cada_tipo_exportado {
         $m!($crate::steam::Juego, "juego");
         $m!($crate::steam::Biblioteca, "library");
         $m!($crate::steam::AccionSteam, "accion-steam");
+        $m!($crate::ajustes::Ajustes, "settings");
+        $m!($crate::ajustes::Almacenamiento, "storage");
     };
 }
 
@@ -90,7 +94,9 @@ pub fn tipos_ts() -> String {
         };
     }
     para_cada_tipo_exportado!(uno);
-    s
+    // serde_json escribe u64 como número JSON y el IPC lo entrega como `number` (los valores de Hop
+    // —bytes, segundos— caben en 2^53); ts-rs los declara `bigint`.
+    s.replace("bigint", "number")
 }
 
 #[cfg(test)]
