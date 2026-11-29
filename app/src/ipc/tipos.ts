@@ -143,7 +143,11 @@ juegos: { [key in string]?: Perfil }, };
 
 export type Capa = "defecto" | "base" | "juego" | "usuario";
 
-export type PerfilResuelto = { appid: number, stack: string, translator: Traductor, translator_fallback: Traductor | null, wine_canal: CanalWine, directx: number | null, env: { [key in string]?: string }, dll_overrides: { [key in string]?: string }, show_fps: boolean, performance_mode: boolean, vsync: boolean, saves: Array<string>, 
+export type PerfilResuelto = { appid: number, stack: string, translator: Traductor, 
+/**
+ * El traductor sin la capa de usuario: el que V4 marca «(recomendado)» (P11).
+ */
+translator_recomendado: Traductor, translator_fallback: Traductor | null, wine_canal: CanalWine, directx: number | null, env: { [key in string]?: string }, dll_overrides: { [key in string]?: string }, show_fps: boolean, performance_mode: boolean, vsync: boolean, saves: Array<string>, 
 /**
  * `true` si hay capa de usuario: V3 «Personalizada» (P12), V4 sin «perfil recomendado».
  */

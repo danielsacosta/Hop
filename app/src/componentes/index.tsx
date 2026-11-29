@@ -28,9 +28,9 @@ export function BotonSecundario({ className = '', ...p }: Boton) {
   return <button type="button" className={`glass ${c.secundario} ${className}`} {...p} />;
 }
 
-export function BotonIcono({ etiqueta, children, ...p }: Boton & { etiqueta: string }) {
+export function BotonIcono({ etiqueta, children, className = '', ...p }: Boton & { etiqueta: string }) {
   return (
-    <button type="button" aria-label={etiqueta} className={`glass ${c.icono}`} {...p}>
+    <button type="button" aria-label={etiqueta} className={`glass ${c.icono} ${className}`} {...p}>
       {children}
     </button>
   );

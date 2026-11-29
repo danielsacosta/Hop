@@ -38,3 +38,18 @@ test('V8 No instalados', async ({ page }) => {
   await lista(page);
   await expect(page).toHaveScreenshot('v8-no-instalados.png');
 });
+
+test('V3 Detalle del juego', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(1796040000 * 1000));
+  await page.goto('/juego/1145360');
+  await expect(page.getByRole('heading', { name: 'Hades' })).toBeVisible();
+  await lista(page);
+  await expect(page).toHaveScreenshot('v3-detalle.png');
+});
+
+test('V4 Ajustes del juego', async ({ page }) => {
+  await page.goto('/juego/1145360/ajustes');
+  await expect(page.getByRole('heading', { name: 'Ajustes · Hades' })).toBeVisible();
+  await lista(page);
+  await expect(page).toHaveScreenshot('v4-ajustes-del-juego.png');
+});

@@ -1,0 +1,21 @@
+/* 3-detalle.html */
+.vista { position: relative; min-height: 100vh; overflow: hidden; }
+.banda { position: absolute; inset: 0 0 auto 0; height: 440px; background: #2b2b2e; }
+.contenido { position: relative; max-width: 1200px; margin: 0 auto; box-sizing: border-box; padding: 28px 40px 48px; display: flex; flex-direction: column; gap: 32px; }
+.arriba { display: flex; justify-content: space-between; align-items: center; }
+.cabeza { padding-top: 120px; display: flex; flex-direction: column; gap: 14px; }
+.etiqueta { align-self: flex-start; padding: 6px 12px; border-radius: 14px; font-size: 12px; color: var(--texto-3); }
+.titulo { margin: 0; font-family: var(--titulos); font-weight: 600; font-size: 72px; line-height: 0.95; letter-spacing: -0.04em; }
+.botones { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 8px; }
+.jugar { height: 56px; padding: 0 34px; border-radius: 28px; font-size: 16px; }
+.ajustes { height: 56px; padding: 0 22px; border-radius: 28px; font-weight: 500; }
+.datos { display: flex; flex-wrap: wrap; gap: 16px; }
+.metricas { flex: 999 1 480px; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.panel { flex: 1 1 320px; border-radius: 22px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.panelVeredicto { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
+.puntoGrande { width: 8px; height: 8px; border-radius: 4px; background: var(--texto); }
+.filas { display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+.fila { display: flex; justify-content: space-between; }
+.fila span:first-child { color: var(--texto-2); }
+.favorito[aria-pressed='true'] svg { fill: currentColor; }
+.error { color: var(--texto-3); font-size: 14px; }

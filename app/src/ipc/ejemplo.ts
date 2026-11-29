@@ -68,6 +68,7 @@ export function perfil(appid: number): PerfilResuelto {
     appid,
     stack: 'wine-11.21+d3dmetal-2.0',
     translator: 'd3dmetal',
+    translator_recomendado: 'd3dmetal',
     translator_fallback: 'dxvk',
     wine_canal: 'automatica',
     directx: 11,

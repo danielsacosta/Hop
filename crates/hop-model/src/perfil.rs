@@ -96,6 +96,8 @@ pub struct PerfilResuelto {
     pub appid: u32,
     pub stack: String,
     pub translator: Traductor,
+    /// El traductor sin la capa de usuario: el que V4 marca «(recomendado)» (P11).
+    pub translator_recomendado: Traductor,
     pub translator_fallback: Option<Traductor>,
     pub wine_canal: CanalWine,
     pub directx: Option<u32>,

@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 import { Route, Routes, useNavigate } from 'react-router';
 import { ipc } from './ipc';
+import { AjustesJuego } from './vistas/AjustesJuego';
 import { Biblioteca } from './vistas/Biblioteca';
+import { Detalle } from './vistas/Detalle';
 import { Bienvenida } from './vistas/Bienvenida';
 import { NoInstalados } from './vistas/NoInstalados';
 
@@ -25,6 +27,8 @@ export function Rutas() {
       <Route path="/bienvenida" element={<Bienvenida />} />
       <Route path="/biblioteca" element={<Biblioteca />} />
       <Route path="/no-instalados" element={<NoInstalados />} />
+      <Route path="/juego/:appid" element={<Detalle />} />
+      <Route path="/juego/:appid/ajustes" element={<AjustesJuego />} />
       <Route path="*" element={<main aria-label="Hop" />} />
     </Routes>
   );

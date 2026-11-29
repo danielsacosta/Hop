@@ -148,6 +148,7 @@ pub fn resolver(hop: &Hop, perfiles: &Perfiles, appid: u32) -> Result<PerfilResu
         stack = s;
         origen.insert("stack".into(), Capa::Juego);
     }
+    let recomendado_stack = stack.clone();
     if let Some(t) = usr.as_ref().and_then(|u| u.translator)
         && traductor_de(&stack) != Some(t)
         && let Some(s) = catalogo.iter().find(|s| s.traductor == t)
@@ -171,6 +172,7 @@ pub fn resolver(hop: &Hop, perfiles: &Perfiles, appid: u32) -> Result<PerfilResu
         appid,
         stack,
         translator,
+        translator_recomendado: traductor_de(&recomendado_stack).unwrap_or(Traductor::Dxvk),
         translator_fallback: None,
         wine_canal: CanalWine::Automatica,
         directx: None,

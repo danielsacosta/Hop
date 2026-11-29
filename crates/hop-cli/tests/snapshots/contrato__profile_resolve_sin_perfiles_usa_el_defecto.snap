@@ -27,6 +27,7 @@ expression: "hop(&[\"profile\", \"resolve\", \"1145360\"])"
     "stack": "wine-11.21+dxvk-1.10.3",
     "translator": "dxvk",
     "translator_fallback": null,
+    "translator_recomendado": "dxvk",
     "vsync": true,
     "wine_canal": "automatica"
   }

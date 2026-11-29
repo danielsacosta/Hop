@@ -67,6 +67,10 @@
         }
       ]
     },
+    "translator_recomendado": {
+      "description": "El traductor sin la capa de usuario: el que V4 marca «(recomendado)» (P11).",
+      "$ref": "#/$defs/Traductor"
+    },
     "vsync": {
       "type": "boolean"
     },
@@ -78,6 +82,7 @@
     "appid",
     "stack",
     "translator",
+    "translator_recomendado",
     "wine_canal",
     "env",
     "dll_overrides",
