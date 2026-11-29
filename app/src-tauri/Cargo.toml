@@ -1,0 +1,27 @@
+[package]
+name = "hop-app"
+description = "App de escritorio Hop: comandos Tauri como adaptador fino sobre hop-core (spec 7.3)"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "hop_app"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+hop-core.workspace = true
+hop-model.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tauri = { version = "2", features = [] }
+
+[dev-dependencies]
+hop-testing.workspace = true
+
+[lints]
+workspace = true

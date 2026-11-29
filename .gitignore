@@ -18,3 +18,5 @@
 
 # Claude Code: configuración local de cada máquina
 .claude/settings.local.json
+/app/src-tauri/gen/
+/app/src-tauri/target/

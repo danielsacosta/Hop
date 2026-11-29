@@ -1,0 +1,29 @@
+/* 5.3: tokens del sistema visual. Valores de spec/diseno/fuente/. */
+:root {
+  --fondo: #0a0a0b;
+  --texto: #f2f2f2;
+  --texto-2: #a1a1a6;
+  --texto-3: #d4d4d8;
+  --texto-4: #b4b4b9;
+  --texto-nota: #8a8a8f;
+  --cristal: rgba(255, 255, 255, 0.06);
+  --cristal-borde: rgba(255, 255, 255, 0.12);
+  --separador: rgba(255, 255, 255, 0.08);
+  color-scheme: dark;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
