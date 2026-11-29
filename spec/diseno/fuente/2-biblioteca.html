@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Hop · Biblioteca</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0A0B}
+a{color:#F2F2F2;text-decoration:none}a:hover{color:#FFFFFF}
+button,input{font-family:inherit}
+.glass{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</helmet>
+<div style="width: 1280px; height: 1180px; box-sizing: border-box; position: relative; overflow: hidden; background: #0A0A0B; color: #F2F2F2; font-family: Inter, system-ui, sans-serif">
+  <div aria-hidden="true" style="position: absolute; top: -160px; right: -120px; width: 560px; height: 560px; border-radius: 50%; background: #3A3A3E; filter: blur(140px); opacity: 0.7"></div>
+  <div aria-hidden="true" style="position: absolute; bottom: -200px; left: -100px; width: 520px; height: 520px; border-radius: 50%; background: #2A2A2D; filter: blur(140px); opacity: 0.8"></div>
+
+  <div style="position: relative; max-width: 1200px; margin: 0 auto; box-sizing: border-box; padding: 28px 40px 140px; display: flex; flex-direction: column; gap: 28px">
+    <header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <div aria-hidden="true" class="glass" style="width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center">
+          <svg width="26" height="26" viewBox="0 0 120 120"><path d="M60 36V24c0-8 6-12 12-12s10 5 8 11" fill="none" stroke="#F2F2F2" stroke-width="5" stroke-linecap="round"/><path d="M30 36H90a26 26 0 0 1 25 33l-6 22a14 14 0 0 1-25 4l-6-9H42l-6 9a14 14 0 0 1-25-4L5 69A26 26 0 0 1 30 36z" fill="#F2F2F2"/><g fill="#0A0A0B" opacity="0.5"><rect x="23" y="56" width="14" height="4.5" rx="2.25"/><rect x="27.75" y="51.25" width="4.5" height="14" rx="2.25"/><circle cx="90" cy="53" r="3"/><circle cx="90" cy="64" r="3"/><circle cx="84.5" cy="58.5" r="3"/><circle cx="95.5" cy="58.5" r="3"/></g><rect x="50" y="50" width="7" height="14" rx="3.5" fill="#0A0A0B"/><rect x="63" y="50" width="7" height="14" rx="3.5" fill="#0A0A0B"/></svg>
+        </div>
+        <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 22px; letter-spacing: -0.02em">Hop</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px">
+        <label class="glass" style="display: flex; align-items: center; gap: 10px; width: 300px; height: 46px; box-sizing: border-box; padding: 0 16px; border-radius: 23px; color: #A1A1A6">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <span class="sr">Buscar juego</span>
+          <input type="search" placeholder="Buscar en tu biblioteca" style="flex: 1; min-width: 0; background: transparent; border: 0; outline: none; color: #F2F2F2; font-size: 14px">
+        </label>
+        <button aria-label="Perfil de Steam: daniel_acosta" class="glass" style="width: 46px; height: 46px; border-radius: 23px; color: #F2F2F2; font-size: 14px; font-weight: 600">DA</button>
+      </div>
+    </header>
+
+    <section class="glass" style="position: relative; overflow: hidden; border-radius: 28px; min-height: 280px; display: flex; align-items: flex-end; padding: 36px; box-sizing: border-box">
+      <div aria-hidden="true" style="position: absolute; inset: 0; background: #2B2B2E"></div>
+      <div aria-hidden="true" style="position: absolute; right: 8%; top: 12%; width: 300px; height: 300px; border-radius: 50%; background: #5A5A5F; filter: blur(70px)"></div>
+      <div style="position: relative; flex: 1; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px">
+        <div style="display: flex; flex-direction: column; gap: 10px; max-width: 520px">
+          <span class="glass" style="align-self: flex-start; padding: 6px 12px; border-radius: 14px; font-size: 12px; color: #D4D4D8">Continuar jugando</span>
+          <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 52px; line-height: 1; letter-spacing: -0.03em">Hades</h1>
+          <p style="margin: 0; font-size: 14px; color: #B4B4B9">42 h jugadas · Última vez ayer</p>
+        </div>
+        <a href="Detalle.dc.html" style="height: 54px; padding: 0 28px; border-radius: 27px; background: #F2F2F2; color: #0A0A0B; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 10px">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>Jugar</a>
+      </div>
+    </section>
+
+    <div role="group" aria-label="Filtrar" style="display: flex; flex-wrap: wrap; gap: 8px">
+      <sc-for list="{{chips}}" as="c" hint-placeholder-count="5">
+        <button aria-pressed="{{c.pressed}}" onClick="{{c.pick}}" class="glass" style="height: 40px; padding: 0 18px; border-radius: 20px; font-size: 13px; font-weight: 500; color: {{c.fg}}; background: {{c.bg}}">{{c.label}}</button>
+      </sc-for>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 28px">
+      <section style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; align-items: baseline; justify-content: space-between">
+          <h2 style="margin: 0; font-size: 18px; font-weight: 600">Tus juegos</h2>
+          <a href="NoInstalados.dc.html" style="font-size: 13px; color: #D4D4D8; display: flex; align-items: center; gap: 6px">8 instalados · Ver no instalados<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></a>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px">
+          <sc-for list="{{games}}" as="g" hint-placeholder-count="8">
+            <a href="{{g.href}}" style="position: relative; overflow: hidden; aspect-ratio: 3 / 4; border-radius: 20px; background: {{g.bg}}; display: flex; flex-direction: column; justify-content: flex-end; padding: 8px; box-sizing: border-box">
+              <div class="glass" style="border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px">
+                <span style="font-size: 14px; font-weight: 600; color: #FFFFFF">{{g.name}}</span>
+                <span style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: #D4D4D8"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 3px; background: {{g.dot}}; border: 1px solid #D4D4D8; box-sizing: border-box"></span>{{g.status}}</span>
+              </div>
+            </a>
+          </sc-for>
+        </div>
+      </section>
+
+      <aside style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 16px">
+        <h2 style="margin: 0; font-size: 18px; font-weight: 600">Descargando</h2>
+        <div class="glass" style="border-radius: 22px; padding: 8px; display: flex; flex-direction: column">
+          <sc-for list="{{downloads}}" as="d" hint-placeholder-count="3">
+            <div style="display: flex; align-items: center; gap: 12px; padding: 10px">
+              <div aria-hidden="true" style="width: 48px; height: 48px; border-radius: 12px; background: {{d.bg}}"></div>
+              <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+                <span style="font-size: 14px; font-weight: 500">{{d.name}}</span>
+                <div role="progressbar" aria-label="Progreso de {{d.name}}" aria-valuenow="{{d.pct}}" aria-valuemin="0" aria-valuemax="100" style="height: 4px; border-radius: 2px; background: rgba(255,255,255,0.12)"><div style="width: {{d.width}}; height: 4px; border-radius: 2px; background: #F2F2F2"></div></div>
+              </div>
+              <button aria-label="Pausar {{d.name}}" class="glass" style="width: 44px; height: 44px; border-radius: 22px; color: #F2F2F2; display: flex; align-items: center; justify-content: center">
+                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+            </div>
+          </sc-for>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <nav aria-label="Principal" class="glass" style="position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); height: 68px; padding: 0 10px; border-radius: 34px; display: flex; align-items: center; gap: 6px; background: rgba(30,30,32,0.55)">
+    <a href="Main.dc.html" aria-label="Biblioteca" style="width: 52px; height: 52px; border-radius: 26px; background: #F2F2F2; color: #0A0A0B; display: flex; align-items: center; justify-content: center">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
+    <a href="Detalle.dc.html" aria-label="Jugar último juego" class="glass" style="width: 60px; height: 60px; border-radius: 30px; margin: 0 4px; color: #F2F2F2; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.14)">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.3 5H6.7a4 4 0 0 0-4 3.6l-.6 6.2A3 3 0 0 0 5 18c1 0 1.5-.5 2-1l1.4-1.4A2 2 0 0 1 9.8 15h4.4a2 2 0 0 1 1.4.6L17 17c.5.5 1 1 2 1a3 3 0 0 0 3-3.2l-.7-6.2A4 4 0 0 0 17.3 5z"/></svg></a>
+    <a href="AjustesApp.dc.html" aria-label="Ajustes de la app" style="width: 52px; height: 52px; border-radius: 26px; color: #A1A1A6; display: flex; align-items: center; justify-content: center">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1180}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { chip: 'Todos' }; }
+  renderVals() {
+    const labels = ['Todos', 'Funcionan', 'Recientes', 'Favoritos', 'No compatibles'];
+    const on = '#F2F2F2', off = '#4A4A4E', none = 'transparent';
+    return {
+      chips: labels.map((l) => ({
+        label: l,
+        pressed: this.state.chip === l ? 'true' : 'false',
+        bg: this.state.chip === l ? '#F2F2F2' : 'rgba(255,255,255,0.06)',
+        fg: this.state.chip === l ? '#0A0A0B' : '#D4D4D8',
+        pick: () => this.setState({ chip: l })
+      })),
+      games: [
+        { name: 'Hades', bg: '#3A3A3D', status: 'Funciona perfecto', dot: on, href: 'Detalle.dc.html' },
+        { name: 'Hollow Knight', bg: '#26262A', status: 'Funciona perfecto', dot: on, href: 'Detalle.dc.html' },
+        { name: 'Elden Ring', bg: '#47474B', status: 'Jugable', dot: off, href: 'Error.dc.html' },
+        { name: 'Stardew Valley', bg: '#303033', status: 'Funciona perfecto', dot: on, href: 'Detalle.dc.html' },
+        { name: 'Cyberpunk 2077', bg: '#1E1E21', status: 'Jugable', dot: off, href: 'Detalle.dc.html' },
+        { name: 'Celeste', bg: '#525256', status: 'Funciona perfecto', dot: on, href: 'Detalle.dc.html' },
+        { name: 'Terraria', bg: '#2C2C2F', status: 'Funciona perfecto', dot: on, href: 'Detalle.dc.html' },
+        { name: 'Valorant', bg: '#18181A', status: 'Anti-cheat: no compatible', dot: none, href: 'Error.dc.html' }
+      ],
+      downloads: [
+        { name: 'Balatro', bg: '#3F3F43', pct: 72, width: '72%' },
+        { name: 'Dead Cells', bg: '#2A2A2D', pct: 35, width: '35%' },
+        { name: 'Slay the Spire', bg: '#4C4C50', pct: 8, width: '8%' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

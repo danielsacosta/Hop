@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Hop · Arquitectura y tecnologías</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0A0B}
+a{color:#F2F2F2}a:hover{color:#FFFFFF}
+.glass{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%)}
+code{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:0.92em;background:rgba(255,255,255,0.08);padding:1px 6px;border-radius:6px;color:#E4E4E7}
+th,td{text-align:left;vertical-align:top;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.08)}
+th{font-size:12px;font-weight:500;color:#A1A1A6;letter-spacing:0.04em}
+</style>
+</helmet>
+<div style="position: relative; overflow: hidden; background: #0A0A0B; color: #F2F2F2; font-family: Inter, system-ui, sans-serif; min-height: 2300px">
+  <div aria-hidden="true" style="position: absolute; top: -200px; right: -160px; width: 620px; height: 620px; border-radius: 50%; background: #3A3A3E; filter: blur(150px); opacity: 0.6"></div>
+
+  <div style="position: relative; max-width: 1120px; margin: 0 auto; box-sizing: border-box; padding: 64px 32px 96px; display: flex; flex-direction: column; gap: 48px">
+
+    <header style="display: flex; flex-direction: column; gap: 14px">
+      <span class="glass" style="align-self: flex-start; padding: 6px 12px; border-radius: 14px; font-size: 12px; color: #D4D4D8">Ingeniería · A de C</span>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 56px; line-height: 1.02; letter-spacing: -0.03em">Arquitectura y tecnologías</h1>
+      <p style="margin: 0; max-width: 760px; font-size: 18px; line-height: 1.6; color: #B4B4B9">Hop es una app de escritorio en Rust + Tauri 2 que corre juegos de Steam para Windows en Macs con Apple Silicon. Debajo usa Wine y un traductor gráfico que se elige por juego. Esta hoja define qué piezas tiene, con qué se construye y qué expone cada una para que las pruebas automáticas la puedan controlar.</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px">
+        <span class="glass" style="padding: 6px 12px; border-radius: 14px; font-size: 13px; color: #D4D4D8">Apple Silicon (M1+)</span>
+        <span class="glass" style="padding: 6px 12px; border-radius: 14px; font-size: 13px; color: #D4D4D8">macOS 14 o superior</span>
+        <span class="glass" style="padding: 6px 12px; border-radius: 14px; font-size: 13px; color: #D4D4D8">Juegos de 32 y 64 bits</span>
+        <span class="glass" style="padding: 6px 12px; border-radius: 14px; font-size: 13px; color: #D4D4D8">D3D9 a D3D12</span>
+      </div>
+    </header>
+
+    <section style="display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-size: 24px; font-weight: 600">Capas del sistema</h2>
+      <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #A1A1A6">De arriba hacia abajo, cada capa solo habla con la de abajo. Lo marcado como «Nuestro» es código de Hop; lo demás son dependencias que configuramos pero no modificamos.</p>
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <sc-for list="{{layers}}" as="l" hint-placeholder-count="5">
+          <div class="glass" style="border-radius: 22px; padding: 20px; display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+            <div style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 6px">
+              <span style="font-size: 12px; color: {{l.tagFg}}; font-weight: 500">{{l.owner}}</span>
+              <span style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 600">{{l.name}}</span>
+              <span style="font-size: 14px; line-height: 1.5; color: #A1A1A6">{{l.desc}}</span>
+            </div>
+            <div style="flex: 999 1 520px; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px">
+              <sc-for list="{{l.mods}}" as="m" hint-placeholder-count="4">
+                <div style="border-radius: 14px; padding: 12px 14px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); display: flex; flex-direction: column; gap: 4px">
+                  <span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #F2F2F2">{{m.n}}</span>
+                  <span style="font-size: 13px; line-height: 1.45; color: #A1A1A6">{{m.d}}</span>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-size: 24px; font-weight: 600">Servicios fuera de la app</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px">
+        <div class="glass" style="border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 8px">
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 14px">hop-profiles</span>
+          <span style="font-size: 14px; line-height: 1.55; color: #A1A1A6">Repo de GitHub con un perfil TOML por juego y por traductor. CI lo valida contra un JSON Schema, lo firma y lo publica como un solo JSON en GitHub Pages. La app lo descarga al abrir. El agente solo puede proponer cambios aquí mediante PR.</span>
+        </div>
+        <div class="glass" style="border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 8px">
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 14px">hop-results</span>
+          <span style="font-size: 14px; line-height: 1.55; color: #A1A1A6">Base Postgres (Supabase o Neon) con cada corrida de prueba: commit, stack, prueba, veredicto, métricas y enlaces a evidencia. Las capturas y los logs van a almacenamiento S3-compatible (Cloudflare R2).</span>
+        </div>
+        <div class="glass" style="border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 8px">
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 14px">hop-telemetry</span>
+          <span style="font-size: 14px; line-height: 1.55; color: #A1A1A6">API pequeña que recibe reportes opt-in de usuarios: juego, perfil, versión del stack, veredicto del oráculo y FPS. Nunca guarda nombre de usuario de Steam ni rutas personales.</span>
+        </div>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-size: 24px; font-weight: 600">Contrato de control para pruebas</h2>
+      <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #A1A1A6">Todo lo que la UI puede hacer también se puede hacer sin UI con el binario <code>hop</code>. Las pruebas y el agente usan solo esta interfaz, nunca clics sobre la app.</p>
+      <div class="glass" style="border-radius: 20px; padding: 8px; overflow-x: auto">
+        <table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 720px">
+          <thead><tr><th>Comando</th><th>Qué hace</th><th>Salida</th></tr></thead>
+          <tbody>
+            <sc-for list="{{cli}}" as="c" hint-placeholder-count="6">
+              <tr><td style="white-space: nowrap"><code>{{c.cmd}}</code></td><td style="color: #D4D4D8; line-height: 1.5">{{c.what}}</td><td style="color: #A1A1A6; line-height: 1.5">{{c.out}}</td></tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #A1A1A6">Toda salida es JSON con <code>schema_version</code>. Los códigos de salida son estables: <code>0</code> ok, <code>2</code> error de uso, <code>10</code> fallo del runtime, <code>20</code> el juego terminó con error, <code>30</code> timeout.</p>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-size: 24px; font-weight: 600">Tecnologías</h2>
+      <div class="glass" style="border-radius: 20px; padding: 8px; overflow-x: auto">
+        <table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 760px">
+          <thead><tr><th>Pieza</th><th>Tecnología</th><th>Por qué</th></tr></thead>
+          <tbody>
+            <sc-for list="{{tech}}" as="t" hint-placeholder-count="12">
+              <tr><td style="color: #F2F2F2; font-weight: 500; white-space: nowrap">{{t.p}}</td><td style="color: #D4D4D8; line-height: 1.5">{{t.t}}</td><td style="color: #A1A1A6; line-height: 1.5">{{t.w}}</td></tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="glass" style="border-radius: 22px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-size: 20px; font-weight: 600">Riesgos por resolver antes de la versión 1</h2>
+      <ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.55; color: #D4D4D8">
+        <li>Confirmar si la licencia de D3DMetal (Game Porting Toolkit) permite redistribuirlo dentro de Hop. Mientras no esté confirmado, el usuario lo instala aparte y Hop solo lo detecta.</li>
+        <li>Revisar las licencias de Wine (LGPL), DXVK y MoltenVK (zlib y Apache 2.0) y DXMT, y cómo cumplirlas en un bundle firmado.</li>
+        <li>Juegos con anticheat a nivel kernel (BattlEye, EasyAntiCheat en modo kernel, Vanguard) se marcan «No compatible» por detección, sin intentar correrlos.</li>
+      </ul>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ours = '#F2F2F2', ext = '#A1A1A6';
+    return {
+      layers: [
+        { owner: 'Nuestro', tagFg: ours, name: 'Interfaz', desc: 'Tauri 2 con frontend en TypeScript. Solo muestra estado y llama comandos del núcleo por IPC.', mods: [
+          { n: 'Biblioteca', d: 'Lista de juegos con su nivel de compatibilidad.' },
+          { n: 'Detalle y ajustes', d: 'Perfil activo, traductor y overrides por juego.' },
+          { n: 'Ejecución', d: 'FPS, temperatura y logs en vivo.' },
+          { n: 'Reportar', d: 'Envío opt-in del resultado a telemetría.' } ] },
+        { owner: 'Nuestro', tagFg: ours, name: 'hop-core', desc: 'Crate de Rust con tokio. Es la única pieza que toca Wine, Steam y el sistema de archivos.', mods: [
+          { n: 'library', d: 'Lee libraryfolders.vdf y appmanifest_*.acf de Steam.' },
+          { n: 'bottles', d: 'Crea, versiona y clona prefijos de Wine por juego.' },
+          { n: 'profiles', d: 'Resuelve el perfil TOML: base + juego + usuario.' },
+          { n: 'launcher', d: 'Lanza el proceso con su entorno y vigila su ciclo de vida.' },
+          { n: 'metrics', d: 'Frametimes, memoria, temperatura y eventos del log.' },
+          { n: 'telemetry', d: 'Empaqueta el reporte anónimo cuando el usuario lo acepta.' } ] },
+        { owner: 'Nuestro', tagFg: ours, name: 'hop-scan', desc: 'Analiza el .exe sin ejecutarlo y devuelve el vector de features del juego.', mods: [
+          { n: 'pe', d: 'Arquitectura i386 o x86_64 e imports de DLL (goblin).' },
+          { n: 'engine', d: 'Motor por archivos firma: UnityPlayer.dll, *-Win64-Shipping.exe…' },
+          { n: 'drm', d: 'steam_api, Denuvo, EasyAntiCheat, BattlEye.' },
+          { n: 'features', d: 'Traduce lo anterior a la taxonomía de la hoja B.' } ] },
+        { owner: 'Dependencia', tagFg: ext, name: 'Runtime de Windows', desc: 'Wine en modo WoW64 para correr juegos de 32 bits en macOS, que ya no ejecuta código de 32 bits. El traductor gráfico se elige por perfil.', mods: [
+          { n: 'Wine', d: 'API de Windows, en modo WoW64.' },
+          { n: 'DXVK + MoltenVK', d: 'D3D9 a D3D11 → Vulkan → Metal.' },
+          { n: 'DXMT', d: 'D3D10 y D3D11 directo a Metal.' },
+          { n: 'D3DMetal', d: 'D3D11 y D3D12 → Metal. Licencia por confirmar.' } ] },
+        { owner: 'Dependencia', tagFg: ext, name: 'macOS', desc: 'Fuera de nuestro control. Solo lo medimos.', mods: [
+          { n: 'Rosetta 2', d: 'Traduce la CPU de x86 a ARM.' },
+          { n: 'Metal', d: 'API gráfica y driver de Apple.' },
+          { n: 'Game Mode', d: 'Prioridad de CPU y GPU para el juego.' } ] }
+      ],
+      cli: [
+        { cmd: 'hop scan <exe>', what: 'Analiza el ejecutable y devuelve sus features.', out: 'features[], motor, arquitectura, bloqueantes[]' },
+        { cmd: 'hop bottle create --stack <id>', what: 'Crea un prefijo limpio con un stack fijo (Wine + traductor + versiones).', out: 'bottle_id, rutas' },
+        { cmd: 'hop run <exe|appid> --profile <id> --duration 90s', what: 'Lanza el juego o una sonda y graba métricas.', out: 'run_id, exit_code, frametimes, log' },
+        { cmd: 'hop capture <run_id>', what: 'Captura de pantalla y estado del proceso.', out: 'png, entropía, ventanas abiertas' },
+        { cmd: 'hop profile resolve <appid>', what: 'Muestra el perfil final después de aplicar todas las capas.', out: 'perfil resuelto' },
+        { cmd: 'hop stack list', what: 'Versiones instaladas de Wine y traductores.', out: 'stacks[]' }
+      ],
+      tech: [
+        { p: 'App de escritorio', t: 'Tauri 2, Rust estable', w: 'Binario liviano y un backend nativo que maneja procesos.' },
+        { p: 'Interfaz', t: 'TypeScript, React, Vite', w: 'Las vistas ya están diseñadas en este canvas.' },
+        { p: 'Async y procesos', t: 'tokio', w: 'Vigilar Wine, logs y métricas en paralelo.' },
+        { p: 'Lectura del .exe', t: 'goblin', w: 'Lee la tabla de imports PE sin ejecutar nada.' },
+        { p: 'Perfiles', t: 'TOML + serde, validados con JSON Schema', w: 'Legibles, revisables en un PR y versionados en git.' },
+        { p: 'Capa Windows', t: 'Wine (WoW64)', w: 'La misma base de CrossOver, de código abierto.' },
+        { p: 'Gráficos', t: 'DXVK, MoltenVK, DXMT, D3DMetal', w: 'Cada juego usa el traductor que mejor le va.' },
+        { p: 'Pruebas en Rust', t: 'cargo-nextest, insta, proptest', w: 'Rápidas, con snapshots y casos generados.' },
+        { p: 'Sondas', t: 'Rust con el crate windows, targets x86_64 e i686-pc-windows-gnu', w: 'Exe de prueba propios de 32 y 64 bits.' },
+        { p: 'Trazas', t: 'apitrace (d3dretrace)', w: 'Grabar un juego una vez y repetirlo siempre.' },
+        { p: 'Conformance', t: 'Pruebas de Wine (dlls/*/tests)', w: 'Miles de casos de D3D8 a D3D11 ya escritos.' },
+        { p: 'Comparar imágenes', t: 'dssim (SSIM)', w: 'Tolera pequeñas diferencias entre traductores.' },
+        { p: 'Capturas', t: 'ScreenCaptureKit', w: 'Captura la ventana del juego sin enfocarla.' },
+        { p: 'Pruebas de UI', t: 'Playwright + mockIPC de Tauri', w: 'tauri-driver no funciona en macOS.' },
+        { p: 'CI', t: 'GitHub Actions: runners macOS arm64 + Mac mini M4 self-hosted', w: 'Lo rápido en la nube; lo gráfico en GPU real.' },
+        { p: 'Resultados', t: 'Postgres (Supabase o Neon), Cloudflare R2', w: 'Historial por commit y evidencia consultable.' },
+        { p: 'Tablero', t: 'Sitio estático en GitHub Pages', w: 'Compatibilidad y FPS por commit, sin servidor.' },
+        { p: 'Agente', t: 'Claude Agent SDK + servidor MCP hop-test', w: 'Orquesta, diagnostica y reporta. Ver hoja C.' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

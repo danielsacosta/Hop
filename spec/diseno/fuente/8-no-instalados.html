@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Hop · Juegos no instalados</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0A0B}
+a{color:#F2F2F2;text-decoration:none}a:hover{color:#FFFFFF}
+button{font-family:inherit}
+.glass{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%)}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; position: relative; overflow: hidden; background: #0A0A0B; color: #F2F2F2; font-family: Inter, system-ui, sans-serif; padding: 44px 72px; display: flex; flex-direction: column; gap: 24px">
+  <div aria-hidden="true" style="position: absolute; top: -160px; left: 24%; width: 540px; height: 540px; border-radius: 50%; background: #3E3E42; filter: blur(150px); opacity: 0.8"></div>
+  <div aria-hidden="true" style="position: absolute; bottom: -200px; right: 6%; width: 480px; height: 480px; border-radius: 50%; background: #2C2C2F; filter: blur(130px)"></div>
+
+  <div style="position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px">
+    <div style="display: flex; align-items: center; gap: 16px">
+      <a href="Main.dc.html" aria-label="Volver a la biblioteca" class="glass" style="width: 46px; height: 46px; border-radius: 23px; display: flex; align-items: center; justify-content: center">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+      <div>
+        <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 30px; letter-spacing: -0.02em">No instalados</h1>
+        <p style="margin: 2px 0 0; font-size: 14px; color: #A1A1A6">Juegos de tu cuenta de Steam que aún no están en esta Mac</p>
+      </div>
+    </div>
+    <div role="group" aria-label="Filtrar" style="display: flex; gap: 8px">
+      <sc-for list="{{chips}}" as="c" hint-placeholder-count="3">
+        <button aria-pressed="{{c.pressed}}" onClick="{{c.pick}}" class="glass" style="height: 40px; padding: 0 16px; border-radius: 20px; font-size: 13px; font-weight: 500; color: {{c.fg}}; background: {{c.bg}}">{{c.label}}</button>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+    <sc-for list="{{games}}" as="g" hint-placeholder-count="8">
+      <div class="glass" style="border-radius: 22px; padding: 10px; display: flex; gap: 12px; align-items: center">
+        <div aria-hidden="true" style="width: 60px; height: 80px; border-radius: 14px; background: {{g.bg}}; flex-shrink: 0"></div>
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+          <div style="font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{g.name}}</div>
+          <span style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: #D4D4D8"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 3px; background: {{g.dot}}; border: 1px solid #D4D4D8; box-sizing: border-box"></span>{{g.status}}</span>
+          <sc-if value="{{g.ok}}" hint-placeholder-val="{{ true }}">
+            <button aria-label="Instalar {{g.name}}" style="align-self: flex-start; height: 32px; padding: 0 14px; border-radius: 16px; border: 0; background: #F2F2F2; color: #0A0A0B; font-size: 12px; font-weight: 600">Instalar</button>
+          </sc-if>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+
+  <div class="glass" style="position: relative; margin-top: auto; border-radius: 22px; padding: 16px 20px; display: flex; align-items: center; gap: 14px">
+    <svg aria-hidden="true" width="40" height="40" viewBox="0 0 120 120" style="flex-shrink: 0"><path d="M60 36V24c0-8 6-12 12-12s10 5 8 11" fill="none" stroke="#F2F2F2" stroke-width="5" stroke-linecap="round"/><path d="M30 36H90a26 26 0 0 1 25 33l-6 22a14 14 0 0 1-25 4l-6-9H42l-6 9a14 14 0 0 1-25-4L5 69A26 26 0 0 1 30 36z" fill="#F2F2F2"/><g fill="#0A0A0B" opacity="0.5"><rect x="23" y="56" width="14" height="4.5" rx="2.25"/><rect x="27.75" y="51.25" width="4.5" height="14" rx="2.25"/><circle cx="90" cy="53" r="3"/><circle cx="90" cy="64" r="3"/><circle cx="84.5" cy="58.5" r="3"/><circle cx="95.5" cy="58.5" r="3"/></g><rect x="50" y="50" width="7" height="14" rx="3.5" fill="#0A0A0B"/><rect x="63" y="50" width="7" height="14" rx="3.5" fill="#0A0A0B"/></svg>
+    <p style="margin: 0; flex: 1; font-size: 13px; line-height: 1.5; color: #D4D4D8">Al tocar Instalar, Steam descarga el juego y Hop lo agrega solo a tu biblioteca con la configuración recomendada.</p>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { chip: 'Todos' }; }
+  renderVals() {
+    const on = '#F2F2F2', mid = '#4A4A4E', none = 'transparent';
+    const all = [
+      { name: 'Cuphead', bg: '#3A3A3D', status: 'Funciona perfecto', dot: on, ok: true },
+      { name: 'Disco Elysium', bg: '#26262A', status: 'Funciona perfecto', dot: on, ok: true },
+      { name: 'Outer Wilds', bg: '#47474B', status: 'Jugable', dot: mid, ok: true },
+      { name: 'Inside', bg: '#1E1E21', status: 'Funciona perfecto', dot: on, ok: true },
+      { name: 'Sekiro', bg: '#303033', status: 'Jugable', dot: mid, ok: true },
+      { name: 'Undertale', bg: '#525256', status: 'Funciona perfecto', dot: on, ok: true },
+      { name: 'Katana ZERO', bg: '#2C2C2F', status: 'Funciona perfecto', dot: on, ok: true },
+      { name: 'Apex Legends', bg: '#18181A', status: 'Anti-cheat: no compatible', dot: none, ok: false }
+    ];
+    const f = this.state.chip;
+    const games = f === 'Compatibles' ? all.filter((g) => g.ok) : f === 'No compatibles' ? all.filter((g) => !g.ok) : all;
+    return {
+      chips: ['Todos', 'Compatibles', 'No compatibles'].map((l) => ({
+        label: l,
+        pressed: f === l ? 'true' : 'false',
+        bg: f === l ? '#F2F2F2' : 'rgba(255,255,255,0.06)',
+        fg: f === l ? '#0A0A0B' : '#D4D4D8',
+        pick: () => this.setState({ chip: l })
+      })),
+      games
+    };
+  }
+}
+</script>
+</body>
+</html>

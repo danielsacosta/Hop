@@ -1,0 +1,20 @@
+.DS_Store
+
+# Rust
+/target/
+/probes/target/
+
+# Interfaz
+/app/node_modules/
+/app/dist/
+/app/test-results/
+/app/playwright-report/
+/agent/node_modules/
+
+# Datos de Hop y artefactos pesados: nunca en git (spec 8.4, 10.4)
+/hop-home*/
+/traces/**/*.trace
+*.png.diff
+
+# Claude Code: configuración local de cada máquina
+.claude/settings.local.json

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Hop · Ajustes del juego</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0A0B}
+a{color:#F2F2F2;text-decoration:none}a:hover{color:#FFFFFF}
+button,select{font-family:inherit}
+.glass{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; position: relative; overflow: hidden; background: #0A0A0B; color: #F2F2F2; font-family: Inter, system-ui, sans-serif; display: flex; justify-content: center; padding: 40px 24px; box-sizing: border-box">
+  <div aria-hidden="true" style="position: absolute; top: -120px; left: 20%; width: 480px; height: 480px; border-radius: 50%; background: #424246; filter: blur(140px); opacity: 0.8"></div>
+  <div aria-hidden="true" style="position: absolute; bottom: -160px; right: 15%; width: 420px; height: 420px; border-radius: 50%; background: #2C2C2F; filter: blur(130px)"></div>
+
+  <div style="position: relative; width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 24px">
+    <div style="display: flex; align-items: center; gap: 16px">
+      <a href="Detalle.dc.html" aria-label="Volver" class="glass" style="width: 46px; height: 46px; border-radius: 23px; display: flex; align-items: center; justify-content: center">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+      <div>
+        <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 28px; letter-spacing: -0.02em">Ajustes · Hades</h1>
+        <p style="margin: 2px 0 0; font-size: 14px; color: #A1A1A6">Todo viene configurado. Cambia solo si algo falla.</p>
+      </div>
+    </div>
+
+    <div class="glass" style="display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 22px">
+      <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 20px; background: #F2F2F2; color: #0A0A0B; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg></span>
+      <div style="flex: 1"><div style="font-size: 15px; font-weight: 600">Funciona perfecto</div><div style="font-size: 13px; color: #A1A1A6; margin-top: 2px">Usando el perfil recomendado</div></div>
+    </div>
+
+    <div class="glass" style="border-radius: 24px; display: flex; flex-direction: column; overflow: hidden">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 20px; border-bottom: 1px solid rgba(255,255,255,0.08)">
+        <div><div style="font-size: 15px; font-weight: 500">Motor gráfico</div><div style="font-size: 13px; color: #A1A1A6; margin-top: 2px">Traduce DirectX a Metal</div></div>
+        <label style="display: flex"><span class="sr">Motor gráfico</span>
+        <select style="height: 44px; padding: 0 14px; border-radius: 22px; background: rgba(255,255,255,0.08); color: #F2F2F2; border: 1px solid rgba(255,255,255,0.14); font-size: 14px"><option>D3DMetal (recomendado)</option><option>DXVK + MoltenVK</option></select></label>
+      </div>
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 20px; border-bottom: 1px solid rgba(255,255,255,0.08)">
+        <div><div style="font-size: 15px; font-weight: 500">Versión de Wine</div><div style="font-size: 13px; color: #A1A1A6; margin-top: 2px">Capa de compatibilidad</div></div>
+        <label style="display: flex"><span class="sr">Versión de Wine</span>
+        <select style="height: 44px; padding: 0 14px; border-radius: 22px; background: rgba(255,255,255,0.08); color: #F2F2F2; border: 1px solid rgba(255,255,255,0.14); font-size: 14px"><option>Automática</option><option>Estable</option><option>Experimental</option></select></label>
+      </div>
+      <sc-for list="{{toggles}}" as="t" hint-placeholder-count="3">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 20px; border-bottom: {{t.border}}">
+          <div><div style="font-size: 15px; font-weight: 500">{{t.label}}</div><div style="font-size: 13px; color: #A1A1A6; margin-top: 2px">{{t.hint}}</div></div>
+          <button aria-pressed="{{t.pressed}}" aria-label="{{t.label}}" onClick="{{t.flip}}" style="width: 54px; height: 32px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.14); padding: 3px; box-sizing: border-box; background: {{t.track}}; display: flex; justify-content: {{t.justify}}"><span style="width: 24px; height: 24px; border-radius: 12px; background: {{t.knob}}"></span></button>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 10px">
+      <button class="glass" style="height: 46px; padding: 0 20px; border-radius: 23px; color: #F2F2F2; font-size: 14px">Abrir carpeta del juego</button>
+      <button class="glass" style="height: 46px; padding: 0 20px; border-radius: 23px; color: #F2F2F2; font-size: 14px">Restablecer ajustes</button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { fps: true, perf: false, hud: true }; }
+  renderVals() {
+    const items = [
+      { key: 'fps', label: 'Mostrar FPS', hint: 'Contador en pantalla' },
+      { key: 'perf', label: 'Modo rendimiento', hint: 'Prioriza fps sobre batería' },
+      { key: 'hud', label: 'Sincronización vertical', hint: 'Evita cortes en la imagen' }
+    ];
+    return {
+      toggles: items.map((it, i) => {
+        const on = this.state[it.key];
+        return {
+          label: it.label, hint: it.hint,
+          pressed: on ? 'true' : 'false',
+          track: on ? '#F2F2F2' : 'rgba(255,255,255,0.08)',
+          knob: on ? '#0A0A0B' : '#A1A1A6',
+          justify: on ? 'flex-end' : 'flex-start',
+          border: i < items.length - 1 ? '1px solid rgba(255,255,255,0.08)' : '0',
+          flip: () => this.setState({ [it.key]: !on })
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

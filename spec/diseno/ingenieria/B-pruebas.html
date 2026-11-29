@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Hop · Metodología de pruebas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0A0B}
+a{color:#F2F2F2}a:hover{color:#FFFFFF}
+.glass{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%)}
+code{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:0.92em;background:rgba(255,255,255,0.08);padding:1px 6px;border-radius:6px;color:#E4E4E7}
+pre{margin:0;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;line-height:1.6;color:#E4E4E7;white-space:pre-wrap}
+th,td{text-align:left;vertical-align:top;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.08)}
+th{font-size:12px;font-weight:500;color:#A1A1A6;letter-spacing:0.04em}
+</style>
+</helmet>
+<div style="position: relative; overflow: hidden; background: #0A0A0B; color: #F2F2F2; font-family: Inter, system-ui, sans-serif; min-height: 3000px">
+  <div aria-hidden="true" style="position: absolute; top: -200px; left: -160px; width: 620px; height: 620px; border-radius: 50%; background: #3A3A3E; filter: blur(150px); opacity: 0.55"></div>
+
+  <div style="position: relative; max-width: 1120px; margin: 0 auto; box-sizing: border-box; padding: 64px 32px 96px; display: flex; flex-direction: column; gap: 48px">
+
+    <header style="display: flex; flex-direction: column; gap: 14px">
+      <span class="glass" style="align-self: flex-start; padding: 6px 12px; border-radius: 14px; font-size: 12px; color: #D4D4D8">Ingeniería · B de C</span>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 56px; line-height: 1.02; letter-spacing: -0.03em">Metodología de pruebas</h1>
+      <p style="margin: 0; max-width: 780px; font-size: 18px; line-height: 1.6; color: #B4B4B9">Probamos las features que usan los juegos, no los juegos uno por uno. Un juego es una combinación de features: si cada feature está cubierta por pruebas en verde para un stack, podemos predecir que el juego funciona sin haberlo corrido. Los juegos reales solo confirman la predicción.</p>
+    </header>
+
+    <section class="glass" style="border-radius: 22px; padding: 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px">
+      <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; color: #A1A1A6">Regla 1</span><span style="font-size: 16px; line-height: 1.5">Pasa o falla lo decide código determinista. Nunca un humano ni el agente.</span></div>
+      <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; color: #A1A1A6">Regla 2</span><span style="font-size: 16px; line-height: 1.5">Cada prueba declara qué features cubre con <code>covers</code>.</span></div>
+      <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; color: #A1A1A6">Regla 3</span><span style="font-size: 16px; line-height: 1.5">Cada bug encontrado se convierte en una prueba de feature o en una traza.</span></div>
+      <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; color: #A1A1A6">Regla 4</span><span style="font-size: 16px; line-height: 1.5">Un stack es inmutable: Wine, traductor y versiones exactas, con un id.</span></div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-size: 24px; font-weight: 600">Niveles de prueba</h2>
+      <div class="glass" style="border-radius: 20px; padding: 8px; overflow-x: auto">
+        <table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 900px">
+          <thead><tr><th>Nivel</th><th>Qué prueba</th><th>Dónde corre</th><th>Cuándo</th><th>Tiempo máximo</th></tr></thead>
+          <tbody>
+            <sc-for list="{{levels}}" as="l" hint-placeholder-count="7">
+              <tr><td style="white-space: nowrap"><span style="font-family: 'JetBrains Mono', monospace; color: #F2F2F2">{{l.id}}</span><br><span style="color: #D4D4D8">{{l.name}}</span></td><td style="color: #D4D4D8; line-height: 1.5">{{l.what}}</td><td style="color: #A1A1A6; line-height: 1.5">{{l.where}}</td><td style="color: #A1A1A6; line-height: 1.5">{{l.when}}</td><td style="color: #A1A1A6; white-space: nowrap">{{l.time}}</td></tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-size: 24px; font-weight: 600">Mapa de features</h2>
+      <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #A1A1A6"><code>hop-scan</code> le asigna a cada juego un vector de estas features. Cada prueba de L2 a L4 cubre una o varias. Las marcadas como bloqueantes hacen que el juego quede «No compatible» de una vez.</p>
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px">
+        <sc-for list="{{features}}" as="f" hint-placeholder-count="9">
+          <div class="glass" style="border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px">
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #F2F2F2">{{f.ns}}</span>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px">
+              <sc-for list="{{f.items}}" as="i" hint-placeholder-count="4">
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 4px 8px; border-radius: 8px; background: {{i.bg}}; color: {{i.fg}}; border: 1px solid {{i.bd}}">{{i.k}}</span>
+              </sc-for>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: #A1A1A6">
+        <span style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 4px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16)"></span>Feature normal</span>
+        <span style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 4px; background: #F2F2F2"></span>Bloqueante</span>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-wrap: wrap; gap: 16px">
+      <div class="glass" style="flex: 1 1 420px; min-width: 0; border-radius: 22px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-size: 20px; font-weight: 600">Confianza de un juego</h2>
+        <pre>F_juego   = features que detecta hop-scan
+F_verdes  = features con todas sus pruebas
+            en verde para el stack S
+confianza(juego, S) = |F_juego ∩ F_verdes| / |F_juego|
+
+si F_juego ∩ F_bloqueantes ≠ ∅ → No compatible</pre>
+        <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #A1A1A6">Una feature sin ninguna prueba cuenta como no verde. Así el mapa muestra solo dónde falta cobertura.</p>
+      </div>
+      <div class="glass" style="flex: 1 1 420px; min-width: 0; border-radius: 22px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-size: 20px; font-weight: 600">Qué ve el usuario</h2>
+        <sc-for list="{{verdicts}}" as="v" hint-placeholder-count="4">
+          <div style="display: flex; gap: 12px; align-items: flex-start">
+            <span aria-hidden="true" style="flex: none; margin-top: 6px; width: 10px; height: 10px; border-radius: 5px; background: {{v.dot}}; border: 1px solid #D4D4D8; box-sizing: border-box"></span>
+            <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 500">{{v.label}}</span><span style="font-size: 14px; line-height: 1.5; color: #A1A1A6">{{v.rule}}</span></div>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-size: 24px; font-weight: 600">Sondas sintéticas: hop-probe</h2>
+      <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #A1A1A6">Exe de Windows propios, compilados para 32 y 64 bits. Cada una prueba unas pocas features, siempre de forma determinista: semilla fija y sin depender del reloj. Hop la corre como si fuera un juego, con <code>hop run</code>.</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 16px">
+        <div class="glass" style="flex: 1 1 460px; min-width: 0; border-radius: 22px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+          <span style="font-size: 14px; font-weight: 500; color: #D4D4D8">Cómo corre cada sonda</span>
+          <ol style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.55; color: #D4D4D8">
+            <li>Crea el dispositivo con la API que prueba (por ejemplo D3D11, nivel de features 11_0).</li>
+            <li>Renderiza 300 frames de calentamiento y luego 600 medidos de una escena fija.</li>
+            <li>Lee el frame 600 de vuelta a la CPU, calcula su hash y guarda el PNG.</li>
+            <li>Escribe el JSON de resultados y sale con un código estable.</li>
+          </ol>
+          <span style="font-size: 13px; color: #A1A1A6">Códigos: <code>0</code> ok · <code>10</code> no pudo crear el dispositivo · <code>20</code> imagen inválida · <code>30</code> timeout</span>
+        </div>
+        <div class="glass" style="flex: 1 1 420px; min-width: 0; border-radius: 22px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+          <span style="font-size: 14px; font-weight: 500; color: #D4D4D8">Salida: probe-result.json</span>
+          <pre>{
+  "schema_version": 1,
+  "probe": "gfx.d3d11.basic_scene",
+  "arch": "x86_64",
+  "covers": ["gfx.d3d11", "gfx.sm5"],
+  "frame_hash": "sha256:a91f…",
+  "frame_png": "frame_600.png",
+  "fps_p50": 118.4,
+  "fps_p1": 74.2,
+  "frametime_ms": [8.4, 8.5, …],
+  "ok": true
+}</pre>
+        </div>
+      </div>
+      <div class="glass" style="border-radius: 20px; padding: 8px; overflow-x: auto">
+        <table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 760px">
+          <thead><tr><th>Sonda inicial</th><th>Cubre</th><th>Qué verifica</th></tr></thead>
+          <tbody>
+            <sc-for list="{{probes}}" as="p" hint-placeholder-count="8">
+              <tr><td style="white-space: nowrap"><code>{{p.id}}</code></td><td style="color: #A1A1A6; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.6">{{p.covers}}</td><td style="color: #D4D4D8; line-height: 1.5">{{p.check}}</td></tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-size: 24px; font-weight: 600">Replay de trazas</h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch">
+        <sc-for list="{{trace}}" as="s" hint-placeholder-count="4">
+          <div class="glass" style="flex: 1 1 220px; border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 12px; color: #A1A1A6">{{s.n}}</span>
+            <span style="font-size: 15px; font-weight: 500">{{s.t}}</span>
+            <span style="font-size: 14px; line-height: 1.5; color: #A1A1A6">{{s.d}}</span>
+          </div>
+        </sc-for>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #A1A1A6">Cada traza se guarda con un manifiesto: juego, motor, API, frames de control y las features que cubre. Si una traza pesa más de 2 GB, se recorta a una escena de 60 segundos.</p>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-size: 24px; font-weight: 600">Oráculos y umbrales</h2>
+      <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #A1A1A6">Valores iniciales. Se calibran con las primeras 4 semanas de datos y desde entonces solo los cambia una persona en un PR.</p>
+      <div class="glass" style="border-radius: 20px; padding: 8px; overflow-x: auto">
+        <table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 760px">
+          <thead><tr><th>Oráculo</th><th>Verde si…</th><th>Aplica a</th></tr></thead>
+          <tbody>
+            <sc-for list="{{oracles}}" as="o" hint-placeholder-count="9">
+              <tr><td style="color: #F2F2F2; font-weight: 500; white-space: nowrap">{{o.n}}</td><td style="color: #D4D4D8; line-height: 1.5">{{o.rule}}</td><td style="color: #A1A1A6; white-space: nowrap">{{o.on}}</td></tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #A1A1A6">Pruebas inestables: si una falla, se repite 2 veces. Si pasa en un reintento, queda marcada como inestable, no bloquea el merge y se reporta. Si una prueba sale inestable 3 veces en 7 días, se pone en cuarentena hasta que alguien la arregle.</p>
+    </section>
+
+    <section class="glass" style="border-radius: 22px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font-size: 20px; font-weight: 600">Juegos representativos (L5)</h2>
+      <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #A1A1A6">Uno o dos por cada combinación de motor y API. El objetivo es que cada feature del mapa tenga al menos un juego real que la use. La lista se arma desde la biblioteca de Steam de la cuenta de pruebas.</p>
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px">
+        <sc-for list="{{reps}}" as="r" hint-placeholder-count="8">
+          <div style="border-radius: 14px; padding: 12px 14px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); display: flex; flex-direction: column; gap: 4px">
+            <span style="font-size: 14px; font-weight: 500">{{r.slot}}</span>
+            <span style="font-size: 13px; color: #A1A1A6">{{r.ex}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":3000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const norm = { bg: 'rgba(255,255,255,0.08)', fg: '#E4E4E7', bd: 'rgba(255,255,255,0.16)' };
+    const block = { bg: '#F2F2F2', fg: '#0A0A0B', bd: '#F2F2F2' };
+    const f = (ns, normal, blocking) => ({ ns, items: normal.map((k) => ({ k, ...norm })).concat((blocking || []).map((k) => ({ k, ...block }))) });
+    return {
+      levels: [
+        { id: 'L0', name: 'Unitarias', what: 'Lógica de Rust: perfiles, VDF y ACF de Steam, elección de traductor, hop-scan contra un corpus de exe. UI con mockIPC.', where: 'GitHub Actions, macOS arm64', when: 'Cada push', time: '3 min' },
+        { id: 'L1', name: 'Integración', what: 'Crear un bottle, lanzar un exe de consola, leer logs, exit code y limpieza.', where: 'GitHub Actions, macOS arm64', when: 'Cada push', time: '10 min' },
+        { id: 'L2', name: 'Conformance', what: 'Suites de Wine para d3d8, d3d9, d3d10core, d3d11 y dxgi, contra cada traductor del stack.', where: 'Mac mini M4', when: 'Cada PR', time: '30 min' },
+        { id: 'L3', name: 'Sondas', what: 'hop-probe: gráficos, audio, input, video y CPU, en 32 y 64 bits.', where: 'Mac mini M4', when: 'Cada PR', time: '20 min' },
+        { id: 'L4', name: 'Trazas', what: 'Replay con apitrace de juegos reales. Frames contra referencia de Windows.', where: 'Mac mini M4', when: 'Cada merge a main', time: '45 min' },
+        { id: 'L5', name: 'Juegos reales', what: 'Oráculo genérico sobre 15 a 20 juegos representativos. Una vez por semana, toda la biblioteca de pruebas.', where: 'Mac mini M4', when: 'Cada noche', time: '3 h' },
+        { id: 'L6', name: 'Telemetría', what: 'Reportes opt-in de usuarios con el mismo oráculo genérico.', where: 'Equipos de usuarios', when: 'Continuo', time: '—' }
+      ],
+      features: [
+        f('gfx', ['d3d8', 'd3d9', 'd3d10', 'd3d11', 'd3d12', 'dxgi', 'sm2', 'sm3', 'sm4', 'sm5']),
+        f('arch', ['i386', 'x86_64', 'avx', 'avx2']),
+        f('audio', ['xaudio2_7', 'xaudio2_9', 'dsound', 'fmod', 'wwise']),
+        f('input', ['xinput1_3', 'xinput1_4', 'dinput8', 'rawinput']),
+        f('video', ['mf', 'bink', 'dshow']),
+        f('runtime', ['vcrun', 'dotnet', 'physx']),
+        f('platform', ['steam_api', 'ea_app', 'ubisoft_connect', 'rockstar_launcher']),
+        f('engine', ['unity', 'ue4', 'ue5', 'source', 'rage', 'idtech', 'gamemaker', 'godot']),
+        f('drm', ['denuvo'], ['battleye', 'eac_kernel', 'vanguard'])
+      ],
+      verdicts: [
+        { dot: '#F2F2F2', label: 'Funciona perfecto', rule: 'L5 en verde y p50 de 60 FPS o más a 1080p en medio.' },
+        { dot: '#4A4A4E', label: 'Jugable', rule: 'L5 en verde y p50 de 30 FPS o más.' },
+        { dot: '#26262A', label: 'Debería funcionar', rule: 'Nunca corrido, pero con confianza de 0,9 o más.' },
+        { dot: 'transparent', label: 'No compatible', rule: 'Tiene una feature bloqueante, o L5 en rojo.' }
+      ],
+      probes: [
+        { id: 'gfx.d3d9.fixed_and_sm3', covers: 'gfx.d3d9 gfx.sm2 gfx.sm3 arch.i386', check: 'Pipeline fijo y shaders 3.0, como GTA IV. En 32 bits.' },
+        { id: 'gfx.d3d11.basic_scene', covers: 'gfx.d3d11 gfx.sm5 dxgi', check: 'Escena con texturas, MSAA y swapchain flip.' },
+        { id: 'gfx.d3d11.compute', covers: 'gfx.d3d11 gfx.sm5', check: 'Compute shaders y UAV, que usan Unreal y Unity.' },
+        { id: 'gfx.d3d12.basic_scene', covers: 'gfx.d3d12 dxgi', check: 'Misma escena en D3D12. Solo con D3DMetal.' },
+        { id: 'audio.xaudio2', covers: 'audio.xaudio2_7 audio.xaudio2_9', check: 'Abre el dispositivo y reproduce un tono, que luego se mide en el loopback.' },
+        { id: 'input.xinput', covers: 'input.xinput1_3 input.xinput1_4', check: 'Mando virtual que inyecta una secuencia fija y la sonda la lee.' },
+        { id: 'video.mf', covers: 'video.mf', check: 'Decodifica un MP4 H.264 de prueba y compara un frame.' },
+        { id: 'cpu.avx2', covers: 'arch.avx arch.avx2', check: 'Ejecuta instrucciones AVX2 y verifica el resultado con Rosetta 2.' }
+      ],
+      trace: [
+        { n: 'Paso 1 · una vez', t: 'Grabar en Windows', d: 'Se juegan 60 a 120 s con apitrace en un PC con Windows y GPU real.' },
+        { n: 'Paso 2 · una vez', t: 'Referencia', d: 'Se repite la traza en Windows y se guardan los frames de control.' },
+        { n: 'Paso 3 · cada merge', t: 'Replay en Hop', d: 'd3dretrace.exe corre dentro de un bottle con el stack que se prueba.' },
+        { n: 'Paso 4 · cada merge', t: 'Comparar', d: 'Cada frame de control contra su referencia, más los frametimes.' }
+      ],
+      oracles: [
+        { n: 'Imagen', rule: 'SSIM de 0,98 o más contra la referencia. Cada traductor puede tener su propia tolerancia.', on: 'L3, L4' },
+        { n: 'Rendimiento', rule: 'p50 y 1% low no bajan más del 10% frente a main. Se toma la mediana de 3 corridas.', on: 'L3, L4, L5' },
+        { n: 'Proceso vivo', rule: 'El proceso sigue corriendo a los 90 s.', on: 'L5, L6' },
+        { n: 'Frames', rule: '300 frames presentados o más.', on: 'L5, L6' },
+        { n: 'Pantalla válida', rule: 'Entropía de la captura mayor a 3,0 bits: ni negra ni de un solo color.', on: 'L5, L6' },
+        { n: 'Sin errores', rule: 'Ninguna ventana de error de Wine y ninguna línea err: de una lista de patrones fatales.', on: 'L1 a L6' },
+        { n: 'Memoria', rule: 'La memoria residente crece menos del 15% entre los segundos 30 y 90.', on: 'L5' },
+        { n: 'Audio', rule: 'Se abrió un dispositivo de audio.', on: 'L5' },
+        { n: 'Arranque', rule: 'Primer frame en 45 s o menos, con la caché de shaders caliente.', on: 'L5' }
+      ],
+      reps: [
+        { slot: 'RAGE · D3D9 · 32 bits', ex: 'Ej.: GTA IV' },
+        { slot: 'RAGE · D3D11', ex: 'Ej.: GTA V Legacy' },
+        { slot: 'Unity · D3D11', ex: 'Ej.: Hollow Knight' },
+        { slot: 'Unreal 4 · D3D11', ex: '[elegir de la biblioteca]' },
+        { slot: 'Unreal 5 · D3D12', ex: '[elegir de la biblioteca]' },
+        { slot: 'Source · D3D9', ex: '[elegir de la biblioteca]' },
+        { slot: 'Motor propio · D3D12', ex: 'Ej.: Elden Ring' },
+        { slot: 'MonoGame o XNA · D3D9/11', ex: '[elegir de la biblioteca]' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

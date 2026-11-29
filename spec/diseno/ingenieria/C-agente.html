@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Hop · Agente de pruebas y CI</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0A0B}
+a{color:#F2F2F2}a:hover{color:#FFFFFF}
+.glass{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%)}
+code{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:0.92em;background:rgba(255,255,255,0.08);padding:1px 6px;border-radius:6px;color:#E4E4E7}
+pre{margin:0;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;line-height:1.6;color:#E4E4E7;white-space:pre-wrap}
+th,td{text-align:left;vertical-align:top;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.08)}
+th{font-size:12px;font-weight:500;color:#A1A1A6;letter-spacing:0.04em}
+</style>
+</helmet>
+<div style="position: relative; overflow: hidden; background: #0A0A0B; color: #F2F2F2; font-family: Inter, system-ui, sans-serif; min-height: 2900px">
+  <div aria-hidden="true" style="position: absolute; top: -180px; right: -140px; width: 600px; height: 600px; border-radius: 50%; background: #3A3A3E; filter: blur(150px); opacity: 0.6"></div>
+
+  <div style="position: relative; max-width: 1120px; margin: 0 auto; box-sizing: border-box; padding: 64px 32px 96px; display: flex; flex-direction: column; gap: 48px">
+
+    <header style="display: flex; flex-direction: column; gap: 14px">
+      <span class="glass" style="align-self: flex-start; padding: 6px 12px; border-radius: 14px; font-size: 12px; color: #D4D4D8">Ingeniería · C de C</span>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 56px; line-height: 1.02; letter-spacing: -0.03em">Agente de pruebas y CI</h1>
+      <p style="margin: 0; max-width: 780px; font-size: 18px; line-height: 1.6; color: #B4B4B9">Un agente de IA hace el trabajo manual que queda alrededor de las pruebas: decide qué correr, lee los fallos, busca el commit culpable, reporta con evidencia y propone el arreglo. No decide si una prueba pasó o falló. Eso lo deciden los oráculos de la hoja B.</p>
+    </header>
+
+    <section style="display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-size: 24px; font-weight: 600">Cuándo se activa</h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{triggers}}" as="t" hint-placeholder-count="6">
+          <span class="glass" style="padding: 10px 14px; border-radius: 16px; font-size: 14px; color: #D4D4D8">{{t}}</span>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-size: 24px; font-weight: 600">El ciclo del agente</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px">
+        <sc-for list="{{loop}}" as="s" hint-placeholder-count="6">
+          <div class="glass" style="border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 8px">
+            <div style="display: flex; align-items: center; gap: 10px">
+              <span style="width: 28px; height: 28px; border-radius: 14px; background: #F2F2F2; color: #0A0A0B; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center">{{s.n}}</span>
+              <span style="font-size: 16px; font-weight: 600">{{s.t}}</span>
+            </div>
+            <span style="font-size: 14px; line-height: 1.55; color: #A1A1A6">{{s.d}}</span>
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #D4D4D8">{{s.tools}}</span>
+          </div>
+        </sc-for>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #A1A1A6">Después del paso 6 vuelve al 3 con el arreglo propuesto. Solo marca el reporte como «arreglo verificado» si los oráculos dan verde.</p>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-size: 24px; font-weight: 600">Herramientas: servidor MCP hop-test</h2>
+      <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #A1A1A6">El agente no tiene shell. Solo puede usar estas herramientas, que por dentro llaman al CLI <code>hop</code> (hoja A) y a la API de GitHub con permisos limitados.</p>
+      <div class="glass" style="border-radius: 20px; padding: 8px; overflow-x: auto">
+        <table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 820px">
+          <thead><tr><th>Herramienta</th><th>Qué hace</th><th>Permiso</th></tr></thead>
+          <tbody>
+            <sc-for list="{{tools}}" as="t" hint-placeholder-count="12">
+              <tr><td style="white-space: nowrap"><code>{{t.n}}</code></td><td style="color: #D4D4D8; line-height: 1.5">{{t.d}}</td><td style="color: #A1A1A6; white-space: nowrap">{{t.p}}</td></tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-wrap: wrap; gap: 16px">
+      <div class="glass" style="flex: 1 1 460px; min-width: 0; border-radius: 22px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-size: 20px; font-weight: 600">De exploración a prueba fija</h2>
+        <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #D4D4D8">Así se escala sin que el agente juegue cada noche:</p>
+        <ol style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.55; color: #D4D4D8">
+          <li>Con <code>explore_game</code>, el agente usa capturas y visión para pasar intros y menús hasta llegar al juego.</li>
+          <li>Graba cada input que envía y un punto de control por pantalla: un hash perceptual de la captura.</li>
+          <li>Lo guarda como <code>scripts/&lt;appid&gt;.toml</code> en un PR para que una persona lo revise.</li>
+          <li>Desde entonces, L5 repite ese script de forma determinista, sin el agente. Si un punto de control no coincide, la prueba falla y el agente investiga por qué.</li>
+        </ol>
+      </div>
+      <div class="glass" style="flex: 1 1 420px; min-width: 0; border-radius: 22px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+        <span style="font-size: 14px; font-weight: 500; color: #D4D4D8">scripts/12210.toml (GTA IV)</span>
+        <pre>appid = 12210
+recorded_by = "agent"
+stack = "wine-10.x+dxvk-2.x"
+
+[[step]]
+wait_for = "phash:9c3e…"  # logo de Rockstar
+input = "key:Escape"
+
+[[step]]
+wait_for = "phash:51a0…"  # menú principal
+input = "key:Return"
+
+[[step]]
+wait_for = "phash:e7d2…"  # en juego
+hold_s = 60               # medir FPS</pre>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-size: 24px; font-weight: 600">Clasificación de fallos</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px">
+        <sc-for list="{{classes}}" as="c" hint-placeholder-count="4">
+          <div class="glass" style="border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 15px; font-weight: 600">{{c.t}}</span>
+            <span style="font-size: 14px; line-height: 1.5; color: #A1A1A6">{{c.sign}}</span>
+            <span style="font-size: 13px; line-height: 1.5; color: #D4D4D8">→ {{c.act}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-wrap: wrap; gap: 16px">
+      <div class="glass" style="flex: 1 1 460px; min-width: 0; border-radius: 22px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-size: 20px; font-weight: 600">Límites del agente</h2>
+        <ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.55; color: #D4D4D8">
+          <li>Puede abrir PR solo en <code>hop-profiles</code> y <code>scripts/</code>. Nunca hace merge.</li>
+          <li>No puede tocar oráculos, umbrales ni pruebas existentes. Esos cambios los hace una persona.</li>
+          <li>Corre en el runner aislado. La sesión de Steam ya está iniciada en la máquina y el agente nunca ve contraseñas ni tokens.</li>
+          <li>Presupuesto por corrida: 45 min y un máximo de tokens fijo. Si se acaba, reporta lo que tiene y para.</li>
+          <li>Cada conclusión lleva su evidencia: run_id, capturas, diff de frames y líneas del log.</li>
+          <li>Si no encuentra la causa, lo dice. No inventa un arreglo.</li>
+        </ul>
+      </div>
+      <div class="glass" style="flex: 1 1 420px; min-width: 0; border-radius: 22px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+        <span style="font-size: 14px; font-weight: 500; color: #D4D4D8">Plantilla del issue que abre</span>
+        <pre>## Regresión: gfx.d3d9 en dxvk-2.x
+Stack: wine-10.x+dxvk-2.x
+Primer commit malo: a1b2c3d (bisect, 6 pasos)
+Pruebas en rojo: L3 gfx.d3d9.fixed_and_sm3
+Evidencia: run 8812 · SSIM 0,71 · frame_diff.png
+Juegos afectados (mapa): 214 con gfx.d3d9
+Propuesta: PR #57 fija dxvk a 2.x-1
+Estado: arreglo verificado en L3 y L4</pre>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-size: 24px; font-weight: 600">Pipeline de CI</h2>
+      <div class="glass" style="border-radius: 20px; padding: 8px; overflow-x: auto">
+        <table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 820px">
+          <thead><tr><th>Evento</th><th>Niveles</th><th>Runner</th><th>Papel del agente</th></tr></thead>
+          <tbody>
+            <sc-for list="{{ci}}" as="c" hint-placeholder-count="5">
+              <tr><td style="color: #F2F2F2; font-weight: 500; white-space: nowrap">{{c.e}}</td><td style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #D4D4D8; white-space: nowrap">{{c.l}}</td><td style="color: #A1A1A6; line-height: 1.5">{{c.r}}</td><td style="color: #D4D4D8; line-height: 1.5">{{c.a}}</td></tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #A1A1A6">Un cambio se puede mergear cuando L0 a L4 están en verde y ningún oráculo de rendimiento reporta una caída de más del 10%. Los resultados se guardan en <code>hop-results</code> y el tablero en GitHub Pages se regenera después de cada corrida.</p>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-size: 24px; font-weight: 600">Orden de construcción</h2>
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <sc-for list="{{phases}}" as="p" hint-placeholder-count="6">
+          <div class="glass" style="border-radius: 18px; padding: 16px 20px; display: flex; flex-wrap: wrap; gap: 16px; align-items: baseline">
+            <span style="flex: none; width: 48px; font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #A1A1A6">{{p.id}}</span>
+            <span style="flex: 1 1 220px; font-size: 16px; font-weight: 600">{{p.t}}</span>
+            <span style="flex: 999 1 420px; min-width: 0; font-size: 14px; line-height: 1.55; color: #A1A1A6">{{p.done}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      triggers: ['PR abierto o actualizado', 'Merge a main', 'Nightly 02:00 (hora de Bogotá)', 'Nueva versión de Wine, DXVK, DXMT o macOS', 'Fallo nuevo en telemetría', 'Juego nuevo en la biblioteca de pruebas'],
+      loop: [
+        { n: '1', t: 'Leer el cambio', d: 'Lee el diff del PR o el changelog de la dependencia que cambió y anota qué módulos y features toca.', tools: 'get_change' },
+        { n: '2', t: 'Elegir pruebas', d: 'Cruza las features tocadas con el mapa y elige las pruebas que las cubren, más un conjunto mínimo fijo que siempre corre.', tools: 'list_features · select_tests' },
+        { n: '3', t: 'Ejecutar', d: 'Lanza las suites en el runner. No interpreta nada mientras corren.', tools: 'run_suite · run_game' },
+        { n: '4', t: 'Clasificar', d: 'Lee el veredicto de cada oráculo y los artefactos, y clasifica cada fallo en una de las cuatro clases de abajo.', tools: 'get_run · capture · compare' },
+        { n: '5', t: 'Aislar', d: 'Si es una regresión, corre git bisect sobre Hop o sobre la versión de la dependencia hasta encontrar el primer commit malo.', tools: 'bisect' },
+        { n: '6', t: 'Reportar y proponer', d: 'Abre un issue con evidencia y, si el arreglo está en un perfil, un PR en hop-profiles.', tools: 'open_issue · open_pr' }
+      ],
+      tools: [
+        { n: 'get_change(ref)', d: 'Diff del PR o changelog de una dependencia.', p: 'Lectura' },
+        { n: 'list_features()', d: 'Mapa de features con su cobertura actual.', p: 'Lectura' },
+        { n: 'select_tests(features)', d: 'Pruebas que cubren esas features, más el conjunto fijo.', p: 'Lectura' },
+        { n: 'run_suite(level, stack, tests)', d: 'Corre L1 a L4 y devuelve run_id.', p: 'Ejecutar' },
+        { n: 'run_game(appid, profile, script)', d: 'Corre L5 para un juego, con su script si lo tiene.', p: 'Ejecutar' },
+        { n: 'get_run(run_id)', d: 'Veredictos de los oráculos, métricas y enlaces a evidencia.', p: 'Lectura' },
+        { n: 'capture(run_id)', d: 'Captura actual, ventanas abiertas y cola del log.', p: 'Lectura' },
+        { n: 'compare(image, baseline)', d: 'SSIM e imagen de diferencias.', p: 'Lectura' },
+        { n: 'bisect(repo, good, bad, test)', d: 'Bisect automático con una prueba como criterio.', p: 'Ejecutar' },
+        { n: 'explore_game(appid)', d: 'Navega con visión e inputs, y graba el script.', p: 'Ejecutar' },
+        { n: 'open_issue(template, data)', d: 'Issue con la plantilla fija.', p: 'Escribir: issues' },
+        { n: 'open_pr(repo, files)', d: 'PR en hop-profiles o scripts/. Nunca merge.', p: 'Escribir: PR' }
+      ],
+      classes: [
+        { t: 'Regresión', sign: 'Verde en main y rojo en el cambio, de forma reproducible.', act: 'Bisect y reporte bloqueante.' },
+        { t: 'Inestable', sign: 'Pasa en un reintento o cambia entre corridas iguales.', act: 'Marcar, contar y cuarentena si se repite.' },
+        { t: 'Infraestructura', sign: 'Runner sin GPU, disco lleno o Steam sin sesión.', act: 'Avisar a la persona y no culpar al código.' },
+        { t: 'Juego', sign: 'Falla también en el stack anterior y en Windows anda bien.', act: 'Nueva feature o traza, más un perfil propuesto.' }
+      ],
+      ci: [
+        { e: 'Push', l: 'L0 L1', r: 'GitHub Actions macOS arm64', a: 'Ninguno.' },
+        { e: 'PR', l: 'L0 – L3', r: 'Hosted + Mac mini M4', a: 'Elige pruebas por impacto y comenta un resumen en el PR.' },
+        { e: 'Merge a main', l: 'L0 – L4', r: 'Mac mini M4', a: 'Clasifica fallos y hace bisect si hay regresión.' },
+        { e: 'Nightly', l: 'L5', r: 'Mac mini M4', a: 'Triage completo, issues, PR de perfiles y tablero.' },
+        { e: 'Semanal', l: 'L2 – L5, matriz completa', r: 'Mac mini M4', a: 'Explora juegos sin script y recalcula la cobertura del mapa.' }
+      ],
+      phases: [
+        { id: 'F1', t: 'Base del harness', done: 'Listo cuando: el CLI hop tiene run, bottle y scan; L0 y L1 corren en cada push; las sondas D3D9 (32 bits) y D3D11 (64 bits) dan verde.' },
+        { id: 'F2', t: 'Conformance y tablero', done: 'Listo cuando: las suites de Wine corren contra DXVK y DXMT en el Mac mini, y el tablero muestra resultados por commit.' },
+        { id: 'F3', t: 'Trazas', done: 'Listo cuando: hay 5 trazas de motores distintos con referencia de Windows, y L4 corre en cada merge.' },
+        { id: 'F4', t: 'hop-scan y mapa', done: 'Listo cuando: cada juego de la biblioteca tiene vector de features, y la UI muestra la confianza.' },
+        { id: 'F5', t: 'Agente: triage', done: 'Listo cuando: el nightly termina con un resumen del agente, y cada regresión trae su bisect.' },
+        { id: 'F6', t: 'Exploración y telemetría', done: 'Listo cuando: 15 juegos tienen script grabado por el agente, y la telemetría opt-in alimenta el mapa.' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

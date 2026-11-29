@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Agent",
+      "Task",
+      "Workflow",
+      "SendMessage",
+      "mcp__ccd_session__start_session",
+      "mcp__ccd_session__hand_off_to_session",
+      "mcp__ccd_session_mgmt__send_message"
+    ]
+  }
+}
