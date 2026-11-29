@@ -7,7 +7,7 @@ Cada pregunta trae el supuesto que se usa mientras no se responda. Al responders
 | P1 | ¿Un solo prefijo con Steam y todos los juegos, o un bottle por juego (como dice `bottles` en el canvas) que comparte el cliente de Steam? | Bottle `steam` con cliente y biblioteca; bottle de juego = clon APFS del de Steam con el stack del juego. Se valida con una prueba de concepto al empezar F04 | 8.2, F04, F09 |
 | P2 | Licencia de D3DMetal (R1) | No se redistribuye; se detecta si el usuario lo instaló | 8.1, F03 |
 | P3 | El canvas no ubica la interfaz ni Steam en su orden de construcción. ¿Van después del harness base, como propone la spec? | Fase 2 entre canvas F1 y F2 (14) | 14 |
-| P4 | ¿De dónde salen los frametimes de un juego real con cada traductor (HUD de DXVK, HUD de Metal, log)? | Las sondas los miden ellas mismas; para juegos, se define en F05 y se registra como decisión | 6.1 `metrics`, V5 |
+| P4 | ¿De dónde salen los frametimes de un juego real con cada traductor (HUD de DXVK, HUD de Metal, log)? | Las sondas los miden ellas mismas; para juegos, se define en F05 y se le informa al usuario | 6.1 `metrics`, V5 |
 | P5 | Un juego sin bloqueantes, nunca corrido y con confianza < 0,9 no cae en ningún veredicto de 9.4. ¿Qué ve el usuario? | No muestra punto ni texto de veredicto; filtros «Funcionan» y «Compatibles» no lo incluyen | 9.4, V2, V8 |
 | P6 | V7 ofrece «English». ¿Se traduce en v1? | Solo español; el selector existe y «English» se habilita cuando haya `en.ts` | 5.6, 12.1 |
 | P7 | ScreenCaptureKit desde Rust: ¿crate o puente Swift? | Se decide en F05 | 12.4 |

@@ -63,4 +63,4 @@ Las Fases 1 y 3 a 7 son el «orden de construcción» del canvas (F1 a F6 de la 
 | F20 | `explore_game` y scripts de L5 | 15 juegos tienen script grabado por el agente |
 | F21 | Telemetría opt-in (RF-53) y `hop-telemetry` | La telemetría alimenta el mapa |
 
-Requisitos fuera de esta Mac (Mac mini M4 self-hosted, PC con Windows para trazas, Supabase o Neon, R2, cuenta de Steam de pruebas) se listan como pendientes manuales en `implementacion/estado.md` cuando la feature los necesite.
+Requisitos fuera de esta Mac (Mac mini M4 self-hosted, PC con Windows para trazas, Supabase o Neon, R2, cuenta de Steam de pruebas) los consigue el usuario; al llegar a una feature que los necesita, la sesión le dice qué falta.

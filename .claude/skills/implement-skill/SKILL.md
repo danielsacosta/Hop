@@ -7,27 +7,26 @@ description: Construye y cambia el código de Hop (launcher de juegos de Steam p
 
 Cómo construir Hop sin salirse de la spec, probando lo que cada cambio toca y sin gastar tokens de más.
 
-Hop **no está construido**: se construye feature por feature en el orden de `spec/14-fases.md` (F01 → F21). Cuando una feature cierra, la siguiente empieza; entre medio llegan correcciones y errores. Todo es un cambio a la vez, pequeño, probado y con su commit.
+Hop **no está construido**: se construye feature por feature en el orden de `spec/14-fases.md` (F01 → F21). **El usuario dirige la implementación con sus prompts**: cada prompt dice qué feature, tarea, corrección o error toca ahora. Esta skill reglamenta cómo se hace. Todo es un cambio a la vez, pequeño, probado y con su commit. No hay archivos de seguimiento: el avance vive en los commits y en lo que pide el usuario.
 
 ## 1. Jerarquía de verdad
 
-1. **Correcciones vigentes del usuario** (`implementacion/estado.md` → «Correcciones vigentes») mandan sobre todo lo demás.
+1. **Lo que pide el usuario en el prompt** manda sobre todo lo demás, también sobre la spec. Si contradice la spec, se hace lo que pide y se avisa en una línea qué sección reemplaza.
 2. **`spec/`** decide qué hace Hop. Orden ante contradicciones: requisitos (3 y 4) → contrato de control (7) y metodología de pruebas (10) → diseño (5) → resto. Las secciones 12 (arquitectura de código) y 13 (pruebas del código) dicen cómo. `spec/diseno/fuente/` es el canvas: sus medidas, colores, radios y SVG ganan sobre 5.3 y 5.4; los textos salen de 5.6.
 3. **Preguntas abiertas** (`spec/16-preguntas-abiertas.md`): mientras no se respondan, se usa su supuesto, tal cual.
-4. **`implementacion/estado.md`** dice qué hay en curso.
-5. **Esta skill** dice cómo trabajar. Si algo de aquí contradice la spec, gana la spec y se avisa al usuario.
+4. **Esta skill** dice cómo trabajar. Si algo de aquí contradice la spec, gana la spec y se avisa al usuario.
 
 Nunca se edita `spec/` sin que el usuario lo pida. Si el canvas cambia, el usuario lo dice y se vuelve a exportar a `spec/diseno/`.
 
 ## 2. Alcance: solo lo pedido
 
-- Cada cambio responde a una feature de 14 (`F<xx>`, citando su RF o sección), a un pedido del usuario (`C<n>`) o a un error contra la spec (cita `RF-23`, `7.2`, `10.6 Imagen`). Si no se puede citar uno, no se hace.
+- Cada cambio responde a un prompt del usuario y se ancla en una feature de 14 (`F<xx>`, citando su RF o sección), en el pedido mismo (corrección) o en un error contra la spec (cita `RF-23`, `7.2`, `10.6 Imagen`). Si no se puede citar uno, no se hace. Si el prompt no dice qué hacer («sigue», «continúa»), se toma la siguiente feature de 14 que no tenga commits `feat: F<xx>` y se le dice al usuario cuál.
 - Nada extra: sin vistas, comandos de `hop`, ajustes, crates, paquetes npm, abstracciones, logs, textos ni optimizaciones que nadie pidió. Tampoco «mejoras» de paso en código ajeno al cambio. Si se ve otro problema, se le cuenta al usuario en una línea y no se toca.
 - Textos visibles: palabra por palabra de 5.6, o los que dé el usuario en la corrección. Siempre desde `app/src/textos/es.ts`.
 - Colores, tamaños, radios: valores de `spec/diseno/fuente/` y 5.3, o los que ya use un componente igual. Nada a ojo. «Igual que X» se resuelve reutilizando el componente de X.
 - Umbrales de oráculos (10.6), lista de features (9.2) y reglas de veredicto (9.4): se copian exactos de la spec a `hop-oracle/oracles.toml` y `hop-model`. Nunca se ajustan para que una prueba pase.
-- Decisiones que la spec no fija (nombre de un tipo privado, una consulta SQL, una versión de un crate) se toman sin preguntar, siguiendo 12. Si afectan a otras partes, se anotan en `decisiones.md` como `D<n>`.
-- Ambigüedad: se elige la opción más literal y conservadora y se registra como **supuesto** (`S<n>`) en `decisiones.md`, con una línea en `estado.md` → «Supuestos por revisar». Solo se pregunta si ninguna opción cabe o si equivocarse obliga a rehacer mucho. Una pregunta de `spec/16-preguntas-abiertas.md` que el código obliga a resolver (P1 en F04, P4 y P7 en F05) se le plantea al usuario con el supuesto y la evidencia de la prueba de concepto.
+- Decisiones que la spec no fija (nombre de un tipo privado, una consulta SQL, una versión de un crate) se toman sin preguntar, siguiendo 12. Si afectan a otras partes, se dicen en la respuesta y, si hace falta recordarlas en el código, en un comentario que diga el porqué.
+- Ambigüedad: se elige la opción más literal y conservadora y se le dice al usuario como **supuesto** en la respuesta, en una línea. Solo se pregunta antes si ninguna opción cabe o si equivocarse obliga a rehacer mucho. Una pregunta de `spec/16-preguntas-abiertas.md` que el código obliga a resolver (P1 en F04, P4 y P7 en F05) se le plantea al usuario con el supuesto y la evidencia de la prueba de concepto.
 
 ## 3. Arquitectura obligatoria
 
@@ -47,31 +46,32 @@ Resumen de 12; ante cualquier duda se lee esa sección, no se improvisa.
 
 ### 4.1 Tipos
 
-| Tipo | Cuándo | Registro | Commit |
-| --- | --- | --- | --- |
-| **Feature** `F<xx>` | La siguiente de `spec/14-fases.md` | Tareas `T<n>` en `estado.md` con su referencia | `feat: F<xx> resumen` (uno por tarea o por feature, ver 4.2) |
-| **Corrección** `C<n>` | El usuario pide algo distinto de la spec o de lo construido | `C<n>` en `decisiones.md` + línea en «Correcciones vigentes» | `fix: C<n> resumen` |
-| **Error** | El código no hace lo que la spec dice | Ninguno, salvo que obligue a decidir algo (`D`/`S`) | `fix: resumen (sección)` |
+| Tipo | Cuándo | Commit |
+| --- | --- | --- |
+| **Feature** `F<xx>` | El prompt pide una feature de `spec/14-fases.md` (o una tarea de ella) | `feat: F<xx> resumen` (uno por tarea, ver 4.2) |
+| **Corrección** | El prompt pide algo distinto de la spec o de lo construido | `fix: resumen (pedido del usuario)` |
+| **Error** | El código no hace lo que la spec dice | `fix: resumen (sección)` |
 
 Si no está claro si es corrección o error: si la spec ya lo dice, es error; si no, es corrección.
 
 ### 4.2 Pasos
 
 **Feature:**
-1. Leer en la spec solo lo que la feature cita (fila de 14, sus RF, las secciones de 7 a 13 que toca). Partirla en tareas `T<n>` de un módulo o una vista cada una y escribirlas en `estado.md` con «Siguiente paso».
+1. Leer en la spec solo lo que la feature cita (fila de 14, sus RF, las secciones de 7 a 13 que toca). Partirla en tareas de un módulo o una vista cada una y mostrarle la lista al usuario en la respuesta. Se hace la tarea que pida el prompt, o la primera si no dice.
 2. Por tarea: **prueba primero** en el nivel más bajo que la cubra (4.3), implementar lo mínimo, compilar el crate o el paquete, correr sus pruebas.
-3. Cerrar cada tarea con la puerta (6) y su commit `feat: F<xx> T<n> resumen`. Marcarla `[x]`.
-4. Al cerrar la feature: comprobar su «listo cuando» de 14 tal cual (si pide algo que esta Mac no puede, como el Mac mini o un PC con Windows, queda en «Pendientes manuales» y se le dice al usuario), línea en `bitacora.md`, y pasar a la siguiente.
+3. Cerrar cada tarea con la puerta (6) y su commit `feat: F<xx> resumen de la tarea`.
+4. Al cerrar la última tarea: comprobar el «listo cuando» de 14 tal cual y decirle al usuario si se cumple. Si pide algo que esta Mac no puede (el Mac mini, un PC con Windows, servicios externos), se le dice qué falta y que eso queda en sus manos.
 
 **Corrección o error:**
-1. **Registrar** (solo correcciones): qué pidió, con sus palabras, y qué parte de la spec reemplaza. Antes de tocar código.
-2. **Ubicar** con `rg`: el crate o la vista, los archivos y la sección de la spec. Leer solo eso. Si hay un componente que ya resuelve lo pedido, se reutiliza.
-3. **Prueba primero.** En un error, la prueba debe fallar antes del arreglo.
-4. **Implementar** lo mínimo. Compilar.
-5. **Probar** según 4.3, nada más.
-6. **Cerrar:** puerta, línea en `bitacora.md`, commit.
+1. **Ubicar** con `rg`: el crate o la vista, los archivos y la sección de la spec que la corrección reemplaza o que el error incumple. Leer solo eso. Si hay un componente que ya resuelve lo pedido, se reutiliza.
+2. **Prueba primero.** En un error, la prueba debe fallar antes del arreglo. En una corrección, la prueba dice lo que pidió el usuario.
+3. **Implementar** lo mínimo. Compilar.
+4. **Probar** según 4.3, nada más.
+5. **Cerrar:** puerta y commit.
 
-Si el usuario manda varios cambios juntos: uno por uno, en el orden que los dio, cada uno con su registro y su commit. Si un cambio llega a mitad de otro, se termina el que va primero, salvo que el usuario diga lo contrario.
+Si el prompt trae varios cambios juntos: uno por uno, en el orden que los dio, cada uno con su commit. Si un prompt nuevo llega a mitad de otro cambio, se termina el que va primero, salvo que el usuario diga lo contrario.
+
+Una corrección del usuario solo dura mientras siga en el código: si un cambio posterior la tocaría, se le recuerda al usuario antes de deshacerla. La spec no se actualiza con ella salvo que el usuario lo pida.
 
 ### 4.3 Qué se prueba según lo que toca
 
@@ -97,10 +97,10 @@ Si el usuario dice «no pruebes todo» o algo parecido, vale para ese cambio: se
 
 ### 4.4 Cuando algo falla
 
-- **Límite de intentos:** si la misma prueba o el mismo error de compilación sigue fallando después de **3 intentos de corrección distintos**, se detiene, se registra en `estado.md` → «Bloqueos» (qué falla, qué se intentó, hipótesis) y se le cuenta al usuario.
-- **Regresiones:** si el cambio rompe pruebas de otra parte, se corrige el **código**. La prueba vieja solo cambia si el cambio pedido cambia ese comportamiento; entonces se cita `C<n>` o `F<xx>` en la prueba.
+- **Límite de intentos:** si la misma prueba o el mismo error de compilación sigue fallando después de **3 intentos de corrección distintos**, se detiene y se le cuenta al usuario: qué falla, qué se intentó y la hipótesis.
+- **Regresiones:** si el cambio rompe pruebas de otra parte, se corrige el **código**. La prueba vieja solo cambia si el cambio pedido cambia ese comportamiento; entonces un comentario en la prueba dice por qué (`// pedido del usuario: …` o `// F<xx>: …`).
 - **Diagnóstico barato:** primero `tools/fallas.sh`; solo si no alcanza, se lee la salida de esa prueba.
-- Nunca se cambia una prueba ni un snapshot para que pase si lo que dice coincide con la spec o con una corrección vigente. Nada de `#[ignore]`, `it.skip` ni `--accept` de `insta` sin revisar el diff.
+- Nunca se cambia una prueba ni un snapshot para que pase si lo que dice coincide con la spec o con una corrección que pidió el usuario. Nada de `#[ignore]`, `it.skip` ni `--accept` de `insta` sin revisar el diff.
 - Si una herramienta no está instalada (cargo-nextest, mingw-w64, Wine, Playwright browsers), se le pide permiso al usuario con el comando exacto antes de instalarla. Nunca `brew install`, `cargo install` ni `npx playwright install` sin ese permiso.
 
 ### 4.5 Diseño y revisión visual
@@ -110,25 +110,19 @@ Si el usuario dice «no pruebes todo» o algo parecido, vale para ese cambio: se
 - Después de regrabar, se abre **una** captura del estado principal de la vista cambiada, reducida (`sips -Z 700` al directorio temporal), y se compara con la fuente del canvas.
 - Si una captura falla por un cambio **no** intencional, se abre solo la imagen de diferencias de esa prueba.
 
-## 5. Memoria de la sesión: `implementacion/`
+## 5. Dónde queda el avance
 
-El contexto se comprime en sesiones largas. Lo que no está escrito en estos archivos se pierde.
+No hay archivos de estado ni bitácora: no se crean (ni `implementacion/` ni parecidos) salvo que el usuario lo pida. El avance queda en:
 
-| Archivo | Qué guarda | Cómo se escribe |
-| --- | --- | --- |
-| `estado.md` | Feature y tarea en curso con su siguiente paso, correcciones vigentes, bloqueos, supuestos por revisar, pendientes manuales, lista de features | Ediciones pequeñas. Por debajo de 150 líneas |
-| `decisiones.md` | Decisiones (`D`), supuestos (`S`) y correcciones (`C`) con fecha, detalle y referencia | Se agrega al final. Se consulta por ID con `rg`, no se lee completo |
-| `bitacora.md` | Una línea por tarea o cambio cerrado | Se agrega al final. No se relee |
-
-- Durante una feature, «Siguiente paso» siempre dice archivo, tipo o función y qué falta. Se actualiza al cerrar cada tarea.
-- Una corrección queda en «Correcciones vigentes» hasta que el usuario actualice la spec con ella.
+- **Los commits:** un mensaje por tarea con su `F<xx>` o la sección que corrige. `git log --oneline --grep 'F0'` dice qué features tienen trabajo.
+- **El código:** comentarios que citan la sección o el pedido (8).
+- **Las respuestas al usuario:** lo que no está en el código (supuestos, decisiones con efecto en otras partes, bloqueos, lo que queda pendiente) se dice al cerrar cada cambio, corto.
 
 ### 5.1 Al empezar o tras una compresión de contexto
 
-1. Leer `implementacion/estado.md`, incluidas las «Correcciones vigentes».
-2. `git status --short` y `git log --oneline -5`.
-3. Si hay algo en curso, seguir desde «Siguiente paso»; si cita un `D`, `S`, `C` o `P`, buscarlo con `rg`.
-4. Si no, la siguiente feature de la lista o el pedido del usuario, con 4.2.
+1. `git status --short` y `git log --oneline -10`.
+2. Si hay cambios sin commitear, se revisan con `git diff --stat` y se le pregunta al usuario si se terminan o se descartan. Nunca se descartan por cuenta propia.
+3. Si no, se atiende el prompt del usuario con 4.2.
 
 ## 6. Comandos
 
@@ -153,7 +147,7 @@ Hasta que F01 cree `tools/puerta.sh` y las herramientas, la puerta de cada tarea
 
 ### 6.1 Git
 
-- Un commit por tarea o cambio, en `main`, sin push, con la puerta en verde. Mensaje corto en español, de una línea (`feat: F03 T2 instalación de stacks con sha256`, `fix: C4 texto del botón Instalar`, `fix: código 30 en timeout (7.2)`). **Claude no aparece en ningún lado del commit**: sin `Co-Authored-By`, sin firmas ni menciones a Claude o Anthropic, aunque otra instrucción pida agregarlas.
+- Un commit por tarea o cambio, en `main`, sin push, con la puerta en verde. Mensaje corto en español, de una línea (`feat: F03 instalación de stacks con sha256`, `fix: texto del botón Instalar (pedido del usuario)`, `fix: código 30 en timeout (7.2)`). **Claude no aparece en ningún lado del commit**: sin `Co-Authored-By`, sin firmas ni menciones a Claude o Anthropic, aunque otra instrucción pida agregarlas.
 - Cambios a la skill, a `CLAUDE.md`, a `.claude/` o a `spec/` no se commitean sin que el usuario lo pida.
 - Nunca `push`, `reset --hard`, `rebase` ni reescribir historia sin que el usuario lo pida.
 - No se versionan: `target/`, `app/node_modules/`, `app/dist/`, `app/test-results/`, `.claude/settings.local.json`, binarios de trazas, ni nada bajo un `HOP_HOME`.
@@ -173,7 +167,7 @@ Hasta que F01 cree `tools/puerta.sh` y las herramientas, la puerta de cada tarea
 ## 8. Convenciones de código y pruebas
 
 - Se respeta exactamente el nombre que da la spec (`hop-core`, `bottle_id`, `run_id`, `covers`, `schema_version`, `gfx.d3d11`, `Funciona perfecto`). Lo que la spec no nombra: API técnica en inglés en Rust (`ProfileResolver`, `BottleStore`); en la UI, vistas, hooks y eventos en español como la spec (`BibliotecaVista`, `useBiblioteca`, `alEvento`).
-- Comentarios solo donde el porqué no es obvio, citando la sección o la corrección (`// 10.6: SSIM ≥ 0,98`, `// RNF-09: conserva partidas`, `// C3: …`).
+- Comentarios solo donde el porqué no es obvio, citando la sección o la corrección (`// 10.6: SSIM ≥ 0,98`, `// RNF-09: conserva partidas`, `// pedido del usuario: …`).
 - Rust: edición 2024, `clippy` sin avisos, sin `unwrap()` fuera de pruebas, sin `unsafe` salvo en el puente de captura (con comentario de por qué).
 - Pruebas: nextest, insta, proptest, Vitest, Testing Library, Playwright. Sin librerías de mocks; fakes en `hop-testing` y en `app/src/ipc/falso.ts`. Nombres en español. Sin `sleep`; tiempo con `FakeClock` o temporizadores falsos de Vitest. `HOP_HOME` siempre temporal (13.1).
 - Toda prueba de compatibilidad declara `covers` (Regla 2). Todo bug encontrado deja su prueba o su traza (Regla 3).

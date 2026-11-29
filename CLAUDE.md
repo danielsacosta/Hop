@@ -5,14 +5,14 @@ App de escritorio para macOS (Apple Silicon, macOS 14+) que corre juegos de Stea
 ## Reglas
 
 - Responde siempre en español.
-- **Para escribir o cambiar código usa la skill `implement-skill`.** Define la arquitectura, qué se prueba según lo que toca y cómo se registra el avance.
+- **Para escribir o cambiar código usa la skill `implement-skill`.** Define la arquitectura, qué se prueba según lo que toca y cómo se cierra cada cambio.
 - La spec en `spec/` es la fuente de verdad: no implementes nada que no pida. Ante ambigüedad o contradicción, usa el supuesto de `spec/16-preguntas-abiertas.md` o pregunta al usuario. No edites `spec/` sin que lo pida.
 - La app no está construida: se hace feature por feature en el orden de `spec/14-fases.md`, un cambio a la vez, cada uno con su prueba y la puerta de calidad (skill, 4).
-- El avance vive en `implementacion/estado.md`. Léelo primero al empezar una sesión o después de una compresión de contexto.
+- El usuario dirige la implementación con sus prompts: cada prompt dice qué se hace. No hay archivos de seguimiento; el avance vive en los commits (`git log`). No crees archivos de estado, bitácora ni decisiones salvo que el usuario lo pida.
 - Sin subagentes, workflows ni sesiones paralelas: están bloqueados en `.claude/settings.json`. Todo el trabajo ocurre en la sesión actual. El «agente de pruebas» de `spec/11-agente-de-pruebas-y-ci.md` es código del producto, no una forma de trabajar.
 - Nunca desde una sesión: pruebas L2 a L6, juegos reales, la cuenta de Steam del usuario ni su `~/Library/Hop` real (usa un `HOP_HOME` temporal). Nunca instales herramientas (brew, cargo install, Playwright) ni descargues Wine, traductores o Steam sin permiso del usuario.
 - Commits: uno por tarea o cambio, con la puerta en verde, en `main` y sin push (skill, 6.1). Ningún otro commit sin que el usuario lo pida. En los commits no aparece Claude en ningún lado: sin `Co-Authored-By` ni menciones a Claude o Anthropic.
-- Las correcciones del usuario se registran antes de aplicarlas y mandan sobre la spec (skill, 4.2).
+- Lo que pide el usuario en el prompt manda sobre la spec; si la contradice, avisa en una línea qué sección reemplaza (skill, 1).
 
 ## Dónde está cada cosa
 
@@ -26,8 +26,7 @@ App de escritorio para macOS (Apple Silicon, macOS 14+) que corre juegos de Stea
 | Fases y features (F01–F21) | `spec/14-fases.md` |
 | Preguntas abiertas con su supuesto | `spec/16-preguntas-abiertas.md` |
 | Diseño exacto (marcado, CSS, SVG) | `spec/diseno/README.md` y `spec/diseno/fuente/` |
-| Avance, tareas y bloqueos | `implementacion/estado.md` |
-| Decisiones fuera de la spec | `implementacion/decisiones.md` |
+| Avance | `git log --oneline` (un commit por tarea con su `F<xx>`) |
 
 ## Comandos
 

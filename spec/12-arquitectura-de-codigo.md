@@ -14,7 +14,7 @@ Decisiones tomadas:
 | Logs | `tracing`; nunca `println!` fuera de la salida JSON del CLI |
 | Interfaz | React + TypeScript + Vite; vistas sin estado más un hook por vista; CSS Modules con los tokens de 5.3; sin librerías de componentes ni de estilos |
 | Gestor de paquetes JS | npm (viene con Node) |
-| Versiones | Rust en `rust-toolchain.toml`; dependencias en `Cargo.toml` del workspace (`[workspace.dependencies]`) y `package.json` con lockfiles versionados. Las versiones exactas se fijan en F01 y se registran como decisión |
+| Versiones | Rust en `rust-toolchain.toml`; dependencias en `Cargo.toml` del workspace (`[workspace.dependencies]`) y `package.json` con lockfiles versionados. Las versiones exactas se fijan en F01 y quedan en los lockfiles |
 
 ### 12.1 Configuración base
 
