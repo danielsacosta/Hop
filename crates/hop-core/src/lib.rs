@@ -2,3 +2,18 @@
 //! `HOP_HOME` (12.3). El CLI `hop` y la app Tauri son adaptadores finos sobre este crate.
 
 pub mod ports;
+
+use std::sync::Arc;
+
+use ports::{Capture, Clock, Home, Http, Proc};
+
+/// Todo lo que hop-core necesita del mundo. El CLI y la app arman uno real; las pruebas, uno con
+/// los fakes de `hop-testing`.
+#[derive(Clone)]
+pub struct Hop {
+    pub home: Home,
+    pub clock: Arc<dyn Clock>,
+    pub proc: Arc<dyn Proc>,
+    pub http: Arc<dyn Http>,
+    pub capture: Arc<dyn Capture>,
+}

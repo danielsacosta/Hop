@@ -237,6 +237,42 @@ pub fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures")
 }
 
+/// Un [`hop_core::Hop`] con todos los fakes sobre un `HOP_HOME` temporal.
+pub struct HopFalso {
+    pub temp: TempHome,
+    pub reloj: FakeClock,
+    pub proc: FakeProc,
+    pub http: FakeHttp,
+    pub hop: hop_core::Hop,
+}
+
+impl HopFalso {
+    pub fn new() -> io::Result<Self> {
+        Self::con(|p| p, FakeHttp::default())
+    }
+
+    /// Con el guion de procesos y la red que diga la prueba.
+    pub fn con(guion: impl FnOnce(FakeProc) -> FakeProc, http: FakeHttp) -> io::Result<Self> {
+        let temp = TempHome::new()?;
+        let reloj = FakeClock::default();
+        let proc = guion(FakeProc::new(reloj.clone()));
+        let hop = hop_core::Hop {
+            home: temp.home.clone(),
+            clock: Arc::new(reloj.clone()),
+            proc: Arc::new(proc.clone()),
+            http: Arc::new(http.clone()),
+            capture: Arc::new(FakeCapture::default()),
+        };
+        Ok(Self {
+            temp,
+            reloj,
+            proc,
+            http,
+            hop,
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

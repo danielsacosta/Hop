@@ -1,0 +1,14 @@
+---
+source: crates/hop-cli/tests/contrato.rs
+expression: "hop(&[])"
+---
+[
+  2,
+  {
+    "error": {
+      "code": "uso",
+      "message": "falta el comando; usa `hop --help`"
+    },
+    "schema_version": 1
+  }
+]

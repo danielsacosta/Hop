@@ -183,3 +183,30 @@ fn salida(p: Option<&Path>) -> io::Result<std::process::Stdio> {
         None => std::process::Stdio::null(),
     })
 }
+
+/// Red no disponible todavía: cada feature que la necesite la reemplaza por la real.
+pub struct SinRed;
+
+impl Http for SinRed {
+    fn get(&self, url: &str) -> io::Result<Vec<u8>> {
+        Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            format!("sin cliente HTTP: {url}"),
+        ))
+    }
+    fn download(&self, url: &str, _: &Path, _: &mut dyn FnMut(u64, Option<u64>)) -> io::Result<()> {
+        self.get(url).map(|_| ())
+    }
+}
+
+/// Captura no disponible todavía (P7 se decide en F05).
+pub struct SinCaptura;
+
+impl Capture for SinCaptura {
+    fn capture(&self, _pid: u32) -> io::Result<Vec<u8>> {
+        Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "captura no disponible",
+        ))
+    }
+}

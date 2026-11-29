@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ErrorSalida",
+  "description": "Error en stdout: `{\"schema_version\":1,\"error\":{\"code\":\"…\",\"message\":\"…\"}}` (7.2).",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string"
+    },
+    "message": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "code",
+    "message"
+  ]
+}

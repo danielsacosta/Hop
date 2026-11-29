@@ -1,0 +1,14 @@
+---
+source: crates/hop-cli/tests/contrato.rs
+expression: "hop(&[\"--nada\"])"
+---
+[
+  2,
+  {
+    "error": {
+      "code": "uso",
+      "message": "unexpected argument '--nada' found"
+    },
+    "schema_version": 1
+  }
+]

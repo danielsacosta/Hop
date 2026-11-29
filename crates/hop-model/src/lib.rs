@@ -1,2 +1,86 @@
 //! Tipos compartidos de Hop: ids, stacks, bottles, perfiles, features, veredictos, corridas y
-//! salidas del CLI (spec 12.2). Todo lo que cruza el CLI o el IPC se define aquí.
+//! salidas del CLI (spec 12.2). Todo lo que cruza el CLI o el IPC se define aquí, con su JSON
+//! Schema (`schemas/`) y su tipo de TypeScript (`app/src/ipc/tipos.ts`), generados por
+//! `cargo xtask schemas`.
+
+pub mod features;
+pub mod salida;
+
+pub use features::{FEATURES, Feature, es_bloqueante, feature};
+pub use salida::{Codigo, ErrorSalida, SCHEMA_VERSION, Salida, Version};
+
+/// Tipos exportados a `schemas/` y a TypeScript. `xtask` recorre esta lista.
+#[macro_export]
+macro_rules! para_cada_tipo_exportado {
+    ($m:ident) => {
+        $m!($crate::salida::ErrorSalida, "error");
+        $m!($crate::salida::Version, "version");
+        $m!($crate::features::Feature, "feature");
+    };
+}
+
+/// `(nombre, JSON Schema)` de cada tipo exportado, como se guarda en `schemas/<nombre>.schema.json`.
+pub fn esquemas() -> Vec<(&'static str, String)> {
+    let mut v = Vec::new();
+    macro_rules! uno {
+        ($t:ty, $n:literal) => {
+            let s = schemars::schema_for!($t);
+            v.push((
+                $n,
+                serde_json::to_string_pretty(&s).unwrap_or_default() + "\n",
+            ));
+        };
+    }
+    para_cada_tipo_exportado!(uno);
+    v
+}
+
+/// Contenido de `app/src/ipc/tipos.ts`: una declaración de TypeScript por tipo exportado.
+pub fn tipos_ts() -> String {
+    use ts_rs::TS;
+    let mut s = String::from(
+        "// Generado por `cargo xtask schemas` desde hop-model. No se edita a mano (spec 12.5).\n",
+    );
+    macro_rules! uno {
+        ($t:ty, $n:literal) => {
+            s.push_str("\nexport ");
+            s.push_str(&<$t>::decl());
+            s.push('\n');
+        };
+    }
+    para_cada_tipo_exportado!(uno);
+    s
+}
+
+#[cfg(test)]
+mod generados {
+    use std::path::Path;
+
+    fn raiz() -> &'static Path {
+        Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
+    }
+
+    // 13.2: lo versionado coincide con lo que generan los tipos.
+    #[test]
+    fn los_esquemas_versionados_estan_al_dia() {
+        for (n, s) in super::esquemas() {
+            let p = raiz().join(format!("schemas/{n}.schema.json"));
+            let en_disco = std::fs::read_to_string(&p).unwrap_or_default();
+            assert!(
+                en_disco == s,
+                "{} desactualizado: corre `cargo xtask schemas`",
+                p.display()
+            );
+        }
+    }
+
+    #[test]
+    fn los_tipos_de_typescript_estan_al_dia() {
+        let p = raiz().join("app/src/ipc/tipos.ts");
+        let en_disco = std::fs::read_to_string(&p).unwrap_or_default();
+        assert!(
+            en_disco == super::tipos_ts(),
+            "tipos.ts desactualizado: corre `cargo xtask schemas`"
+        );
+    }
+}

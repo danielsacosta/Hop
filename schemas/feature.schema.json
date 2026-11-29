@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Feature",
+  "description": "Una feature del mapa con su id completo (`gfx.d3d11`).",
+  "type": "object",
+  "properties": {
+    "bloqueante": {
+      "type": "boolean"
+    },
+    "espacio": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "espacio",
+    "bloqueante"
+  ]
+}
