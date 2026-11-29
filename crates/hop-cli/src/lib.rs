@@ -72,12 +72,59 @@ enum Comando {
     /// Sesión en curso.
     #[command(subcommand)]
     Session(ComandoSession),
+    /// Cliente de Steam (RF-01 a RF-06).
+    #[command(subcommand)]
+    Steam(ComandoSteam),
+    /// Biblioteca de Steam (RF-03 a RF-16).
+    #[command(subcommand)]
+    Library(ComandoBiblioteca),
     /// Perfil de un juego (8.3).
     #[command(subcommand)]
     Profile(ComandoPerfil),
     /// Perfiles firmados de hop-profiles.
     #[command(subcommand)]
     Profiles(ComandoPerfiles),
+}
+
+#[derive(Subcommand, Debug)]
+enum ComandoSteam {
+    /// Instala el cliente de Steam de Valve en el bottle `steam`.
+    Install {
+        /// Stack del bottle `steam` (por defecto el primero del catálogo).
+        #[arg(long)]
+        stack: Option<String>,
+    },
+    /// Sesión, si corre y descargas.
+    Status,
+    /// Abre la ventana de login de Steam.
+    Login,
+    /// Cierra la sesión.
+    Logout,
+}
+
+#[derive(Subcommand, Debug)]
+enum ComandoBiblioteca {
+    /// Juegos con veredicto, horas, última vez y favoritos.
+    List {
+        #[arg(long, conflicts_with = "not_installed")]
+        installed: bool,
+        #[arg(long)]
+        not_installed: bool,
+    },
+    /// Pide a Steam instalar un juego.
+    Install { appid: u32 },
+    /// Pide a Steam verificar los archivos de un juego.
+    Verify { appid: u32 },
+    /// Marcas locales.
+    Set {
+        appid: u32,
+        #[arg(long)]
+        favorite: Option<bool>,
+        #[arg(long)]
+        hidden: Option<bool>,
+        #[arg(long)]
+        notify: Option<bool>,
+    },
 }
 
 #[derive(Subcommand, Debug)]
@@ -249,6 +296,8 @@ pub fn ejecutar(args: &[String], hop: &Hop) -> Salida {
                 Err(e) => error_run(&e),
             }
         }
+        Some(Comando::Steam(c)) => comando_steam(hop, c, verbose),
+        Some(Comando::Library(c)) => biblioteca(hop, c),
         Some(Comando::Profile(c)) => perfil(hop, c),
         Some(Comando::Profiles(ComandoPerfiles::Update)) => {
             match profiles::actualizar(hop, profiles::URL_PERFILES, profiles::CLAVE_PUBLICA) {
@@ -279,6 +328,101 @@ fn bottle(r: Result<hop_model::bottle::Bottle, ErrorBottle>) -> Salida {
     match r {
         Ok(b) => Salida::ok(&b),
         Err(e) => error_bottle(&e),
+    }
+}
+
+fn comando_steam(hop: &Hop, c: ComandoSteam, verbose: bool) -> Salida {
+    use hop_core::steam;
+    let r = match c {
+        ComandoSteam::Install { stack } => {
+            let stack = stack
+                .or_else(|| {
+                    stacks::catalogo()
+                        .ok()
+                        .and_then(|c| c.first().map(|s| s.id.clone()))
+                })
+                .unwrap_or_default();
+            steam::instalar(hop, &stack, &mut |b, t| {
+                if verbose {
+                    eprintln!(
+                        "SteamSetup.exe: {b} de {}",
+                        t.map_or("?".into(), |t| t.to_string())
+                    );
+                }
+            })
+        }
+        ComandoSteam::Status => {
+            return steam::estado(hop).map_or_else(|e| error_steam(&e), |s| Salida::ok(&s));
+        }
+        ComandoSteam::Login => steam::login(hop),
+        ComandoSteam::Logout => steam::logout(hop),
+    };
+    r.map_or_else(|e| error_steam(&e), |a| Salida::ok(&a))
+}
+
+fn error_steam(e: &hop_core::steam::ErrorSteam) -> Salida {
+    use hop_core::steam::ErrorSteam;
+    match e {
+        ErrorSteam::NoInstalado => Salida::error(Codigo::Uso, "steam_no_instalado", e.to_string()),
+        ErrorSteam::Bottle(b) => error_bottle(b),
+        _ => Salida::error(Codigo::Runtime, "steam", e.to_string()),
+    }
+}
+
+fn biblioteca(hop: &Hop, c: ComandoBiblioteca) -> Salida {
+    use hop_core::library::{self, ErrorBiblioteca};
+    use hop_core::{state, steam};
+    let error = |e: ErrorBiblioteca| match e {
+        ErrorBiblioteca::SinSteam => {
+            Salida::error(Codigo::Uso, "steam_no_instalado", e.to_string())
+        }
+        _ => Salida::error(Codigo::Runtime, "library", e.to_string()),
+    };
+    match c {
+        ComandoBiblioteca::List {
+            installed,
+            not_installed,
+        } => match library::listar(hop) {
+            Ok(mut b) => {
+                b.juegos
+                    .retain(|j| (!installed || j.instalado) && (!not_installed || !j.instalado));
+                Salida::ok(&b)
+            }
+            Err(e) => error(e),
+        },
+        ComandoBiblioteca::Install { appid } => {
+            steam::uri(hop, &format!("steam://install/{appid}"))
+                .map_or_else(|e| error_steam(&e), |a| Salida::ok(&a))
+        }
+        ComandoBiblioteca::Verify { appid } => {
+            steam::uri(hop, &format!("steam://validate/{appid}"))
+                .map_or_else(|e| error_steam(&e), |a| Salida::ok(&a))
+        }
+        ComandoBiblioteca::Set {
+            appid,
+            favorite,
+            hidden,
+            notify,
+        } => {
+            let r = state::abrir(hop).and_then(|c| {
+                for (m, v) in [
+                    ("favorite", favorite),
+                    ("hidden", hidden),
+                    ("notify", notify),
+                ] {
+                    if let Some(v) = v {
+                        state::marcar(&c, appid, m, v)?;
+                    }
+                }
+                state::marcas(&c, appid)
+            });
+            match r {
+                Ok(m) => Salida::ok(
+                    &serde_json::json!({ "appid": appid, "favorito": m.favorito, "oculto": m.oculto, "avisar": m.avisar }),
+                ),
+                Err(e) => Salida::error(Codigo::Runtime, "estado", e.to_string()),
+            }
+        }
     }
 }
 

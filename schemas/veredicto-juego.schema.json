@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VeredictoJuego",
+  "description": "Veredicto que ve el usuario (9.4).",
+  "type": "string",
+  "enum": [
+    "funciona_perfecto",
+    "jugable",
+    "deberia_funcionar",
+    "no_compatible"
+  ]
+}

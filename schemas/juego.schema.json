@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Juego",
+  "description": "Un juego de la biblioteca (`hop library list`).",
+  "type": "object",
+  "properties": {
+    "appid": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "avisar": {
+      "type": "boolean"
+    },
+    "carpeta": {
+      "description": "Carpeta del juego, si está instalado.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "desarrollador": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "descarga": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Descarga"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "favorito": {
+      "type": "boolean"
+    },
+    "genero": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "instalado": {
+      "type": "boolean"
+    },
+    "minutos_jugados": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "nombre": {
+      "type": "string"
+    },
+    "oculto": {
+      "type": "boolean"
+    },
+    "por_anticheat": {
+      "description": "`true` si el «No compatible» es por un anticheat (5.6: «Anti-cheat: no compatible»).",
+      "type": "boolean"
+    },
+    "tamano_bytes": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "ultima_vez": {
+      "description": "Segundos Unix; `None` si nunca se jugó.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint64",
+      "minimum": 0
+    },
+    "veredicto": {
+      "description": "`None` mientras no hay datos para decidir (P5).",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/VeredictoJuego"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "appid",
+    "nombre",
+    "instalado",
+    "tamano_bytes",
+    "minutos_jugados",
+    "favorito",
+    "oculto",
+    "avisar",
+    "por_anticheat"
+  ],
+  "$defs": {
+    "Descarga": {
+      "description": "Una descarga en curso (RF-05).",
+      "type": "object",
+      "properties": {
+        "appid": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "bytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "nombre": {
+          "type": "string"
+        },
+        "porcentaje": {
+          "description": "0 a 100.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "total": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "appid",
+        "nombre",
+        "bytes",
+        "total",
+        "porcentaje"
+      ]
+    },
+    "VeredictoJuego": {
+      "description": "Veredicto que ve el usuario (9.4).",
+      "type": "string",
+      "enum": [
+        "funciona_perfecto",
+        "jugable",
+        "deberia_funcionar",
+        "no_compatible"
+      ]
+    }
+  }
+}

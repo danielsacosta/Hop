@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SteamStatus",
+  "description": "`hop steam status`.",
+  "type": "object",
+  "properties": {
+    "corriendo": {
+      "type": "boolean"
+    },
+    "descargas": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Descarga"
+      }
+    },
+    "instalado": {
+      "type": "boolean"
+    },
+    "sesion": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Cuenta"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "instalado",
+    "corriendo",
+    "descargas"
+  ],
+  "$defs": {
+    "Cuenta": {
+      "description": "Cuenta con sesión iniciada (de `loginusers.vdf`; Hop nunca ve la contraseña, RF-02).",
+      "type": "object",
+      "properties": {
+        "nombre_visible": {
+          "type": "string"
+        },
+        "usuario": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "usuario",
+        "nombre_visible"
+      ]
+    },
+    "Descarga": {
+      "description": "Una descarga en curso (RF-05).",
+      "type": "object",
+      "properties": {
+        "appid": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "bytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "nombre": {
+          "type": "string"
+        },
+        "porcentaje": {
+          "description": "0 a 100.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "total": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "appid",
+        "nombre",
+        "bytes",
+        "total",
+        "porcentaje"
+      ]
+    }
+  }
+}

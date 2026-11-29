@@ -40,6 +40,8 @@ pub trait ProcHandle: Send {
 /// Lanzar y vigilar procesos.
 pub trait Proc: Send + Sync {
     fn spawn(&self, cmd: &CommandSpec) -> io::Result<Box<dyn ProcHandle>>;
+    /// Procesos del sistema: (pid, línea de comando).
+    fn listar(&self) -> io::Result<Vec<(u32, String)>>;
 }
 
 /// Red. Solo `hop-core` abre sockets (12.3).
@@ -183,6 +185,20 @@ impl ProcHandle for SystemHandle {
 }
 
 impl Proc for SystemProc {
+    fn listar(&self) -> io::Result<Vec<(u32, String)>> {
+        let o = std::process::Command::new("/bin/ps")
+            .args(["-axo", "pid=,command="])
+            .output()?;
+        Ok(String::from_utf8_lossy(&o.stdout)
+            .lines()
+            .filter_map(|l| {
+                let l = l.trim_start();
+                let (pid, cmd) = l.split_once(' ')?;
+                Some((pid.parse().ok()?, cmd.trim().to_string()))
+            })
+            .collect())
+    }
+
     fn spawn(&self, cmd: &CommandSpec) -> io::Result<Box<dyn ProcHandle>> {
         let mut c = std::process::Command::new(&cmd.program);
         c.args(&cmd.args)

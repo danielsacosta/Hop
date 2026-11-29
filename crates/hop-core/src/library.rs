@@ -1,0 +1,280 @@
+//! Biblioteca de Steam (RF-03, RF-05, RF-10 a RF-16): lee `libraryfolders.vdf`, los
+//! `appmanifest_*.acf` y el `localconfig.vdf` del usuario, y los mezcla con las marcas y los
+//! metadatos guardados en `hop.db`.
+//!
+//! Juegos no instalados (supuesto): los que Steam conoce en `localconfig.vdf` y no tienen
+//! manifiesto. La lista completa de compras necesita la API web de Steam con una clave; no se usa.
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use hop_model::steam::{Biblioteca, Descarga, Juego};
+
+use crate::Hop;
+use crate::state;
+use crate::steam;
+use crate::vdf::{self, Valor};
+
+/// Apps de Steam que no son juegos (cliente, redistribuibles, herramientas).
+const NO_JUEGOS: &[u32] = &[7, 228980, 1070560, 1391110, 1628350, 1826330, 2180100];
+
+/// Bit de `StateFlags` de un juego completamente instalado.
+const INSTALADO: u64 = 4;
+
+#[derive(Debug, thiserror::Error)]
+pub enum ErrorBiblioteca {
+    #[error("Steam no está instalado")]
+    SinSteam,
+    #[error("{0}")]
+    Vdf(#[from] vdf::ErrorVdf),
+    #[error(transparent)]
+    Estado(#[from] state::ErrorEstado),
+    #[error(transparent)]
+    Io(#[from] std::io::Error),
+}
+
+/// Ruta de Windows del bottle `steam` → ruta del Mac.
+fn ruta_mac(hop: &Hop, p: &str) -> PathBuf {
+    let p = p.replace('\\', "/");
+    let prefijo = crate::bottles::carpeta(hop, "steam").join("prefix");
+    match p.get(..2) {
+        Some(u) if u.eq_ignore_ascii_case("c:") => {
+            prefijo.join("drive_c").join(p[2..].trim_start_matches('/'))
+        }
+        Some(u) if u.ends_with(':') => prefijo
+            .join("dosdevices")
+            .join(u.to_lowercase())
+            .join(p[2..].trim_start_matches('/')),
+        _ => PathBuf::from(p),
+    }
+}
+
+/// Carpetas `steamapps` de todas las bibliotecas.
+fn steamapps(hop: &Hop) -> Result<Vec<PathBuf>, ErrorBiblioteca> {
+    let raiz = steam::carpeta(hop).join("steamapps");
+    let mut v = vec![raiz.clone()];
+    let lf = raiz.join("libraryfolders.vdf");
+    if lf.is_file() {
+        let d = vdf::parsear(&std::fs::read_to_string(lf)?)?;
+        for (_, b) in d
+            .get("libraryfolders")
+            .map(Valor::hijos)
+            .unwrap_or_default()
+        {
+            if let Some(p) = b.texto("path") {
+                let s = ruta_mac(hop, p).join("steamapps");
+                if !v.contains(&s) {
+                    v.push(s);
+                }
+            }
+        }
+    }
+    Ok(v)
+}
+
+struct Manifiesto {
+    appid: u32,
+    nombre: String,
+    estado: u64,
+    tamano: u64,
+    a_bajar: u64,
+    bajado: u64,
+    carpeta: PathBuf,
+}
+
+fn manifiestos(hop: &Hop) -> Result<Vec<Manifiesto>, ErrorBiblioteca> {
+    let mut v = Vec::new();
+    for sa in steamapps(hop)? {
+        let Ok(rd) = std::fs::read_dir(&sa) else {
+            continue;
+        };
+        for e in rd {
+            let p = e?.path();
+            let n = p
+                .file_name()
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_default();
+            if !(n.starts_with("appmanifest_") && n.ends_with(".acf")) {
+                continue;
+            }
+            let d = vdf::parsear(&std::fs::read_to_string(&p)?)?;
+            let Some(a) = d.get("AppState") else { continue };
+            let Some(appid) = a.numero("appid") else {
+                continue;
+            };
+            v.push(Manifiesto {
+                appid: appid as u32,
+                nombre: a.texto("name").unwrap_or_default().to_string(),
+                estado: a.numero("StateFlags").unwrap_or(0),
+                tamano: a.numero("SizeOnDisk").unwrap_or(0),
+                a_bajar: a.numero("BytesToDownload").unwrap_or(0),
+                bajado: a.numero("BytesDownloaded").unwrap_or(0),
+                carpeta: sa
+                    .join("common")
+                    .join(a.texto("installdir").unwrap_or_default()),
+            });
+        }
+    }
+    v.sort_by_key(|m| m.appid);
+    Ok(v)
+}
+
+/// (minutos jugados, última vez) por appid, del `localconfig.vdf` modificado más tarde.
+fn uso_steam(hop: &Hop) -> Result<BTreeMap<u32, (u64, Option<u64>)>, ErrorBiblioteca> {
+    let mut m = BTreeMap::new();
+    let ud = steam::carpeta(hop).join("userdata");
+    let Ok(rd) = std::fs::read_dir(&ud) else {
+        return Ok(m);
+    };
+    let mut configs: Vec<PathBuf> = rd
+        .filter_map(|e| e.ok())
+        .map(|e| e.path().join("config/localconfig.vdf"))
+        .filter(|p| p.is_file())
+        .collect();
+    configs.sort_by_key(|p| std::fs::metadata(p).and_then(|m| m.modified()).ok());
+    let Some(lc) = configs.last() else {
+        return Ok(m);
+    };
+    let d = vdf::parsear(&std::fs::read_to_string(lc)?)?;
+    let apps = d.ruta(&["UserLocalConfigStore", "Software", "Valve", "Steam", "apps"]);
+    for (id, a) in apps.map(Valor::hijos).unwrap_or_default() {
+        if let Ok(id) = id.parse::<u32>() {
+            m.insert(
+                id,
+                (
+                    a.numero("Playtime").unwrap_or(0),
+                    a.numero("LastPlayed").filter(|t| *t > 0),
+                ),
+            );
+        }
+    }
+    Ok(m)
+}
+
+fn descarga(m: &Manifiesto) -> Option<Descarga> {
+    (m.a_bajar > 0 && m.bajado < m.a_bajar).then(|| Descarga {
+        appid: m.appid,
+        nombre: m.nombre.clone(),
+        bytes: m.bajado,
+        total: m.a_bajar,
+        porcentaje: (m.bajado * 100 / m.a_bajar) as u32,
+    })
+}
+
+/// Descargas en curso (RF-05).
+pub fn descargas(hop: &Hop) -> Result<Vec<Descarga>, ErrorBiblioteca> {
+    Ok(manifiestos(hop)?.iter().filter_map(descarga).collect())
+}
+
+/// Nombre, desarrollador y género de la tienda de Steam, guardados en `hop.db`. Sin red, lo que
+/// haya en caché.
+fn metadatos(
+    hop: &Hop,
+    c: &rusqlite::Connection,
+    appid: u32,
+) -> Result<state::Metadatos, ErrorBiblioteca> {
+    if let Some(m) = state::metadatos(c, appid)? {
+        return Ok(m);
+    }
+    let url = format!("https://store.steampowered.com/api/appdetails?appids={appid}&l=spanish");
+    let Ok(b) = hop.http.get(&url) else {
+        return Ok((None, None, None));
+    };
+    let Ok(j) = serde_json::from_slice::<serde_json::Value>(&b) else {
+        return Ok((None, None, None));
+    };
+    let d = &j[appid.to_string()]["data"];
+    let Some(nombre) = d["name"].as_str() else {
+        return Ok((None, None, None));
+    };
+    let dev = d["developers"][0].as_str();
+    let genero = d["genres"][0]["description"].as_str();
+    state::guardar_metadatos(c, appid, nombre, dev, genero)?;
+    Ok((
+        Some(nombre.into()),
+        dev.map(str::to_string),
+        genero.map(str::to_string),
+    ))
+}
+
+/// `hop library list`.
+pub fn listar(hop: &Hop) -> Result<Biblioteca, ErrorBiblioteca> {
+    if !steam::instalado(hop) {
+        return Err(ErrorBiblioteca::SinSteam);
+    }
+    let c = state::abrir(hop)?;
+    let uso = uso_steam(hop)?;
+    let ms = manifiestos(hop)?;
+    let mut juegos = Vec::new();
+    let mut vistos = Vec::new();
+    for m in &ms {
+        vistos.push(m.appid);
+        juegos.push(juego(
+            hop,
+            &c,
+            m.appid,
+            Some(m),
+            uso.get(&m.appid).copied(),
+        )?);
+    }
+    for (&id, &u) in &uso {
+        if !vistos.contains(&id) && !NO_JUEGOS.contains(&id) {
+            juegos.push(juego(hop, &c, id, None, Some(u))?);
+        }
+    }
+    Ok(Biblioteca { juegos })
+}
+
+fn juego(
+    hop: &Hop,
+    c: &rusqlite::Connection,
+    appid: u32,
+    m: Option<&Manifiesto>,
+    uso: Option<(u64, Option<u64>)>,
+) -> Result<Juego, ErrorBiblioteca> {
+    let (nombre, dev, genero) = metadatos(hop, c, appid)?;
+    let marcas = state::marcas(c, appid)?;
+    let (min_hop, ultima_hop) = state::uso(c, appid)?;
+    let (min_steam, ultima_steam) = uso.unwrap_or((0, None));
+    let instalado = m.is_some_and(|m| m.estado & INSTALADO != 0);
+    Ok(Juego {
+        appid,
+        nombre: m
+            .map(|m| m.nombre.clone())
+            .filter(|n| !n.is_empty())
+            .or(nombre)
+            .unwrap_or_else(|| format!("App {appid}")),
+        desarrollador: dev,
+        genero,
+        instalado,
+        tamano_bytes: m.map_or(0, |m| m.tamano),
+        minutos_jugados: min_steam.max(min_hop),
+        ultima_vez: ultima_steam.max(ultima_hop),
+        favorito: marcas.favorito,
+        oculto: marcas.oculto,
+        avisar: marcas.avisar,
+        veredicto: None,
+        por_anticheat: false,
+        descarga: m.and_then(descarga),
+        carpeta: m
+            .filter(|_| instalado)
+            .map(|m| m.carpeta.display().to_string()),
+    })
+}
+
+/// Carpeta de un juego instalado.
+pub fn carpeta_de(hop: &Hop, appid: u32) -> Result<Option<PathBuf>, ErrorBiblioteca> {
+    Ok(manifiestos(hop)?
+        .into_iter()
+        .find(|m| m.appid == appid && m.estado & INSTALADO != 0)
+        .map(|m| m.carpeta))
+}
+
+/// Ruta de Windows de un archivo del bottle `steam`, para pasarla a Wine.
+pub fn ruta_windows(hop: &Hop, p: &Path) -> String {
+    let drive_c = crate::bottles::carpeta(hop, "steam").join("prefix/drive_c");
+    match p.strip_prefix(&drive_c) {
+        Ok(r) => format!("C:\\{}", r.display().to_string().replace('/', "\\")),
+        Err(_) => format!("Z:{}", p.display()),
+    }
+}

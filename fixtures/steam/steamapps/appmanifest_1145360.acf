@@ -1,0 +1,20 @@
+"AppState"
+{
+	"appid"		"1145360"
+	"Universe"		"1"
+	"name"		"Hades"
+	"StateFlags"		"4"
+	"installdir"		"Hades"
+	"LastUpdated"		"1795900000"
+	"SizeOnDisk"		"15032385536"
+	"BytesToDownload"		"0"
+	"BytesDownloaded"		"0"
+	"InstalledDepots"
+	{
+		"1145361"
+		{
+			"manifest"		"123"
+			"size"		"15032385536"
+		}
+	}
+}

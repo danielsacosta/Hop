@@ -184,3 +184,37 @@ stack_id: string | null, features: Array<CoberturaFeature>, verdes: number, tota
  * Juegos escaneados y cuántos tienen todas sus features en verde (con `--library` o `--dir`).
  */
 juegos: number | null, juegos_en_verde: number | null, };
+
+export type Cuenta = { usuario: string, nombre_visible: string, };
+
+export type Descarga = { appid: number, nombre: string, bytes: bigint, total: bigint, 
+/**
+ * 0 a 100.
+ */
+porcentaje: number, };
+
+export type SteamStatus = { instalado: boolean, sesion: Cuenta | null, corriendo: boolean, descargas: Array<Descarga>, };
+
+export type VeredictoJuego = "funciona_perfecto" | "jugable" | "deberia_funcionar" | "no_compatible";
+
+export type Juego = { appid: number, nombre: string, desarrollador: string | null, genero: string | null, instalado: boolean, tamano_bytes: bigint, minutos_jugados: bigint, 
+/**
+ * Segundos Unix; `None` si nunca se jugó.
+ */
+ultima_vez: bigint | null, favorito: boolean, oculto: boolean, avisar: boolean, 
+/**
+ * `None` mientras no hay datos para decidir (P5).
+ */
+veredicto: VeredictoJuego | null, 
+/**
+ * `true` si el «No compatible» es por un anticheat (5.6: «Anti-cheat: no compatible»).
+ */
+por_anticheat: boolean, descarga: Descarga | null, 
+/**
+ * Carpeta del juego, si está instalado.
+ */
+carpeta: string | null, };
+
+export type Biblioteca = { juegos: Array<Juego>, };
+
+export type AccionSteam = { accion: string, detalle: string, };

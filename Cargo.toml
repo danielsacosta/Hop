@@ -23,6 +23,7 @@ goblin = { version = "0.10", default-features = false, features = ["std", "pe32"
 insta = { version = "1", features = ["json"] }
 png = "0.18"
 proptest = "1"
+rusqlite = { version = "0.37", features = ["bundled"] }
 rgb = "0.8"
 schemars = "1"
 serde = { version = "1", features = ["derive"] }

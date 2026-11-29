@@ -104,9 +104,15 @@ pub struct FakeProc {
     reserva: ProcesoFalso,
     lanzados: Arc<Mutex<Vec<CommandSpec>>>,
     matados: Arc<Mutex<Vec<u32>>>,
+    procesos: Arc<Mutex<Vec<(u32, String)>>>,
 }
 
 impl FakeProc {
+    /// Procesos que devuelve `listar`.
+    pub fn con_procesos(self, p: &[(u32, &str)]) -> Self {
+        *lock(&self.procesos) = p.iter().map(|(i, c)| (*i, c.to_string())).collect();
+        self
+    }
     pub fn new(reloj: FakeClock) -> Self {
         Self {
             reloj,
@@ -114,6 +120,7 @@ impl FakeProc {
             reserva: ProcesoFalso::sale(0, Duration::ZERO),
             lanzados: Arc::default(),
             matados: Arc::default(),
+            procesos: Arc::default(),
         }
     }
     pub fn luego(self, p: ProcesoFalso) -> Self {
@@ -164,6 +171,10 @@ impl ProcHandle for HandleFalso {
 }
 
 impl Proc for FakeProc {
+    fn listar(&self) -> io::Result<Vec<(u32, String)>> {
+        Ok(lock(&self.procesos).clone())
+    }
+
     fn spawn(&self, cmd: &CommandSpec) -> io::Result<Box<dyn ProcHandle>> {
         let p = lock(&self.cola)
             .pop_front()

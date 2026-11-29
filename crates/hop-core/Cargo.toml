@@ -12,6 +12,7 @@ hop-scan.workspace = true
 hop-oracle.workspace = true
 ed25519-dalek.workspace = true
 png.workspace = true
+rusqlite.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true

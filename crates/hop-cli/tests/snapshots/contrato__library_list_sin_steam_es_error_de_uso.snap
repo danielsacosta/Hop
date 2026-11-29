@@ -1,0 +1,14 @@
+---
+source: crates/hop-cli/tests/contrato.rs
+expression: "hop(&[\"library\", \"list\"])"
+---
+[
+  2,
+  {
+    "error": {
+      "code": "steam_no_instalado",
+      "message": "Steam no está instalado"
+    },
+    "schema_version": 1
+  }
+]

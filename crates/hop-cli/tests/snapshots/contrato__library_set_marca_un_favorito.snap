@@ -1,0 +1,14 @@
+---
+source: crates/hop-cli/tests/contrato.rs
+expression: "hop(&[\"library\", \"set\", \"620\", \"--favorite\", \"true\"])"
+---
+[
+  0,
+  {
+    "appid": 620,
+    "avisar": false,
+    "favorito": true,
+    "oculto": false,
+    "schema_version": 1
+  }
+]

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cuenta",
+  "description": "Cuenta con sesión iniciada (de `loginusers.vdf`; Hop nunca ve la contraseña, RF-02).",
+  "type": "object",
+  "properties": {
+    "nombre_visible": {
+      "type": "string"
+    },
+    "usuario": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "usuario",
+    "nombre_visible"
+  ]
+}

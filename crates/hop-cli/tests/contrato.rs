@@ -134,3 +134,18 @@ fn coverage_sin_corridas() {
         (0, Some(45), Some(0))
     );
 }
+
+#[test]
+fn steam_status_sin_steam() {
+    insta::assert_json_snapshot!(hop(&["steam", "status"]));
+}
+
+#[test]
+fn library_list_sin_steam_es_error_de_uso() {
+    insta::assert_json_snapshot!(hop(&["library", "list"]));
+}
+
+#[test]
+fn library_set_marca_un_favorito() {
+    insta::assert_json_snapshot!(hop(&["library", "set", "620", "--favorite", "true"]));
+}

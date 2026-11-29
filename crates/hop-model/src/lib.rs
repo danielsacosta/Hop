@@ -11,6 +11,7 @@ pub mod run;
 pub mod salida;
 pub mod scan;
 pub mod stack;
+pub mod steam;
 
 pub use features::{FEATURES, Feature, es_bloqueante, feature};
 pub use salida::{Codigo, ErrorSalida, SCHEMA_VERSION, Salida, Version};
@@ -49,6 +50,13 @@ macro_rules! para_cada_tipo_exportado {
         $m!($crate::prueba::ResultadoSonda, "resultado-sonda");
         $m!($crate::prueba::CoberturaFeature, "cobertura-feature");
         $m!($crate::prueba::Cobertura, "coverage");
+        $m!($crate::steam::Cuenta, "cuenta");
+        $m!($crate::steam::Descarga, "descarga");
+        $m!($crate::steam::SteamStatus, "steam-status");
+        $m!($crate::steam::VeredictoJuego, "veredicto-juego");
+        $m!($crate::steam::Juego, "juego");
+        $m!($crate::steam::Biblioteca, "library");
+        $m!($crate::steam::AccionSteam, "accion-steam");
     };
 }
 

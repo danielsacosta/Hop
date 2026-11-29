@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Descarga",
+  "description": "Una descarga en curso (RF-05).",
+  "type": "object",
+  "properties": {
+    "appid": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "bytes": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "nombre": {
+      "type": "string"
+    },
+    "porcentaje": {
+      "description": "0 a 100.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "total": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "appid",
+    "nombre",
+    "bytes",
+    "total",
+    "porcentaje"
+  ]
+}

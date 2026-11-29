@@ -5,11 +5,15 @@ pub mod bottles;
 pub mod capture;
 pub mod coverage;
 pub mod launcher;
+pub mod library;
 pub mod ports;
 pub mod profiles;
 pub mod scan;
 pub mod sondas;
 pub mod stacks;
+pub mod state;
+pub mod steam;
+pub mod vdf;
 pub mod wine;
 
 use std::sync::Arc;

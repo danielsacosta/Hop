@@ -1,0 +1,14 @@
+---
+source: crates/hop-cli/tests/contrato.rs
+expression: "hop(&[\"steam\", \"status\"])"
+---
+[
+  0,
+  {
+    "corriendo": false,
+    "descargas": [],
+    "instalado": false,
+    "schema_version": 1,
+    "sesion": null
+  }
+]
