@@ -1,0 +1,14 @@
+---
+source: crates/hop-cli/tests/contrato.rs
+expression: "hop(&[\"stack\", \"install\", \"wine-0+nada-0\"])"
+---
+[
+  2,
+  {
+    "error": {
+      "code": "stack_desconocido",
+      "message": "el stack wine-0+nada-0 no está en el catálogo"
+    },
+    "schema_version": 1
+  }
+]

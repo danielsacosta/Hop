@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Traductor",
+  "description": "Traductor gráfico de un stack (8.1).",
+  "type": "string",
+  "enum": [
+    "dxvk",
+    "dxmt",
+    "d3dmetal"
+  ]
+}

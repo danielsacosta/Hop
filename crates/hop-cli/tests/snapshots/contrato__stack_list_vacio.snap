@@ -1,0 +1,11 @@
+---
+source: crates/hop-cli/tests/contrato.rs
+expression: "hop(&[\"stack\", \"list\"])"
+---
+[
+  0,
+  {
+    "schema_version": 1,
+    "stacks": []
+  }
+]

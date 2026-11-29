@@ -3,6 +3,8 @@
 
 use clap::{Parser, Subcommand};
 use hop_core::Hop;
+use hop_core::stacks::{self, ErrorStack};
+use hop_model::stack::{StackInstall, StackList};
 use hop_model::{Codigo, Salida, Version};
 
 #[derive(Parser, Debug)]
@@ -23,10 +25,22 @@ struct Cli {
 }
 
 #[derive(Subcommand, Debug)]
-enum Comando {}
+enum Comando {
+    /// Stacks de Wine y traductores (8.1).
+    #[command(subcommand)]
+    Stack(ComandoStack),
+}
+
+#[derive(Subcommand, Debug)]
+enum ComandoStack {
+    /// Versiones instaladas de Wine y traductores.
+    List,
+    /// Descarga e instala un stack inmutable.
+    Install { stack_id: String },
+}
 
 /// Ejecuta `hop` con `args` (sin el nombre del programa).
-pub fn ejecutar(args: &[String], _hop: &Hop) -> Salida {
+pub fn ejecutar(args: &[String], hop: &Hop) -> Salida {
     let cli =
         match Cli::try_parse_from(std::iter::once("hop".to_string()).chain(args.iter().cloned())) {
             Ok(c) => c,
@@ -37,8 +51,34 @@ pub fn ejecutar(args: &[String], _hop: &Hop) -> Salida {
             version: env!("CARGO_PKG_VERSION").into(),
         });
     }
+    let verbose = cli.verbose;
     match cli.comando {
         None => Salida::error(Codigo::Uso, "uso", "falta el comando; usa `hop --help`"),
+        Some(Comando::Stack(ComandoStack::List)) => match stacks::listar(hop) {
+            Ok(stacks) => Salida::ok(&StackList { stacks }),
+            Err(e) => error_stack(&e),
+        },
+        Some(Comando::Stack(ComandoStack::Install { stack_id })) => {
+            let mut progreso = |c: &str, b: u64, t: Option<u64>| {
+                if verbose {
+                    eprintln!("{c}: {b} de {}", t.map_or("?".into(), |t| t.to_string()));
+                }
+            };
+            match stacks::instalar(hop, &stack_id, &mut progreso) {
+                Ok((stack, ya_estaba)) => Salida::ok(&StackInstall { stack, ya_estaba }),
+                Err(e) => error_stack(&e),
+            }
+        }
+    }
+}
+
+fn error_stack(e: &ErrorStack) -> Salida {
+    match e {
+        ErrorStack::Desconocido(_) => {
+            Salida::error(Codigo::Uso, "stack_desconocido", e.to_string())
+        }
+        ErrorStack::Sha256 { .. } => Salida::error(Codigo::Runtime, "sha256", e.to_string()),
+        _ => Salida::error(Codigo::Runtime, "stack", e.to_string()),
     }
 }
 

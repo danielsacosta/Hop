@@ -1,0 +1,47 @@
+# Catálogo de stacks (spec 8.1). Cada stack es inmutable: cambiar una versión es un stack nuevo.
+# Origen mientras no existan los releases propios de P10: los releases oficiales de cada pieza,
+# con el sha256 que publica GitHub para cada archivo.
+
+[[stack]]
+id = "wine-11.21+dxmt-0.80"
+wine = "11.21"
+traductor = "dxmt"
+version_traductor = "0.80"
+wine_bin = "wine/Wine Devel.app/Contents/Resources/wine/bin/wine"
+
+[[stack.componente]]
+nombre = "wine"
+version = "11.21"
+url = "https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.21/wine-devel-11.21-osx64.tar.xz"
+sha256 = "9909b486657e10ab66c7279371ae1f990345b596b3b1b3a0cf21f28af24fa0ce"
+destino = "wine"
+
+[[stack.componente]]
+nombre = "dxmt"
+version = "0.80"
+url = "https://github.com/3Shain/dxmt/releases/download/v0.80/dxmt-v0.80-builtin.tar.gz"
+sha256 = "8f260e36b5739e68f3bad613381441385c4dc7b85b78ba8de653d5a6a264529d"
+destino = "dxmt"
+
+[[stack]]
+id = "wine-11.21+dxvk-1.10.3"
+wine = "11.21"
+traductor = "dxvk"
+version_traductor = "1.10.3"
+# MoltenVK viene dentro de Wine (lib/libMoltenVK.dylib); su versión queda en el manifiesto instalado.
+wine_bin = "wine/Wine Devel.app/Contents/Resources/wine/bin/wine"
+
+[[stack.componente]]
+nombre = "wine"
+version = "11.21"
+url = "https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.21/wine-devel-11.21-osx64.tar.xz"
+sha256 = "9909b486657e10ab66c7279371ae1f990345b596b3b1b3a0cf21f28af24fa0ce"
+destino = "wine"
+
+[[stack.componente]]
+nombre = "dxvk"
+version = "1.10.3-20230507-repack"
+url = "https://github.com/Gcenx/DXVK-macOS/releases/download/v1.10.3-20230507-repack/dxvk-macOS-async-v1.10.3-20230507-repack-builtin.tar.gz"
+sha256 = "810b1e5caf8ce975b784fae866a130ad23fa0ea233b0e5609cbc4a45f3ef6f00"
+destino = "dxvk"
+

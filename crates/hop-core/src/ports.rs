@@ -210,3 +210,49 @@ impl Capture for SinCaptura {
         ))
     }
 }
+
+/// Cliente HTTP real (ureq, TLS con rustls).
+#[derive(Default)]
+pub struct RealHttp;
+
+impl Http for RealHttp {
+    fn get(&self, url: &str) -> io::Result<Vec<u8>> {
+        let mut r = ureq::get(url).call().map_err(io::Error::other)?;
+        r.body_mut()
+            .with_config()
+            .limit(64 << 20)
+            .read_to_vec()
+            .map_err(io::Error::other)
+    }
+
+    fn download(
+        &self,
+        url: &str,
+        dest: &Path,
+        progreso: &mut dyn FnMut(u64, Option<u64>),
+    ) -> io::Result<()> {
+        use std::io::{Read, Write};
+        let r = ureq::get(url).call().map_err(io::Error::other)?;
+        let total = r.body().content_length();
+        if let Some(d) = dest.parent() {
+            std::fs::create_dir_all(d)?;
+        }
+        let parcial = dest.with_extension("parcial");
+        let mut f = std::fs::File::create(&parcial)?;
+        let mut cuerpo = r.into_body();
+        let mut lector = cuerpo.as_reader();
+        let mut buf = vec![0u8; 1 << 20];
+        let mut n_total = 0u64;
+        loop {
+            let n = lector.read(&mut buf)?;
+            if n == 0 {
+                break;
+            }
+            f.write_all(&buf[..n])?;
+            n_total += n as u64;
+            progreso(n_total, total);
+        }
+        f.sync_all()?;
+        std::fs::rename(parcial, dest)
+    }
+}

@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "StackInstall",
+  "description": "`hop stack install`.",
+  "type": "object",
+  "properties": {
+    "stack": {
+      "$ref": "#/$defs/Stack"
+    },
+    "ya_estaba": {
+      "description": "`true` si ya estaba instalado: un stack nunca se reinstala ni se edita (Regla 4).",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "stack",
+    "ya_estaba"
+  ],
+  "$defs": {
+    "Componente": {
+      "description": "Un archivo descargado del stack, con su origen y su sha256 verificado.",
+      "type": "object",
+      "properties": {
+        "destino": {
+          "description": "Carpeta dentro del stack donde se extrae.",
+          "type": "string"
+        },
+        "nombre": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "nombre",
+        "version",
+        "url",
+        "sha256",
+        "destino"
+      ]
+    },
+    "Stack": {
+      "description": "Manifiesto `stack.toml` de un stack instalado, y la fila de `hop stack list`.",
+      "type": "object",
+      "properties": {
+        "componentes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Componente"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "traductor": {
+          "$ref": "#/$defs/Traductor"
+        },
+        "version_traductor": {
+          "type": "string"
+        },
+        "wine": {
+          "type": "string"
+        },
+        "wine_bin": {
+          "description": "Ruta del binario `wine`, relativa a la carpeta del stack.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "wine",
+        "traductor",
+        "version_traductor",
+        "wine_bin",
+        "componentes"
+      ]
+    },
+    "Traductor": {
+      "description": "Traductor gráfico de un stack (8.1).",
+      "type": "string",
+      "enum": [
+        "dxvk",
+        "dxmt",
+        "d3dmetal"
+      ]
+    }
+  }
+}

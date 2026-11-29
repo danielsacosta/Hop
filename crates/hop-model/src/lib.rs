@@ -5,6 +5,7 @@
 
 pub mod features;
 pub mod salida;
+pub mod stack;
 
 pub use features::{FEATURES, Feature, es_bloqueante, feature};
 pub use salida::{Codigo, ErrorSalida, SCHEMA_VERSION, Salida, Version};
@@ -16,6 +17,11 @@ macro_rules! para_cada_tipo_exportado {
         $m!($crate::salida::ErrorSalida, "error");
         $m!($crate::salida::Version, "version");
         $m!($crate::features::Feature, "feature");
+        $m!($crate::stack::Traductor, "traductor");
+        $m!($crate::stack::Componente, "componente");
+        $m!($crate::stack::Stack, "stack");
+        $m!($crate::stack::StackList, "stack-list");
+        $m!($crate::stack::StackInstall, "stack-install");
     };
 }
 

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Componente",
+  "description": "Un archivo descargado del stack, con su origen y su sha256 verificado.",
+  "type": "object",
+  "properties": {
+    "destino": {
+      "description": "Carpeta dentro del stack donde se extrae.",
+      "type": "string"
+    },
+    "nombre": {
+      "type": "string"
+    },
+    "sha256": {
+      "type": "string"
+    },
+    "url": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "nombre",
+    "version",
+    "url",
+    "sha256",
+    "destino"
+  ]
+}
