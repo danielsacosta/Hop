@@ -25,6 +25,6 @@ fn armar() -> std::io::Result<Hop> {
         clock: Arc::new(SystemClock::default()),
         proc: Arc::new(SystemProc),
         http: Arc::new(hop_core::ports::RealHttp),
-        capture: Arc::new(hop_core::ports::SinCaptura),
+        capture: Arc::new(hop_core::ports::RealCapture),
     })
 }

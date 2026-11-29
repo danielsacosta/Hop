@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Muestra",
+  "description": "Una muestra de uso del proceso, una por segundo.",
+  "type": "object",
+  "properties": {
+    "cpu": {
+      "type": "number",
+      "format": "float"
+    },
+    "rss_kb": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "t_s": {
+      "type": "number",
+      "format": "double"
+    }
+  },
+  "required": [
+    "t_s",
+    "rss_kb",
+    "cpu"
+  ]
+}

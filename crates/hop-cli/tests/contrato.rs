@@ -79,3 +79,18 @@ fn bottle_create_devuelve_el_bottle() {
 fn bottle_reset_de_uno_que_no_existe() {
     insta::assert_json_snapshot!(hop(&["bottle", "reset", "nada"]));
 }
+
+#[test]
+fn run_sin_destino_es_error_de_uso() {
+    insta::assert_json_snapshot!(hop(&["run", "/no/existe.exe"]));
+}
+
+#[test]
+fn run_de_un_exe_que_no_existe() {
+    insta::assert_json_snapshot!(hop(&["run", "/no/existe.exe", "--stack", "x"]));
+}
+
+#[test]
+fn capture_de_una_corrida_que_no_existe() {
+    insta::assert_json_snapshot!(hop(&["capture", "run-0-1"]));
+}

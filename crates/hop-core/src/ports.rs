@@ -33,6 +33,8 @@ pub trait ProcHandle: Send {
     /// `Some(código)` si ya terminó. Un proceso matado por señal da `Some(-señal)`.
     fn try_wait(&mut self) -> io::Result<Option<i32>>;
     fn kill(&mut self) -> io::Result<()>;
+    /// Memoria residente en KB y % de CPU del proceso ahora; `None` si ya no existe.
+    fn uso(&mut self) -> Option<(u64, f32)>;
 }
 
 /// Lanzar y vigilar procesos.
@@ -52,10 +54,21 @@ pub trait Http: Send + Sync {
     ) -> io::Result<()>;
 }
 
-/// Captura de una ventana (P7: se decide en F05).
+/// Una ventana visible en pantalla.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VentanaSistema {
+    pub id: u32,
+    pub pid: u32,
+    pub titulo: String,
+    pub propietario: String,
+}
+
+/// Ventanas y capturas (P7: `screencapture` y la lista de ventanas de Quartz por `osascript`).
 pub trait Capture: Send + Sync {
-    /// PNG de la ventana principal del proceso `pid`.
-    fn capture(&self, pid: u32) -> io::Result<Vec<u8>>;
+    /// Ventanas en pantalla de todos los procesos.
+    fn ventanas(&self) -> io::Result<Vec<VentanaSistema>>;
+    /// PNG de una ventana, sin enfocarla.
+    fn capturar(&self, ventana: u32) -> io::Result<Vec<u8>>;
 }
 
 /// Raíz de datos de Hop (8.4). Todo lo que hop-core escribe va debajo de `root`.
@@ -155,6 +168,18 @@ impl ProcHandle for SystemHandle {
             r => r,
         }
     }
+    fn uso(&mut self) -> Option<(u64, f32)> {
+        let o = std::process::Command::new("/bin/ps")
+            .args(["-o", "rss=,%cpu=", "-p", &self.0.id().to_string()])
+            .output()
+            .ok()?;
+        let t = String::from_utf8_lossy(&o.stdout);
+        let mut it = t.split_whitespace();
+        Some((
+            it.next()?.parse().ok()?,
+            it.next()?.replace(',', ".").parse().ok()?,
+        ))
+    }
 }
 
 impl Proc for SystemProc {
@@ -199,15 +224,87 @@ impl Http for SinRed {
     }
 }
 
-/// Captura no disponible todavía (P7 se decide en F05).
+/// Sin captura (pruebas de integración que no la usan).
 pub struct SinCaptura;
 
 impl Capture for SinCaptura {
-    fn capture(&self, _pid: u32) -> io::Result<Vec<u8>> {
+    fn ventanas(&self) -> io::Result<Vec<VentanaSistema>> {
+        Ok(Vec::new())
+    }
+    fn capturar(&self, _: u32) -> io::Result<Vec<u8>> {
         Err(io::Error::new(
             io::ErrorKind::Unsupported,
             "captura no disponible",
         ))
+    }
+}
+
+/// Captura real (P7). La lista de ventanas sale de `CGWindowListCopyWindowInfo` por JXA y la
+/// imagen de `screencapture -l`, que usa ScreenCaptureKit. Sin el permiso de grabación de
+/// pantalla falla con `PermissionDenied` en vez de devolver una imagen del escritorio.
+#[derive(Default)]
+pub struct RealCapture;
+
+const JXA_VENTANAS: &str = r#"ObjC.import('CoreGraphics');
+const l = ObjC.deepUnwrap($.CGWindowListCopyWindowInfo($.kCGWindowListOptionOnScreenOnly, 0)) || [];
+JSON.stringify(l.map(w => [w.kCGWindowNumber, w.kCGWindowOwnerPID, w.kCGWindowName || '', w.kCGWindowOwnerName || '']))"#;
+
+const JXA_PERMISO: &str = "ObjC.import('CoreGraphics'); $.CGPreflightScreenCaptureAccess()";
+
+fn osascript(js: &str) -> io::Result<String> {
+    let o = std::process::Command::new("/usr/bin/osascript")
+        .args(["-l", "JavaScript", "-e", js])
+        .output()?;
+    if !o.status.success() {
+        return Err(io::Error::other(
+            String::from_utf8_lossy(&o.stderr).trim().to_string(),
+        ));
+    }
+    Ok(String::from_utf8_lossy(&o.stdout).trim().to_string())
+}
+
+impl Capture for RealCapture {
+    fn ventanas(&self) -> io::Result<Vec<VentanaSistema>> {
+        let filas: Vec<(u32, u32, String, String)> =
+            serde_json::from_str(&osascript(JXA_VENTANAS)?).map_err(io::Error::other)?;
+        Ok(filas
+            .into_iter()
+            .map(|(id, pid, titulo, propietario)| VentanaSistema {
+                id,
+                pid,
+                titulo,
+                propietario,
+            })
+            .collect())
+    }
+
+    fn capturar(&self, ventana: u32) -> io::Result<Vec<u8>> {
+        if osascript(JXA_PERMISO)? != "true" {
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "falta el permiso de grabación de pantalla (4.2)",
+            ));
+        }
+        let dir =
+            std::env::temp_dir().join(format!("hop-captura-{}-{ventana}", std::process::id()));
+        std::fs::create_dir_all(&dir)?;
+        let png = dir.join("captura.png");
+        let ok = std::process::Command::new("/usr/sbin/screencapture")
+            .args([
+                "-x",
+                "-o",
+                &format!("-l{ventana}"),
+                &png.display().to_string(),
+            ])
+            .status()?
+            .success();
+        let r = if ok {
+            std::fs::read(&png)
+        } else {
+            Err(io::Error::other("screencapture falló"))
+        };
+        let _ = std::fs::remove_dir_all(dir);
+        r
     }
 }
 

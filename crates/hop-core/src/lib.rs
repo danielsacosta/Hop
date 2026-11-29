@@ -2,6 +2,8 @@
 //! `HOP_HOME` (12.3). El CLI `hop` y la app Tauri son adaptadores finos sobre este crate.
 
 pub mod bottles;
+pub mod capture;
+pub mod launcher;
 pub mod ports;
 pub mod stacks;
 pub mod wine;

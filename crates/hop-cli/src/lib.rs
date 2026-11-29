@@ -4,6 +4,8 @@
 use clap::{Parser, Subcommand};
 use hop_core::Hop;
 use hop_core::bottles::{self, ErrorBottle};
+use hop_core::capture::{self, ErrorCaptura};
+use hop_core::launcher::{self, Destino, ErrorRun, Lanzamiento};
 use hop_core::stacks::{self, ErrorStack};
 use hop_model::bottle::{BottleBorrado, TipoBottle};
 use hop_model::stack::{StackInstall, StackList};
@@ -34,6 +36,36 @@ enum Comando {
     /// Prefijos de Wine (8.2).
     #[command(subcommand)]
     Bottle(ComandoBottle),
+    /// Lanza un exe en un bottle y graba métricas (8.6).
+    Run {
+        exe: std::path::PathBuf,
+        /// Bottle existente.
+        #[arg(long, conflicts_with = "stack")]
+        bottle: Option<String>,
+        /// Stack para un bottle de sonda efímero.
+        #[arg(long)]
+        stack: Option<String>,
+        /// Ventana de observación: seguir vivo al final es lo esperado (`90s`).
+        #[arg(long)]
+        duration: Option<String>,
+        /// Límite para procesos que deben terminar solos (código 30).
+        #[arg(long, default_value = "120s")]
+        timeout: String,
+        /// Argumentos para el exe.
+        #[arg(last = true)]
+        args: Vec<String>,
+    },
+    /// Captura de pantalla y estado del proceso de una corrida.
+    Capture { run_id: String },
+    /// Sesión en curso.
+    #[command(subcommand)]
+    Session(ComandoSession),
+}
+
+#[derive(Subcommand, Debug)]
+enum ComandoSession {
+    /// Fuerza el cierre de una corrida.
+    Kill { run_id: String },
 }
 
 #[derive(Subcommand, Debug)]
@@ -114,6 +146,59 @@ pub fn ejecutar(args: &[String], hop: &Hop) -> Salida {
                 Err(e) => error_stack(&e),
             }
         }
+        Some(Comando::Run {
+            exe,
+            bottle,
+            stack,
+            duration,
+            timeout,
+            args,
+        }) => {
+            let destino = match (bottle, stack) {
+                (Some(b), _) => Destino::Bottle(b),
+                (None, Some(s)) => Destino::StackEfimero(s),
+                (None, None) => {
+                    return Salida::error(Codigo::Uso, "uso", "falta --bottle o --stack");
+                }
+            };
+            let Some(timeout) = launcher::parsear_duracion(&timeout) else {
+                return Salida::error(Codigo::Uso, "uso", format!("timeout inválido: {timeout}"));
+            };
+            let duracion = match duration.as_deref().map(launcher::parsear_duracion) {
+                Some(None) => return Salida::error(Codigo::Uso, "uso", "duration inválida"),
+                Some(d) => d,
+                None => None,
+            };
+            let l = Lanzamiento {
+                exe,
+                args,
+                destino,
+                duracion,
+                timeout,
+                env: Default::default(),
+            };
+            match launcher::correr(hop, &l) {
+                Ok(r) => Salida::con(launcher::codigo(&r), &r),
+                Err(e) => error_run(&e),
+            }
+        }
+        Some(Comando::Capture { run_id }) => match capture::capturar(hop, &run_id) {
+            Ok(c) => Salida::ok(&c),
+            Err(ErrorCaptura::Run(e)) => error_run(&e),
+            Err(e @ ErrorCaptura::SinVentana(_)) => {
+                Salida::error(Codigo::Runtime, "sin_ventana", e.to_string())
+            }
+            Err(ErrorCaptura::Io(e)) if e.kind() == std::io::ErrorKind::PermissionDenied => {
+                Salida::error(Codigo::Runtime, "sin_permiso_captura", e.to_string())
+            }
+            Err(e) => Salida::error(Codigo::Runtime, "captura", e.to_string()),
+        },
+        Some(Comando::Session(ComandoSession::Kill { run_id })) => {
+            match launcher::forzar_cierre(hop, &run_id) {
+                Ok(r) => Salida::ok(&r),
+                Err(e) => error_run(&e),
+            }
+        }
         Some(Comando::Bottle(c)) => match c {
             ComandoBottle::Create { stack, kind, id } => {
                 bottle(bottles::crear(hop, &stack, kind.into(), id.as_deref()))
@@ -134,6 +219,15 @@ fn bottle(r: Result<hop_model::bottle::Bottle, ErrorBottle>) -> Salida {
     match r {
         Ok(b) => Salida::ok(&b),
         Err(e) => error_bottle(&e),
+    }
+}
+
+fn error_run(e: &ErrorRun) -> Salida {
+    match e {
+        ErrorRun::NoExiste(_) => Salida::error(Codigo::Uso, "exe_no_existe", e.to_string()),
+        ErrorRun::RunNoExiste(_) => Salida::error(Codigo::Uso, "run_no_existe", e.to_string()),
+        ErrorRun::Bottle(b) => error_bottle(b),
+        _ => Salida::error(Codigo::Runtime, "run", e.to_string()),
     }
 }
 

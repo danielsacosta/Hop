@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, SystemTime};
 
-use hop_core::ports::{Capture, Clock, CommandSpec, Home, Http, Proc, ProcHandle};
+use hop_core::ports::{Capture, Clock, CommandSpec, Home, Http, Proc, ProcHandle, VentanaSistema};
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
@@ -56,6 +56,10 @@ pub struct ProcesoFalso {
     pub codigo: i32,
     pub dura: Option<Duration>,
     pub escribe: Vec<(PathBuf, Vec<u8>)>,
+    /// (RSS en KB, % CPU) que reporta mientras vive.
+    pub uso: (u64, f32),
+    /// Texto que escribe en el `stderr` del `CommandSpec` al arrancar.
+    pub stderr: Option<String>,
 }
 
 impl ProcesoFalso {
@@ -64,6 +68,8 @@ impl ProcesoFalso {
             codigo,
             dura: Some(dura),
             escribe: Vec::new(),
+            uso: (1024, 10.0),
+            stderr: None,
         }
     }
     pub fn colgado() -> Self {
@@ -71,7 +77,17 @@ impl ProcesoFalso {
             codigo: 0,
             dura: None,
             escribe: Vec::new(),
+            uso: (1024, 10.0),
+            stderr: None,
         }
+    }
+    pub fn con_stderr(mut self, texto: &str) -> Self {
+        self.stderr = Some(texto.to_string());
+        self
+    }
+    pub fn usa(mut self, rss_kb: u64, cpu: f32) -> Self {
+        self.uso = (rss_kb, cpu);
+        self
     }
     pub fn escribe(mut self, ruta: impl Into<PathBuf>, datos: impl Into<Vec<u8>>) -> Self {
         self.escribe.push((ruta.into(), datos.into()));
@@ -139,6 +155,12 @@ impl ProcHandle for HandleFalso {
         lock(&self.matados).push(self.pid);
         Ok(())
     }
+    fn uso(&mut self) -> Option<(u64, f32)> {
+        match self.try_wait() {
+            Ok(None) => Some(self.p.uso),
+            _ => None,
+        }
+    }
 }
 
 impl Proc for FakeProc {
@@ -151,6 +173,12 @@ impl Proc for FakeProc {
                 std::fs::create_dir_all(d)?;
             }
             std::fs::write(ruta, datos)?;
+        }
+        if let (Some(t), Some(ruta)) = (&p.stderr, &cmd.stderr) {
+            if let Some(d) = ruta.parent() {
+                std::fs::create_dir_all(d)?;
+            }
+            std::fs::write(ruta, t)?;
         }
         let mut lanzados = lock(&self.lanzados);
         lanzados.push(cmd.clone());
@@ -209,14 +237,18 @@ impl Http for FakeHttp {
     }
 }
 
-/// Captura falsa: devuelve siempre el mismo PNG.
+/// Captura falsa: las ventanas y el PNG que diga la prueba.
 #[derive(Clone, Default)]
 pub struct FakeCapture {
+    pub ventanas: Vec<VentanaSistema>,
     pub png: Vec<u8>,
 }
 
 impl Capture for FakeCapture {
-    fn capture(&self, _pid: u32) -> io::Result<Vec<u8>> {
+    fn ventanas(&self) -> io::Result<Vec<VentanaSistema>> {
+        Ok(self.ventanas.clone())
+    }
+    fn capturar(&self, _: u32) -> io::Result<Vec<u8>> {
         Ok(self.png.clone())
     }
 }
@@ -243,6 +275,7 @@ pub fn fixtures() -> PathBuf {
 /// Un [`hop_core::Hop`] con todos los fakes sobre un `HOP_HOME` temporal.
 pub struct HopFalso {
     pub temp: TempHome,
+    pub captura: FakeCapture,
     pub reloj: FakeClock,
     pub proc: FakeProc,
     pub http: FakeHttp,
@@ -256,6 +289,14 @@ impl HopFalso {
 
     /// Con el guion de procesos y la red que diga la prueba.
     pub fn con(guion: impl FnOnce(FakeProc) -> FakeProc, http: FakeHttp) -> io::Result<Self> {
+        Self::con_captura(guion, http, FakeCapture::default())
+    }
+
+    pub fn con_captura(
+        guion: impl FnOnce(FakeProc) -> FakeProc,
+        http: FakeHttp,
+        captura: FakeCapture,
+    ) -> io::Result<Self> {
         let temp = TempHome::new()?;
         let reloj = FakeClock::default();
         let proc = guion(FakeProc::new(reloj.clone()));
@@ -264,10 +305,11 @@ impl HopFalso {
             clock: Arc::new(reloj.clone()),
             proc: Arc::new(proc.clone()),
             http: Arc::new(http.clone()),
-            capture: Arc::new(FakeCapture::default()),
+            capture: Arc::new(captura.clone()),
         };
         Ok(Self {
             temp,
+            captura,
             reloj,
             proc,
             http,

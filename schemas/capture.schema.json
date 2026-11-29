@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CaptureOut",
+  "description": "`hop capture`.",
+  "type": "object",
+  "properties": {
+    "entropia": {
+      "description": "Bits de entropía de la luminancia de la captura (oráculo «Pantalla válida», 10.6).",
+      "type": "number",
+      "format": "double"
+    },
+    "png": {
+      "type": "string"
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "ventanas": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Ventana"
+      }
+    },
+    "vivo": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "run_id",
+    "png",
+    "entropia",
+    "ventanas",
+    "vivo"
+  ],
+  "$defs": {
+    "Ventana": {
+      "description": "Una ventana del proceso.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "titulo": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "titulo"
+      ]
+    }
+  }
+}

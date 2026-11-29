@@ -5,6 +5,7 @@
 
 pub mod bottle;
 pub mod features;
+pub mod run;
 pub mod salida;
 pub mod stack;
 
@@ -26,6 +27,11 @@ macro_rules! para_cada_tipo_exportado {
         $m!($crate::bottle::TipoBottle, "tipo-bottle");
         $m!($crate::bottle::Bottle, "bottle");
         $m!($crate::bottle::BottleBorrado, "bottle-borrado");
+        $m!($crate::run::FinRun, "fin-run");
+        $m!($crate::run::Muestra, "muestra");
+        $m!($crate::run::Run, "run");
+        $m!($crate::run::Ventana, "ventana");
+        $m!($crate::run::CaptureOut, "capture");
     };
 }
 

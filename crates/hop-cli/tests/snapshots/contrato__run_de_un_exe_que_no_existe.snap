@@ -1,0 +1,14 @@
+---
+source: crates/hop-cli/tests/contrato.rs
+expression: "hop(&[\"run\", \"/no/existe.exe\", \"--stack\", \"x\"])"
+---
+[
+  2,
+  {
+    "error": {
+      "code": "exe_no_existe",
+      "message": "el ejecutable /no/existe.exe no existe"
+    },
+    "schema_version": 1
+  }
+]

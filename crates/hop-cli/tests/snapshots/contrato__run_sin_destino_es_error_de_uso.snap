@@ -1,0 +1,14 @@
+---
+source: crates/hop-cli/tests/contrato.rs
+expression: "hop(&[\"run\", \"/no/existe.exe\"])"
+---
+[
+  2,
+  {
+    "error": {
+      "code": "uso",
+      "message": "falta --bottle o --stack"
+    },
+    "schema_version": 1
+  }
+]

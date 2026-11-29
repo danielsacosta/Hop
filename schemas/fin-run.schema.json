@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FinRun",
+  "description": "Cómo terminó una corrida.",
+  "oneOf": [
+    {
+      "description": "Sigue corriendo (solo mientras dura la corrida).",
+      "type": "string",
+      "const": "corriendo"
+    },
+    {
+      "description": "El proceso terminó solo; `exit_code` dice con qué.",
+      "type": "string",
+      "const": "salio"
+    },
+    {
+      "description": "Seguía vivo al cumplirse `--duration` y se cerró: es lo esperado en un juego.",
+      "type": "string",
+      "const": "vivo_al_final"
+    },
+    {
+      "description": "No terminó antes de `--timeout` y se mató (código 30).",
+      "type": "string",
+      "const": "timeout"
+    },
+    {
+      "description": "Se cerró a pedido (`hop session kill`).",
+      "type": "string",
+      "const": "forzado"
+    }
+  ]
+}

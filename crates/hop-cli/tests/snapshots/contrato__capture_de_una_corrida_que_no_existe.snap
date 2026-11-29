@@ -1,0 +1,14 @@
+---
+source: crates/hop-cli/tests/contrato.rs
+expression: "hop(&[\"capture\", \"run-0-1\"])"
+---
+[
+  2,
+  {
+    "error": {
+      "code": "run_no_existe",
+      "message": "la corrida run-0-1 no existe"
+    },
+    "schema_version": 1
+  }
+]

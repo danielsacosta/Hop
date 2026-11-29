@@ -49,3 +49,41 @@ drive_c: string,
 partidas: Array<string>, };
 
 export type BottleBorrado = { bottle_id: string, };
+
+export type FinRun = "corriendo" | "salio" | "vivo_al_final" | "timeout" | "forzado";
+
+export type Muestra = { t_s: number, rss_kb: bigint, cpu: number, };
+
+export type Run = { run_id: string, 
+/**
+ * Ruta del ejecutable de Windows.
+ */
+exe: string, args: Array<string>, stack_id: string, bottle_id: string, 
+/**
+ * Segundos Unix.
+ */
+inicio: bigint, fin: bigint | null, estado: FinRun, pid: number | null, exit_code: number | null, 
+/**
+ * Salida estándar del proceso.
+ */
+log: string, 
+/**
+ * Salida de error de Wine (canal `err:`).
+ */
+wine_log: string, muestras: Array<Muestra>, 
+/**
+ * Líneas `err:` de Wine (las primeras 50).
+ */
+errores: Array<string>, 
+/**
+ * PNG de cada `hop capture`.
+ */
+capturas: Array<string>, };
+
+export type Ventana = { id: number, titulo: string, };
+
+export type CaptureOut = { run_id: string, png: string, 
+/**
+ * Bits de entropía de la luminancia de la captura (oráculo «Pantalla válida», 10.6).
+ */
+entropia: number, ventanas: Array<Ventana>, vivo: boolean, };
