@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 import { Route, Routes, useNavigate } from 'react-router';
 import { ipc } from './ipc';
+import { Biblioteca } from './vistas/Biblioteca';
 import { Bienvenida } from './vistas/Bienvenida';
+import { NoInstalados } from './vistas/NoInstalados';
 
 /// «/»: sin Steam o sin sesión va al primer arranque (V1); si no, a la biblioteca (V2).
 function Arranque() {
@@ -21,6 +23,8 @@ export function Rutas() {
     <Routes>
       <Route path="/" element={<Arranque />} />
       <Route path="/bienvenida" element={<Bienvenida />} />
+      <Route path="/biblioteca" element={<Biblioteca />} />
+      <Route path="/no-instalados" element={<NoInstalados />} />
       <Route path="*" element={<main aria-label="Hop" />} />
     </Routes>
   );

@@ -22,3 +22,19 @@ test('V1 Primer arranque', async ({ page }) => {
   await lista(page);
   await expect(page).toHaveScreenshot('v1-primer-arranque.png');
 });
+
+test('V2 Biblioteca', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(1796040000 * 1000));
+  await page.setViewportSize({ width: 1280, height: 1180 });
+  await page.goto('/biblioteca');
+  await expect(page.getByRole('heading', { name: 'Hades' })).toBeVisible();
+  await lista(page);
+  await expect(page).toHaveScreenshot('v2-biblioteca.png');
+});
+
+test('V8 No instalados', async ({ page }) => {
+  await page.goto('/no-instalados');
+  await expect(page.getByText('Cuphead')).toBeVisible();
+  await lista(page);
+  await expect(page).toHaveScreenshot('v8-no-instalados.png');
+});

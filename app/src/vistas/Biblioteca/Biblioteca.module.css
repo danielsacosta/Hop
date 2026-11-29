@@ -1,0 +1,34 @@
+/* 2-biblioteca.html */
+.vista { position: relative; min-height: 100vh; overflow: hidden; }
+.contenido { position: relative; max-width: 1200px; margin: 0 auto; box-sizing: border-box; padding: 28px 40px 140px; display: flex; flex-direction: column; gap: 28px; }
+.cabecera { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.marca { display: flex; align-items: center; gap: 12px; }
+.marcaLogo { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+.marcaNombre { font-family: var(--titulos); font-weight: 600; font-size: 22px; letter-spacing: -0.02em; }
+.acciones { display: flex; align-items: center; gap: 12px; }
+.buscador { display: flex; align-items: center; gap: 10px; width: 300px; height: 46px; box-sizing: border-box; padding: 0 16px; border-radius: 23px; color: var(--texto-2); }
+.buscador input { flex: 1; min-width: 0; background: transparent; border: 0; outline: none; color: var(--texto); font-size: 14px; }
+.perfil { width: 46px; height: 46px; border-radius: 23px; color: var(--texto); font-size: 14px; font-weight: 600; }
+.hero { position: relative; overflow: hidden; border-radius: 28px; min-height: 280px; display: flex; align-items: flex-end; padding: 36px; box-sizing: border-box; }
+.heroFondo { position: absolute; inset: 0; background: #2b2b2e; }
+.heroLuz { position: absolute; right: 8%; top: 12%; width: 300px; height: 300px; border-radius: 50%; background: #5a5a5f; filter: blur(70px); }
+.heroCuerpo { position: relative; flex: 1; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.heroTexto { display: flex; flex-direction: column; gap: 10px; max-width: 520px; }
+.etiqueta { align-self: flex-start; padding: 6px 12px; border-radius: 14px; font-size: 12px; color: var(--texto-3); }
+.heroTitulo { margin: 0; font-family: var(--titulos); font-weight: 600; font-size: 52px; line-height: 1; letter-spacing: -0.03em; }
+.heroDatos { margin: 0; font-size: 14px; color: var(--texto-4); }
+.cuerpo { display: flex; flex-wrap: wrap; gap: 28px; }
+.juegos { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.juegosCabecera { display: flex; align-items: baseline; justify-content: space-between; }
+.h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.verMas { font-size: 13px; color: var(--texto-3); display: flex; align-items: center; gap: 6px; background: transparent; }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
+.lateral { flex: 1 1 300px; display: flex; flex-direction: column; gap: 16px; }
+.descargas { border-radius: 22px; padding: 8px; display: flex; flex-direction: column; }
+.descarga { display: flex; align-items: center; gap: 12px; padding: 10px; }
+.miniatura { width: 48px; height: 48px; border-radius: 12px; background: #3f3f43; flex: none; }
+.descargaCuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.descargaNombre { font-size: 14px; font-weight: 500; }
+.pausa { width: 44px; height: 44px; border-radius: 22px; color: var(--texto); display: flex; align-items: center; justify-content: center; }
+.pausa:disabled { opacity: 0.5; cursor: default; }
+.error { color: var(--texto-3); font-size: 14px; }

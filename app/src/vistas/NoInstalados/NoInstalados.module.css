@@ -1,0 +1,9 @@
+/* 8-no-instalados.html */
+.vista { position: relative; min-height: 100vh; overflow: hidden; }
+.contenido { position: relative; max-width: 1200px; margin: 0 auto; box-sizing: border-box; padding: 40px 40px 48px; display: flex; flex-direction: column; gap: 24px; }
+.cabecera { display: flex; align-items: center; gap: 16px; }
+.titulo { margin: 0; font-family: var(--titulos); font-weight: 600; font-size: 30px; letter-spacing: -0.02em; }
+.subtitulo { margin: 2px 0 0; font-size: 14px; color: var(--texto-2); }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
+.nota { margin: 0; font-size: 13px; color: var(--texto-2); }
+.error { color: var(--texto-3); font-size: 14px; }
