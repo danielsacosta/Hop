@@ -1,0 +1,284 @@
+//! Fakes de los puertos de `hop-core` y datos de prueba compartidos (spec 13.1). Sin librerías de
+//! mocks: cada fake es código simple y determinista.
+
+use std::collections::{BTreeMap, VecDeque};
+use std::io;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{Duration, SystemTime};
+
+use hop_core::ports::{Capture, Clock, CommandSpec, Home, Http, Proc, ProcHandle};
+
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Reloj que solo avanza con `avanzar` o `sleep`. Empieza el 2026-11-29 12:00 UTC.
+#[derive(Clone)]
+pub struct FakeClock {
+    t: Arc<Mutex<Duration>>,
+}
+
+impl Default for FakeClock {
+    fn default() -> Self {
+        Self {
+            t: Arc::new(Mutex::new(Duration::ZERO)),
+        }
+    }
+}
+
+impl FakeClock {
+    pub const INICIO_UNIX: u64 = 1_796_040_000;
+    pub fn avanzar(&self, d: Duration) {
+        *lock(&self.t) += d;
+    }
+}
+
+impl Clock for FakeClock {
+    fn now(&self) -> SystemTime {
+        SystemTime::UNIX_EPOCH + Duration::from_secs(Self::INICIO_UNIX) + *lock(&self.t)
+    }
+    fn elapsed(&self) -> Duration {
+        *lock(&self.t)
+    }
+    fn sleep(&self, d: Duration) {
+        self.avanzar(d);
+    }
+}
+
+/// Cómo se comporta un proceso falso: termina con `codigo` cuando el reloj llega a `dura` desde que
+/// arrancó (`None` = no termina solo). `escribe` deja archivos al arrancar (logs, resultados).
+#[derive(Clone, Debug, Default)]
+pub struct ProcesoFalso {
+    pub codigo: i32,
+    pub dura: Option<Duration>,
+    pub escribe: Vec<(PathBuf, Vec<u8>)>,
+}
+
+impl ProcesoFalso {
+    pub fn sale(codigo: i32, dura: Duration) -> Self {
+        Self {
+            codigo,
+            dura: Some(dura),
+            escribe: Vec::new(),
+        }
+    }
+    pub fn colgado() -> Self {
+        Self {
+            codigo: 0,
+            dura: None,
+            escribe: Vec::new(),
+        }
+    }
+    pub fn escribe(mut self, ruta: impl Into<PathBuf>, datos: impl Into<Vec<u8>>) -> Self {
+        self.escribe.push((ruta.into(), datos.into()));
+        self
+    }
+}
+
+/// Procesos falsos guiados por un guion: cada `spawn` toma el siguiente `ProcesoFalso` de la cola
+/// (o el de reserva) y anota el `CommandSpec` recibido.
+#[derive(Clone)]
+pub struct FakeProc {
+    reloj: FakeClock,
+    cola: Arc<Mutex<VecDeque<ProcesoFalso>>>,
+    reserva: ProcesoFalso,
+    lanzados: Arc<Mutex<Vec<CommandSpec>>>,
+    matados: Arc<Mutex<Vec<u32>>>,
+}
+
+impl FakeProc {
+    pub fn new(reloj: FakeClock) -> Self {
+        Self {
+            reloj,
+            cola: Arc::default(),
+            reserva: ProcesoFalso::sale(0, Duration::ZERO),
+            lanzados: Arc::default(),
+            matados: Arc::default(),
+        }
+    }
+    pub fn luego(self, p: ProcesoFalso) -> Self {
+        lock(&self.cola).push_back(p);
+        self
+    }
+    pub fn lanzados(&self) -> Vec<CommandSpec> {
+        lock(&self.lanzados).clone()
+    }
+    pub fn matados(&self) -> Vec<u32> {
+        lock(&self.matados).clone()
+    }
+}
+
+struct HandleFalso {
+    pid: u32,
+    reloj: FakeClock,
+    inicio: Duration,
+    p: ProcesoFalso,
+    matado: bool,
+    matados: Arc<Mutex<Vec<u32>>>,
+}
+
+impl ProcHandle for HandleFalso {
+    fn pid(&self) -> u32 {
+        self.pid
+    }
+    fn try_wait(&mut self) -> io::Result<Option<i32>> {
+        if self.matado {
+            return Ok(Some(-9));
+        }
+        Ok(match self.p.dura {
+            Some(d) if self.reloj.elapsed() >= self.inicio + d => Some(self.p.codigo),
+            _ => None,
+        })
+    }
+    fn kill(&mut self) -> io::Result<()> {
+        self.matado = true;
+        lock(&self.matados).push(self.pid);
+        Ok(())
+    }
+}
+
+impl Proc for FakeProc {
+    fn spawn(&self, cmd: &CommandSpec) -> io::Result<Box<dyn ProcHandle>> {
+        let p = lock(&self.cola)
+            .pop_front()
+            .unwrap_or_else(|| self.reserva.clone());
+        for (ruta, datos) in &p.escribe {
+            if let Some(d) = ruta.parent() {
+                std::fs::create_dir_all(d)?;
+            }
+            std::fs::write(ruta, datos)?;
+        }
+        let mut lanzados = lock(&self.lanzados);
+        lanzados.push(cmd.clone());
+        Ok(Box::new(HandleFalso {
+            pid: 1000 + lanzados.len() as u32,
+            reloj: self.reloj.clone(),
+            inicio: self.reloj.elapsed(),
+            p,
+            matado: false,
+            matados: self.matados.clone(),
+        }))
+    }
+}
+
+/// Red falsa: responde con lo registrado por URL; cualquier otra URL da error de conexión.
+#[derive(Clone, Default)]
+pub struct FakeHttp {
+    respuestas: Arc<Mutex<BTreeMap<String, Vec<u8>>>>,
+    pedidas: Arc<Mutex<Vec<String>>>,
+}
+
+impl FakeHttp {
+    pub fn con(self, url: &str, datos: impl Into<Vec<u8>>) -> Self {
+        lock(&self.respuestas).insert(url.to_string(), datos.into());
+        self
+    }
+    pub fn pedidas(&self) -> Vec<String> {
+        lock(&self.pedidas).clone()
+    }
+    fn respuesta(&self, url: &str) -> io::Result<Vec<u8>> {
+        lock(&self.pedidas).push(url.to_string());
+        lock(&self.respuestas).get(url).cloned().ok_or_else(|| {
+            io::Error::new(io::ErrorKind::ConnectionRefused, format!("sin red: {url}"))
+        })
+    }
+}
+
+impl Http for FakeHttp {
+    fn get(&self, url: &str) -> io::Result<Vec<u8>> {
+        self.respuesta(url)
+    }
+    fn download(
+        &self,
+        url: &str,
+        dest: &Path,
+        progreso: &mut dyn FnMut(u64, Option<u64>),
+    ) -> io::Result<()> {
+        let datos = self.respuesta(url)?;
+        if let Some(d) = dest.parent() {
+            std::fs::create_dir_all(d)?;
+        }
+        std::fs::write(dest, &datos)?;
+        let n = datos.len() as u64;
+        progreso(n, Some(n));
+        Ok(())
+    }
+}
+
+/// Captura falsa: devuelve siempre el mismo PNG.
+#[derive(Clone, Default)]
+pub struct FakeCapture {
+    pub png: Vec<u8>,
+}
+
+impl Capture for FakeCapture {
+    fn capture(&self, _pid: u32) -> io::Result<Vec<u8>> {
+        Ok(self.png.clone())
+    }
+}
+
+/// `HOP_HOME` temporal que se borra al salir de la prueba (13.1).
+pub struct TempHome {
+    _dir: tempfile::TempDir,
+    pub home: Home,
+}
+
+impl TempHome {
+    pub fn new() -> io::Result<Self> {
+        let dir = tempfile::Builder::new().prefix("hop-home-").tempdir()?;
+        let home = Home::new(dir.path());
+        Ok(Self { _dir: dir, home })
+    }
+}
+
+/// Carpeta `fixtures/` del repo.
+pub fn fixtures() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn el_proceso_falso_termina_cuando_avanza_el_reloj() -> io::Result<()> {
+        let reloj = FakeClock::default();
+        let proc =
+            FakeProc::new(reloj.clone()).luego(ProcesoFalso::sale(20, Duration::from_secs(5)));
+        let mut h = proc.spawn(&CommandSpec::default())?;
+        assert_eq!(h.try_wait()?, None);
+        reloj.sleep(Duration::from_secs(5));
+        assert_eq!(h.try_wait()?, Some(20));
+        Ok(())
+    }
+
+    #[test]
+    fn un_proceso_colgado_solo_termina_al_matarlo() -> io::Result<()> {
+        let reloj = FakeClock::default();
+        let proc = FakeProc::new(reloj.clone()).luego(ProcesoFalso::colgado());
+        let mut h = proc.spawn(&CommandSpec::default())?;
+        reloj.sleep(Duration::from_secs(3600));
+        assert_eq!(h.try_wait()?, None);
+        h.kill()?;
+        assert_eq!(h.try_wait()?, Some(-9));
+        assert_eq!(proc.matados(), vec![h.pid()]);
+        Ok(())
+    }
+
+    #[test]
+    fn la_red_falsa_falla_con_urls_no_registradas() {
+        let http = FakeHttp::default().con("https://a/x", b"hola".to_vec());
+        assert_eq!(http.get("https://a/x").ok(), Some(b"hola".to_vec()));
+        assert!(http.get("https://a/y").is_err());
+        assert_eq!(http.pedidas().len(), 2);
+    }
+
+    #[test]
+    fn el_home_temporal_no_es_el_real() -> io::Result<()> {
+        let t = TempHome::new()?;
+        assert!(!t.home.root().ends_with("Library/Hop"));
+        assert_eq!(t.home.db(), t.home.root().join("hop.db"));
+        Ok(())
+    }
+}

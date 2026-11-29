@@ -1,0 +1,25 @@
+[package]
+name = "hop-cli"
+description = "Binario `hop`: contrato de control de Hop (spec 7)"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "hop"
+path = "src/main.rs"
+
+[dependencies]
+hop-core.workspace = true
+hop-model.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+hop-testing.workspace = true
+insta.workspace = true
+
+[lints]
+workspace = true

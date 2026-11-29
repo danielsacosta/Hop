@@ -1,0 +1,35 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "xtask"]
+default-members = ["crates/*"]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+license = "Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+hop-model = { path = "crates/hop-model" }
+hop-scan = { path = "crates/hop-scan" }
+hop-oracle = { path = "crates/hop-oracle" }
+hop-core = { path = "crates/hop-core" }
+hop-testing = { path = "crates/hop-testing" }
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+insta = { version = "1", features = ["json"] }
+proptest = "1"
+schemars = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+thiserror = "2"
+toml = "0.9"
+tracing = "0.1"
+ts-rs = { version = "11", features = ["serde-compat"] }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"

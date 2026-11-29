@@ -1,0 +1,13 @@
+[package]
+name = "hop-scan"
+description = "Análisis estático del .exe: features, motor, arquitectura y bloqueantes (spec 9.1). Puro: sin I/O"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+hop-model.workspace = true
+
+[lints]
+workspace = true

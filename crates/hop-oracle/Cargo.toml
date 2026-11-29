@@ -1,0 +1,13 @@
+[package]
+name = "hop-oracle"
+description = "Oráculos deterministas de 10.6 y sus umbrales. Puro: sin I/O"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+hop-model.workspace = true
+
+[lints]
+workspace = true
