@@ -1,0 +1,17 @@
+---
+source: crates/hop-scan/tests/corpus.rs
+expression: "escanear(\"rage-d3d9-32\")"
+---
+{
+  "exe": "juego.exe",
+  "arquitectura": "i386",
+  "motor": "engine.rage",
+  "features": [
+    "arch.i386",
+    "audio.dsound",
+    "engine.rage",
+    "gfx.d3d9",
+    "input.xinput1_3"
+  ],
+  "bloqueantes": []
+}

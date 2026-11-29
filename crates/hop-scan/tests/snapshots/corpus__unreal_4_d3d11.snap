@@ -1,0 +1,21 @@
+---
+source: crates/hop-scan/tests/corpus.rs
+expression: "escanear(\"ue4-d3d11\")"
+---
+{
+  "exe": "juego.exe",
+  "arquitectura": "x86_64",
+  "motor": "engine.ue4",
+  "features": [
+    "arch.x86_64",
+    "audio.xaudio2_9",
+    "engine.ue4",
+    "gfx.d3d11",
+    "gfx.dxgi",
+    "input.xinput1_4",
+    "platform.steam_api",
+    "runtime.physx",
+    "runtime.vcrun"
+  ],
+  "bloqueantes": []
+}

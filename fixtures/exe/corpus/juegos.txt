@@ -1,0 +1,8 @@
+# juego | arch | defines | libs | archivos del juego
+rage-d3d9-32|i686|CON_D3D9 CON_XINPUT13 CON_DSOUND|d3d9 xinput1_3 dsound|common.rpf
+unity-d3d11|x86_64|CON_D3D11 CON_XINPUT13 CON_STEAM CON_VCRUN|d3d11 dxgi xinput1_3 steam_api vcruntime140|UnityPlayer.dll juego_Data/Managed/Assembly-CSharp.dll
+ue4-d3d11|x86_64|CON_D3D11 CON_XAUDIO29 CON_XINPUT14 CON_STEAM CON_VCRUN|d3d11 dxgi xaudio2_9 xinput1_4 steam_api vcruntime140|Engine/Binaries/ThirdParty/PhysX3/Win64/PhysX3_x64.dll
+d3d12-propio|x86_64|CON_D3D12 CON_XINPUT14 CON_RAWINPUT CON_MF|d3d12 dxgi xinput1_4 mfplat|
+gamemaker-d3d11|x86_64|CON_D3D11 CON_DINPUT8|d3d11 dxgi dinput8|data.win
+battleye-d3d11|x86_64|CON_D3D11 CON_STEAM|d3d11 dxgi steam_api|BattlEye/BEService_x64.exe
+eac-d3d12|x86_64|CON_D3D12 CON_STEAM|d3d12 dxgi steam_api|EasyAntiCheat/EasyAntiCheat_EOS_Setup.exe start_protected_game.exe

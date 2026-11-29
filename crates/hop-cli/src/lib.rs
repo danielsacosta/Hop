@@ -55,6 +55,8 @@ enum Comando {
         #[arg(last = true)]
         args: Vec<String>,
     },
+    /// Analiza el ejecutable sin ejecutarlo (9.1).
+    Scan { exe: std::path::PathBuf },
     /// Captura de pantalla y estado del proceso de una corrida.
     Capture { run_id: String },
     /// Sesión en curso.
@@ -182,6 +184,16 @@ pub fn ejecutar(args: &[String], hop: &Hop) -> Salida {
                 Err(e) => error_run(&e),
             }
         }
+        Some(Comando::Scan { exe }) => match hop_core::scan::escanear(&exe) {
+            Ok(s) => Salida::ok(&s),
+            Err(e @ hop_core::scan::ErrorScan::NoExiste(_)) => {
+                Salida::error(Codigo::Uso, "exe_no_existe", e.to_string())
+            }
+            Err(e @ hop_core::scan::ErrorScan::Exe(_)) => {
+                Salida::error(Codigo::Uso, "no_es_pe", e.to_string())
+            }
+            Err(e) => Salida::error(Codigo::Runtime, "scan", e.to_string()),
+        },
         Some(Comando::Capture { run_id }) => match capture::capturar(hop, &run_id) {
             Ok(c) => Salida::ok(&c),
             Err(ErrorCaptura::Run(e)) => error_run(&e),

@@ -94,3 +94,19 @@ fn run_de_un_exe_que_no_existe() {
 fn capture_de_una_corrida_que_no_existe() {
     insta::assert_json_snapshot!(hop(&["capture", "run-0-1"]));
 }
+
+#[test]
+fn scan_de_un_juego_del_corpus() {
+    let exe = hop_testing::fixtures().join("exe/corpus/ue4-d3d11/juego.exe");
+    insta::assert_json_snapshot!(hop(&["scan", &exe.display().to_string()]));
+}
+
+#[test]
+fn scan_de_algo_que_no_es_un_exe() {
+    let p = hop_testing::fixtures().join("exe/corpus/juegos.txt");
+    let (codigo, json) = hop(&["scan", &p.display().to_string()]);
+    assert_eq!(
+        (codigo, json["error"]["code"].as_str()),
+        (2, Some("no_es_pe"))
+    );
+}

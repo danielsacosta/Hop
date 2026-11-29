@@ -1,0 +1,25 @@
+---
+source: crates/hop-cli/tests/contrato.rs
+expression: "hop(&[\"scan\", &exe.display().to_string()])"
+---
+[
+  0,
+  {
+    "arquitectura": "x86_64",
+    "bloqueantes": [],
+    "exe": "juego.exe",
+    "features": [
+      "arch.x86_64",
+      "audio.xaudio2_9",
+      "engine.ue4",
+      "gfx.d3d11",
+      "gfx.dxgi",
+      "input.xinput1_4",
+      "platform.steam_api",
+      "runtime.physx",
+      "runtime.vcrun"
+    ],
+    "motor": "engine.ue4",
+    "schema_version": 1
+  }
+]

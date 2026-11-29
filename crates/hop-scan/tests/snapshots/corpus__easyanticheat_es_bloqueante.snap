@@ -1,0 +1,19 @@
+---
+source: crates/hop-scan/tests/corpus.rs
+expression: "escanear(\"eac-d3d12\")"
+---
+{
+  "exe": "juego.exe",
+  "arquitectura": "x86_64",
+  "motor": null,
+  "features": [
+    "arch.x86_64",
+    "drm.eac_kernel",
+    "gfx.d3d12",
+    "gfx.dxgi",
+    "platform.steam_api"
+  ],
+  "bloqueantes": [
+    "drm.eac_kernel"
+  ]
+}

@@ -8,6 +8,10 @@ publish.workspace = true
 
 [dependencies]
 hop-model.workspace = true
+goblin.workspace = true
+
+[dev-dependencies]
+insta.workspace = true
 
 [lints]
 workspace = true

@@ -1,0 +1,19 @@
+---
+source: crates/hop-scan/tests/corpus.rs
+expression: "escanear(\"unity-d3d11\")"
+---
+{
+  "exe": "juego.exe",
+  "arquitectura": "x86_64",
+  "motor": "engine.unity",
+  "features": [
+    "arch.x86_64",
+    "engine.unity",
+    "gfx.d3d11",
+    "gfx.dxgi",
+    "input.xinput1_3",
+    "platform.steam_api",
+    "runtime.vcrun"
+  ],
+  "bloqueantes": []
+}

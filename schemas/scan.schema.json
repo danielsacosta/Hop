@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Scan",
+  "type": "object",
+  "properties": {
+    "arquitectura": {
+      "description": "`i386` o `x86_64`.",
+      "type": "string"
+    },
+    "bloqueantes": {
+      "description": "Las de `features` que son bloqueantes.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "exe": {
+      "type": "string"
+    },
+    "features": {
+      "description": "Ids de 9.2, ordenados.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "motor": {
+      "description": "Feature `engine.*` detectada, si hay.",
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "exe",
+    "arquitectura",
+    "features",
+    "bloqueantes"
+  ]
+}

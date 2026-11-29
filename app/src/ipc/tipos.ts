@@ -87,3 +87,21 @@ export type CaptureOut = { run_id: string, png: string,
  * Bits de entropía de la luminancia de la captura (oráculo «Pantalla válida», 10.6).
  */
 entropia: number, ventanas: Array<Ventana>, vivo: boolean, };
+
+export type Scan = { exe: string, 
+/**
+ * `i386` o `x86_64`.
+ */
+arquitectura: string, 
+/**
+ * Feature `engine.*` detectada, si hay.
+ */
+motor: string | null, 
+/**
+ * Ids de 9.2, ordenados.
+ */
+features: Array<string>, 
+/**
+ * Las de `features` que son bloqueantes.
+ */
+bloqueantes: Array<string>, };

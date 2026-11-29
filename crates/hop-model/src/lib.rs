@@ -7,6 +7,7 @@ pub mod bottle;
 pub mod features;
 pub mod run;
 pub mod salida;
+pub mod scan;
 pub mod stack;
 
 pub use features::{FEATURES, Feature, es_bloqueante, feature};
@@ -32,6 +33,7 @@ macro_rules! para_cada_tipo_exportado {
         $m!($crate::run::Run, "run");
         $m!($crate::run::Ventana, "ventana");
         $m!($crate::run::CaptureOut, "capture");
+        $m!($crate::scan::Scan, "scan");
     };
 }
 

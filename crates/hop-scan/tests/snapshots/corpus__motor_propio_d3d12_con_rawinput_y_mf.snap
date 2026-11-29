@@ -1,0 +1,18 @@
+---
+source: crates/hop-scan/tests/corpus.rs
+expression: "escanear(\"d3d12-propio\")"
+---
+{
+  "exe": "juego.exe",
+  "arquitectura": "x86_64",
+  "motor": null,
+  "features": [
+    "arch.x86_64",
+    "gfx.d3d12",
+    "gfx.dxgi",
+    "input.rawinput",
+    "input.xinput1_4",
+    "video.mf"
+  ],
+  "bloqueantes": []
+}
