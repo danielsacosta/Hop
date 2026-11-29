@@ -6,8 +6,10 @@ use hop_core::Hop;
 use hop_core::bottles::{self, ErrorBottle};
 use hop_core::capture::{self, ErrorCaptura};
 use hop_core::launcher::{self, Destino, ErrorRun, Lanzamiento};
+use hop_core::profiles::{self, ErrorPerfil};
 use hop_core::stacks::{self, ErrorStack};
 use hop_model::bottle::{BottleBorrado, TipoBottle};
+use hop_model::perfil::PerfilesActualizados;
 use hop_model::stack::{StackInstall, StackList};
 use hop_model::{Codigo, Salida, Version};
 
@@ -62,6 +64,28 @@ enum Comando {
     /// Sesión en curso.
     #[command(subcommand)]
     Session(ComandoSession),
+    /// Perfil de un juego (8.3).
+    #[command(subcommand)]
+    Profile(ComandoPerfil),
+    /// Perfiles firmados de hop-profiles.
+    #[command(subcommand)]
+    Profiles(ComandoPerfiles),
+}
+
+#[derive(Subcommand, Debug)]
+enum ComandoPerfil {
+    /// Perfil final después de aplicar todas las capas.
+    Resolve { appid: u32 },
+    /// Escribe una clave en la capa de usuario: `show_fps=true`.
+    Set { appid: u32, asignacion: String },
+    /// Borra la capa de usuario.
+    Reset { appid: u32 },
+}
+
+#[derive(Subcommand, Debug)]
+enum ComandoPerfiles {
+    /// Descarga y verifica el JSON firmado de perfiles.
+    Update,
 }
 
 #[derive(Subcommand, Debug)]
@@ -211,6 +235,16 @@ pub fn ejecutar(args: &[String], hop: &Hop) -> Salida {
                 Err(e) => error_run(&e),
             }
         }
+        Some(Comando::Profile(c)) => perfil(hop, c),
+        Some(Comando::Profiles(ComandoPerfiles::Update)) => {
+            match profiles::actualizar(hop, profiles::URL_PERFILES, profiles::CLAVE_PUBLICA) {
+                Ok((p, descargado)) => Salida::ok(&PerfilesActualizados {
+                    juegos: p.juegos.len() as u32,
+                    descargado,
+                }),
+                Err(e) => error_perfil(&e),
+            }
+        }
         Some(Comando::Bottle(c)) => match c {
             ComandoBottle::Create { stack, kind, id } => {
                 bottle(bottles::crear(hop, &stack, kind.into(), id.as_deref()))
@@ -231,6 +265,40 @@ fn bottle(r: Result<hop_model::bottle::Bottle, ErrorBottle>) -> Salida {
     match r {
         Ok(b) => Salida::ok(&b),
         Err(e) => error_bottle(&e),
+    }
+}
+
+fn perfil(hop: &Hop, c: ComandoPerfil) -> Salida {
+    let resolver = |appid| {
+        let p = profiles::cargar(hop, profiles::CLAVE_PUBLICA)?;
+        profiles::resolver(hop, &p, appid)
+    };
+    let r = match c {
+        ComandoPerfil::Resolve { appid } => resolver(appid),
+        ComandoPerfil::Set { appid, asignacion } => {
+            let Some((k, v)) = asignacion.split_once('=') else {
+                return Salida::error(Codigo::Uso, "uso", "se espera <clave>=<valor>");
+            };
+            profiles::fijar(hop, appid, k.trim(), v.trim()).and_then(|()| resolver(appid))
+        }
+        ComandoPerfil::Reset { appid } => {
+            profiles::restablecer(hop, appid).and_then(|()| resolver(appid))
+        }
+    };
+    match r {
+        Ok(p) => Salida::ok(&p),
+        Err(e) => error_perfil(&e),
+    }
+}
+
+fn error_perfil(e: &ErrorPerfil) -> Salida {
+    match e {
+        ErrorPerfil::Clave(_) | ErrorPerfil::Valor(..) => {
+            Salida::error(Codigo::Uso, "perfil_clave", e.to_string())
+        }
+        ErrorPerfil::Firma => Salida::error(Codigo::Runtime, "firma", e.to_string()),
+        ErrorPerfil::SinClave => Salida::error(Codigo::Runtime, "sin_clave", e.to_string()),
+        _ => Salida::error(Codigo::Runtime, "perfil", e.to_string()),
     }
 }
 

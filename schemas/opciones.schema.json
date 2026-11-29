@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Opciones",
+  "description": "Opciones de V4 (RF-31).",
+  "type": "object",
+  "properties": {
+    "performance_mode": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "show_fps": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "vsync": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

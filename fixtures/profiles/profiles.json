@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "base": {
+    "dxvk": { "schema_version": 1, "env": { "DXVK_ASYNC": "1" }, "options": { "vsync": true } },
+    "dxmt": { "schema_version": 1, "env": { "DXMT_LOG_LEVEL": "none" } }
+  },
+  "juegos": {
+    "1145360": {
+      "schema_version": 1,
+      "appid": 1145360,
+      "stack": "wine-11.21+dxvk-1.10.3",
+      "translator_fallback": "dxmt",
+      "directx": 11,
+      "env": { "WINEESYNC": "1" },
+      "dll_overrides": { "d3d11": "native" },
+      "options": { "show_fps": false, "performance_mode": false, "vsync": true },
+      "saves": { "paths": ["%APPDATA%/Supergiant Games/Hades"] }
+    }
+  }
+}

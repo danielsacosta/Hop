@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CanalWine",
+  "description": "Canal de Wine de V4: «Automática», «Estable», «Experimental».",
+  "type": "string",
+  "enum": [
+    "automatica",
+    "estable",
+    "experimental"
+  ]
+}

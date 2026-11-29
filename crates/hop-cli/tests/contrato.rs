@@ -110,3 +110,18 @@ fn scan_de_algo_que_no_es_un_exe() {
         (2, Some("no_es_pe"))
     );
 }
+
+#[test]
+fn profile_resolve_sin_perfiles_usa_el_defecto() {
+    insta::assert_json_snapshot!(hop(&["profile", "resolve", "1145360"]));
+}
+
+#[test]
+fn profile_set_de_una_clave_desconocida() {
+    insta::assert_json_snapshot!(hop(&["profile", "set", "1", "nada=1"]));
+}
+
+#[test]
+fn profiles_update_sin_clave_de_firma() {
+    insta::assert_json_snapshot!(hop(&["profiles", "update"]));
+}

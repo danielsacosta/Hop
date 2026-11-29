@@ -10,6 +10,7 @@ publish.workspace = true
 hop-model.workspace = true
 hop-scan.workspace = true
 hop-oracle.workspace = true
+ed25519-dalek.workspace = true
 png.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -26,6 +27,8 @@ toml.workspace = true
 tempfile.workspace = true
 png.workspace = true
 hop-oracle.workspace = true
+proptest.workspace = true
+serde_json.workspace = true
 
 [lints]
 workspace = true

@@ -335,6 +335,17 @@ pub fn stack_falso(home: &Home, id: &str) -> io::Result<hop_model::stack::Stack>
     Ok(s)
 }
 
+/// Clave de firma fija de pruebas (semilla `[7; 32]`): solo para firmar `profiles.json` de prueba.
+pub fn firmar_perfiles(json: &[u8]) -> (String, String) {
+    use ed25519_dalek::{Signer, SigningKey};
+    let k = SigningKey::from_bytes(&[7u8; 32]);
+    let hex = |b: &[u8]| b.iter().map(|x| format!("{x:02x}")).collect::<String>();
+    (
+        hex(&k.sign(json).to_bytes()),
+        hex(k.verifying_key().as_bytes()),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

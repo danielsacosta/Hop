@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PerfilResuelto",
+  "description": "`hop profile resolve`: el perfil final y el origen de cada clave.",
+  "type": "object",
+  "properties": {
+    "appid": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "directx": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint32",
+      "minimum": 0
+    },
+    "dll_overrides": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "env": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "origen": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Capa"
+      }
+    },
+    "performance_mode": {
+      "type": "boolean"
+    },
+    "personalizado": {
+      "description": "`true` si hay capa de usuario: V3 «Personalizada» (P12), V4 sin «perfil recomendado».",
+      "type": "boolean"
+    },
+    "saves": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "show_fps": {
+      "type": "boolean"
+    },
+    "stack": {
+      "type": "string"
+    },
+    "translator": {
+      "$ref": "#/$defs/Traductor"
+    },
+    "translator_fallback": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Traductor"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "vsync": {
+      "type": "boolean"
+    },
+    "wine_canal": {
+      "$ref": "#/$defs/CanalWine"
+    }
+  },
+  "required": [
+    "appid",
+    "stack",
+    "translator",
+    "wine_canal",
+    "env",
+    "dll_overrides",
+    "show_fps",
+    "performance_mode",
+    "vsync",
+    "saves",
+    "personalizado",
+    "origen"
+  ],
+  "$defs": {
+    "CanalWine": {
+      "description": "Canal de Wine de V4: «Automática», «Estable», «Experimental».",
+      "type": "string",
+      "enum": [
+        "automatica",
+        "estable",
+        "experimental"
+      ]
+    },
+    "Capa": {
+      "description": "De qué capa salió una clave.",
+      "type": "string",
+      "enum": [
+        "defecto",
+        "base",
+        "juego",
+        "usuario"
+      ]
+    },
+    "Traductor": {
+      "description": "Traductor gráfico de un stack (8.1).",
+      "type": "string",
+      "enum": [
+        "dxvk",
+        "dxmt",
+        "d3dmetal"
+      ]
+    }
+  }
+}

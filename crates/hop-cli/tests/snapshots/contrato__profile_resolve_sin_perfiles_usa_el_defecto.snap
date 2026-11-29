@@ -1,0 +1,33 @@
+---
+source: crates/hop-cli/tests/contrato.rs
+expression: "hop(&[\"profile\", \"resolve\", \"1145360\"])"
+---
+[
+  0,
+  {
+    "appid": 1145360,
+    "directx": null,
+    "dll_overrides": {},
+    "env": {},
+    "origen": {
+      "directx": "defecto",
+      "performance_mode": "defecto",
+      "show_fps": "defecto",
+      "stack": "defecto",
+      "translator": "defecto",
+      "translator_fallback": "defecto",
+      "vsync": "defecto",
+      "wine_canal": "defecto"
+    },
+    "performance_mode": false,
+    "personalizado": false,
+    "saves": [],
+    "schema_version": 1,
+    "show_fps": false,
+    "stack": "wine-11.21+dxmt-0.80",
+    "translator": "dxmt",
+    "translator_fallback": null,
+    "vsync": true,
+    "wine_canal": "automatica"
+  }
+]

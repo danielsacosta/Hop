@@ -1,0 +1,12 @@
+---
+source: crates/hop-cli/tests/contrato.rs
+expression: "hop(&[\"profiles\", \"update\"])"
+---
+[
+  0,
+  {
+    "descargado": false,
+    "juegos": 0,
+    "schema_version": 1
+  }
+]

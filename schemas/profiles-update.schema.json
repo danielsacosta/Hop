@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PerfilesActualizados",
+  "description": "`hop profiles update`.",
+  "type": "object",
+  "properties": {
+    "descargado": {
+      "description": "`false` si no hubo red y se usa la caché (RNF-06).",
+      "type": "boolean"
+    },
+    "juegos": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "juegos",
+    "descargado"
+  ]
+}

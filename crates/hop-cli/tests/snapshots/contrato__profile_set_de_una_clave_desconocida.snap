@@ -1,0 +1,14 @@
+---
+source: crates/hop-cli/tests/contrato.rs
+expression: "hop(&[\"profile\", \"set\", \"1\", \"nada=1\"])"
+---
+[
+  2,
+  {
+    "error": {
+      "code": "perfil_clave",
+      "message": "clave desconocida: nada"
+    },
+    "schema_version": 1
+  }
+]

@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Perfiles",
+  "description": "`profiles.json` que publica `hop-profiles` (8.3): todas las capas base y de juego.",
+  "type": "object",
+  "properties": {
+    "base": {
+      "description": "Capa base por traductor.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Perfil"
+      }
+    },
+    "juegos": {
+      "description": "Capa de juego por appid.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Perfil"
+      }
+    },
+    "schema_version": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "schema_version",
+    "base",
+    "juegos"
+  ],
+  "$defs": {
+    "CanalWine": {
+      "description": "Canal de Wine de V4: «Automática», «Estable», «Experimental».",
+      "type": "string",
+      "enum": [
+        "automatica",
+        "estable",
+        "experimental"
+      ]
+    },
+    "Opciones": {
+      "description": "Opciones de V4 (RF-31).",
+      "type": "object",
+      "properties": {
+        "performance_mode": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "show_fps": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "vsync": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "Partidas": {
+      "type": "object",
+      "properties": {
+        "paths": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Perfil": {
+      "description": "Una capa de perfil. Todo es opcional: la capa siguiente pisa solo lo que trae (8.3).",
+      "type": "object",
+      "properties": {
+        "appid": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "directx": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "dll_overrides": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "env": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "options": {
+          "$ref": "#/$defs/Opciones",
+          "default": {}
+        },
+        "saves": {
+          "$ref": "#/$defs/Partidas",
+          "default": {
+            "paths": []
+          }
+        },
+        "schema_version": {
+          "type": "integer",
+          "format": "uint32",
+          "default": 1,
+          "minimum": 0
+        },
+        "stack": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "translator": {
+          "description": "Motor gráfico elegido por el usuario en V4; gana sobre el traductor del `stack`.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Traductor"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "translator_fallback": {
+          "description": "El que ofrece V6 paso 1.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Traductor"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "wine_canal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CanalWine"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "Traductor": {
+      "description": "Traductor gráfico de un stack (8.1).",
+      "type": "string",
+      "enum": [
+        "dxvk",
+        "dxmt",
+        "d3dmetal"
+      ]
+    }
+  }
+}

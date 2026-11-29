@@ -5,6 +5,7 @@ pub mod bottles;
 pub mod capture;
 pub mod launcher;
 pub mod ports;
+pub mod profiles;
 pub mod scan;
 pub mod stacks;
 pub mod wine;

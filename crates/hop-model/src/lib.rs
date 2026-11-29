@@ -5,6 +5,7 @@
 
 pub mod bottle;
 pub mod features;
+pub mod perfil;
 pub mod run;
 pub mod salida;
 pub mod scan;
@@ -34,6 +35,14 @@ macro_rules! para_cada_tipo_exportado {
         $m!($crate::run::Ventana, "ventana");
         $m!($crate::run::CaptureOut, "capture");
         $m!($crate::scan::Scan, "scan");
+        $m!($crate::perfil::Opciones, "opciones");
+        $m!($crate::perfil::Partidas, "partidas");
+        $m!($crate::perfil::CanalWine, "canal-wine");
+        $m!($crate::perfil::Perfil, "profile");
+        $m!($crate::perfil::Perfiles, "profiles");
+        $m!($crate::perfil::Capa, "capa");
+        $m!($crate::perfil::PerfilResuelto, "profile-resolve");
+        $m!($crate::perfil::PerfilesActualizados, "profiles-update");
     };
 }
 

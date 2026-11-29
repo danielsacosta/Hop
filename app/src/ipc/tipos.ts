@@ -105,3 +105,43 @@ features: Array<string>,
  * Las de `features` que son bloqueantes.
  */
 bloqueantes: Array<string>, };
+
+export type Opciones = { show_fps: boolean | null, performance_mode: boolean | null, vsync: boolean | null, };
+
+export type Partidas = { paths: Array<string>, };
+
+export type CanalWine = "automatica" | "estable" | "experimental";
+
+export type Perfil = { schema_version: number, appid: number | null, stack: string | null, 
+/**
+ * Motor gráfico elegido por el usuario en V4; gana sobre el traductor del `stack`.
+ */
+translator: Traductor | null, 
+/**
+ * El que ofrece V6 paso 1.
+ */
+translator_fallback: Traductor | null, wine_canal: CanalWine | null, directx: number | null, env?: { [key in string]?: string }, dll_overrides?: { [key in string]?: string }, options: Opciones, saves: Partidas, };
+
+export type Perfiles = { schema_version: number, 
+/**
+ * Capa base por traductor.
+ */
+base: { [key in string]?: Perfil }, 
+/**
+ * Capa de juego por appid.
+ */
+juegos: { [key in string]?: Perfil }, };
+
+export type Capa = "defecto" | "base" | "juego" | "usuario";
+
+export type PerfilResuelto = { appid: number, stack: string, translator: Traductor, translator_fallback: Traductor | null, wine_canal: CanalWine, directx: number | null, env: { [key in string]?: string }, dll_overrides: { [key in string]?: string }, show_fps: boolean, performance_mode: boolean, vsync: boolean, saves: Array<string>, 
+/**
+ * `true` si hay capa de usuario: V3 «Personalizada» (P12), V4 sin «perfil recomendado».
+ */
+personalizado: boolean, origen: { [key in string]?: Capa }, };
+
+export type PerfilesActualizados = { juegos: number, 
+/**
+ * `false` si no hubo red y se usa la caché (RNF-06).
+ */
+descargado: boolean, };
