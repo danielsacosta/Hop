@@ -59,6 +59,14 @@ enum Comando {
     },
     /// Analiza el ejecutable sin ejecutarlo (9.1).
     Scan { exe: std::path::PathBuf },
+    /// Cobertura del mapa de features (10.3.2).
+    Coverage {
+        #[arg(long)]
+        stack: Option<String>,
+        /// Carpeta con juegos de Windows, una subcarpeta por juego (solo lectura).
+        #[arg(long)]
+        dir: Option<std::path::PathBuf>,
+    },
     /// Captura de pantalla y estado del proceso de una corrida.
     Capture { run_id: String },
     /// Sesión en curso.
@@ -218,6 +226,12 @@ pub fn ejecutar(args: &[String], hop: &Hop) -> Salida {
             }
             Err(e) => Salida::error(Codigo::Runtime, "scan", e.to_string()),
         },
+        Some(Comando::Coverage { stack, dir }) => {
+            match hop_core::coverage::cobertura(hop, stack.as_deref(), dir.as_deref()) {
+                Ok(c) => Salida::ok(&c),
+                Err(e) => Salida::error(Codigo::Runtime, "coverage", e.to_string()),
+            }
+        }
         Some(Comando::Capture { run_id }) => match capture::capturar(hop, &run_id) {
             Ok(c) => Salida::ok(&c),
             Err(ErrorCaptura::Run(e)) => error_run(&e),

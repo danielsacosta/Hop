@@ -125,3 +125,12 @@ fn profile_set_de_una_clave_desconocida() {
 fn profiles_update_sin_clave_de_firma() {
     insta::assert_json_snapshot!(hop(&["profiles", "update"]));
 }
+
+#[test]
+fn coverage_sin_corridas() {
+    let (codigo, json) = hop(&["coverage"]);
+    assert_eq!(
+        (codigo, json["total"].as_u64(), json["verdes"].as_u64()),
+        (0, Some(45), Some(0))
+    );
+}
