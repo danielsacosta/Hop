@@ -29,6 +29,7 @@ fn crear_lanza_wineboot_en_su_prefijo_y_guarda_el_manifiesto() {
     assert_eq!(wb.args, vec!["wineboot", "-i"]);
     assert_eq!(wb.env["WINEPREFIX"], b.prefijo);
     assert_eq!(wb.env["WINEDEBUG"], "-all");
+    assert_eq!(wb.env["ROSETTA_ADVERTISE_AVX"], "1");
     assert_eq!(bottles::leer(&f.hop, "probe-1").unwrap(), b);
     let otro = bottles::crear(&f.hop, STACK, TipoBottle::Probe, None).unwrap();
     assert_eq!(otro.bottle_id, "probe-2");
