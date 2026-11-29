@@ -17,11 +17,13 @@ hop-core = { path = "crates/hop-core" }
 hop-testing = { path = "crates/hop-testing" }
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
+dssim-core = "3"
 ed25519-dalek = { version = "2", features = ["rand_core"] }
 goblin = { version = "0.10", default-features = false, features = ["std", "pe32", "pe64"] }
 insta = { version = "1", features = ["json"] }
 png = "0.18"
 proptest = "1"
+rgb = "0.8"
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

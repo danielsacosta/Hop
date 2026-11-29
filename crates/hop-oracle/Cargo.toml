@@ -8,6 +8,10 @@ publish.workspace = true
 
 [dependencies]
 hop-model.workspace = true
+dssim-core.workspace = true
+rgb.workspace = true
+serde.workspace = true
+toml.workspace = true
 
 [lints]
 workspace = true

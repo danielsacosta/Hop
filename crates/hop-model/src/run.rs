@@ -52,6 +52,9 @@ pub struct Run {
     pub errores: Vec<String>,
     /// PNG de cada `hop capture`.
     pub capturas: Vec<String>,
+    /// Si el exe es una sonda (`hop-probe-*`), su resultado con los oráculos aplicados (10.3).
+    #[serde(default)]
+    pub sonda: Option<crate::prueba::ResultadoSonda>,
 }
 
 /// Una ventana del proceso.

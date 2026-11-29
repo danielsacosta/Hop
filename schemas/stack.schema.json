@@ -44,6 +44,23 @@
           "description": "Carpeta dentro del stack donde se extrae.",
           "type": "string"
         },
+        "fusionar": {
+          "description": "Copias `[origen, destino]` (relativas al stack) que se hacen después de extraer, para que\nun traductor reemplace las DLL de Wine dentro del stack.",
+          "type": "array",
+          "items": {
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          }
+        },
         "nombre": {
           "type": "string"
         },

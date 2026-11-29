@@ -1,0 +1,40 @@
+# Umbrales de los oráculos (spec 10.6). Valores iniciales: se calibran con las primeras 4 semanas
+# de datos y desde entonces solo los cambia una persona en un PR (11.4). Ningún otro lugar del
+# código repite estos números.
+
+[imagen]
+ssim_min = 0.98
+
+[rendimiento]
+caida_max = 0.10
+corridas = 3
+
+[proceso_vivo]
+segundos = 90
+
+[frames]
+min = 300
+
+[pantalla_valida]
+entropia_min = 3.0
+
+[memoria]
+crecimiento_max = 0.15
+desde_s = 30
+hasta_s = 90
+
+[arranque]
+primer_frame_max_s = 45
+
+[sin_errores]
+# Líneas err: de Wine que cuentan como fatales.
+patrones_fatales = [
+  "err:seh:",
+  "err:virtual:",
+  "err:module:import_dll",
+  "err:module:LdrInitializeThunk",
+  "Unhandled exception",
+  "Unhandled page fault",
+]
+# Títulos de ventana de error de Wine.
+ventanas_de_error = ["Program Error", "Error del programa", "Wine Debugger"]

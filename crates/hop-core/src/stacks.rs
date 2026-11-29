@@ -134,6 +134,11 @@ pub fn instalar_stack(
             let archivo = descargar(hop, c, progreso)?;
             extraer(hop, &archivo, &tmp.join(&c.destino))?;
         }
+        for c in &stack.componentes {
+            for (origen, destino) in &c.fusionar {
+                fusionar(&tmp.join(origen), &tmp.join(destino))?;
+            }
+        }
         let manifiesto =
             toml::to_string(stack).map_err(|e| ErrorStack::Manifiesto(e.to_string()))?;
         std::fs::write(tmp.join("stack.toml"), manifiesto)?;
@@ -192,6 +197,24 @@ fn extraer(hop: &Hop, archivo: &Path, dest: &Path) -> Result<(), ErrorStack> {
             None => hop.clock.sleep(std::time::Duration::from_millis(50)),
         }
     }
+}
+
+/// Copia el contenido de `origen` dentro de `destino`, pisando lo que haya.
+fn fusionar(origen: &Path, destino: &Path) -> Result<(), ErrorStack> {
+    if !origen.is_dir() {
+        return Err(ErrorStack::Manifiesto(format!(
+            "no existe {}",
+            origen.display()
+        )));
+    }
+    std::fs::create_dir_all(destino)?;
+    for e in std::fs::read_dir(origen)? {
+        let e = e?;
+        if e.path().is_file() {
+            std::fs::copy(e.path(), destino.join(e.file_name()))?;
+        }
+    }
+    Ok(())
 }
 
 pub(crate) fn sha256(p: &Path) -> std::io::Result<String> {

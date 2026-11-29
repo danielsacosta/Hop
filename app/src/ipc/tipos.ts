@@ -12,7 +12,12 @@ export type Componente = { nombre: string, version: string, url: string, sha256:
 /**
  * Carpeta dentro del stack donde se extrae.
  */
-destino: string, };
+destino: string, 
+/**
+ * Copias `[origen, destino]` (relativas al stack) que se hacen después de extraer, para que
+ * un traductor reemplace las DLL de Wine dentro del stack.
+ */
+fusionar?: Array<[string, string]>, };
 
 export type Stack = { id: string, wine: string, traductor: Traductor, version_traductor: string, 
 /**
@@ -78,7 +83,11 @@ errores: Array<string>,
 /**
  * PNG de cada `hop capture`.
  */
-capturas: Array<string>, };
+capturas: Array<string>, 
+/**
+ * Si el exe es una sonda (`hop-probe-*`), su resultado con los oráculos aplicados (10.3).
+ */
+sonda: ResultadoSonda | null, };
 
 export type Ventana = { id: number, titulo: string, };
 
@@ -145,3 +154,33 @@ export type PerfilesActualizados = { juegos: number,
  * `false` si no hubo red y se usa la caché (RNF-06).
  */
 descargado: boolean, };
+
+export type Veredicto = { oraculo: string, verde: boolean, detalle: string, };
+
+export type EstadoPrueba = "verde" | "inestable" | "pendiente_runner" | "sin_stack" | "rojo" | "sin_prueba_local" | "sin_prueba";
+
+export type ResultadoSonda = { probe: string, arch: string, stack_id: string, 
+/**
+ * `covers` de la sonda más la feature de su arquitectura (10.3.1).
+ */
+covers: Array<string>, estado: EstadoPrueba, oraculos: Array<Veredicto>, fps_p50: number | null, fps_p1: number | null, detalle: string, };
+
+export type CoberturaFeature = { id: string, bloqueante: boolean, 
+/**
+ * Pruebas que la cubren, como `sonda@arquitectura`.
+ */
+pruebas: Array<string>, estado: EstadoPrueba, 
+/**
+ * Juegos de la biblioteca o carpeta que la usan (con `--library` o `--dir`).
+ */
+juegos: number | null, };
+
+export type Cobertura = { 
+/**
+ * Stack evaluado; `None` toma el mejor resultado de cualquier stack.
+ */
+stack_id: string | null, features: Array<CoberturaFeature>, verdes: number, total: number, 
+/**
+ * Juegos escaneados y cuántos tienen todas sus features en verde (con `--library` o `--dir`).
+ */
+juegos: number | null, juegos_en_verde: number | null, };

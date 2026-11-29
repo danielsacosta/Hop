@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Veredicto",
+  "description": "Lo que dice un oráculo.",
+  "type": "object",
+  "properties": {
+    "detalle": {
+      "type": "string"
+    },
+    "oraculo": {
+      "type": "string"
+    },
+    "verde": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "oraculo",
+    "verde",
+    "detalle"
+  ]
+}

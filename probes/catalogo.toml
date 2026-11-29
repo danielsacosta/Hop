@@ -1,0 +1,67 @@
+# Catálogo de pruebas (spec 10.3.2): cada sonda con su nivel, arquitecturas y `covers`.
+# La arquitectura de la corrida se agrega sola a `covers` (10.3.1). Orden: 10.3.3.
+
+[[sonda]]
+id = "gfx.d3d9.fixed_and_sm3"
+binario = "hop-probe-gfx-d3d9-fixed_and_sm3"
+nivel = "L3"
+arquitecturas = ["i386", "x86_64"]
+covers = ["gfx.d3d9", "gfx.sm2", "gfx.sm3"]
+
+[[sonda]]
+id = "gfx.d3d11.basic_scene"
+binario = "hop-probe-gfx-d3d11-basic_scene"
+nivel = "L3"
+arquitecturas = ["x86_64", "i386"]
+covers = ["gfx.d3d11", "gfx.sm5", "gfx.dxgi"]
+
+[[sonda]]
+id = "runtime.vcrun"
+binario = "hop-probe-runtime-vcrun"
+nivel = "L3"
+arquitecturas = ["x86_64", "i386"]
+covers = ["runtime.vcrun"]
+
+[[sonda]]
+id = "audio.xaudio2"
+binario = "hop-probe-audio-xaudio2"
+nivel = "L3"
+arquitecturas = ["x86_64", "i386"]
+covers = ["audio.xaudio2_7", "audio.xaudio2_9"]
+
+[[sonda]]
+id = "input.xinput"
+binario = "hop-probe-input-xinput"
+nivel = "L3"
+arquitecturas = ["x86_64", "i386"]
+covers = ["input.xinput1_3", "input.xinput1_4"]
+
+[[sonda]]
+id = "gfx.d3d11.compute"
+binario = "hop-probe-gfx-d3d11-compute"
+nivel = "L3"
+arquitecturas = ["x86_64", "i386"]
+covers = ["gfx.d3d11", "gfx.sm5"]
+
+[[sonda]]
+id = "cpu.avx2"
+binario = "hop-probe-cpu-avx2"
+nivel = "L3"
+arquitecturas = ["x86_64", "i386"]
+covers = ["arch.avx", "arch.avx2"]
+
+[[sonda]]
+id = "video.mf"
+binario = "hop-probe-video-mf"
+nivel = "L3"
+arquitecturas = ["x86_64", "i386"]
+covers = ["video.mf"]
+
+[[sonda]]
+id = "gfx.d3d12.basic_scene"
+binario = "hop-probe-gfx-d3d12-basic_scene"
+nivel = "L3"
+arquitecturas = ["x86_64"]
+covers = ["gfx.d3d12", "gfx.dxgi"]
+# 10.3.3: solo corre con D3DMetal (P2).
+traductores = ["d3dmetal"]

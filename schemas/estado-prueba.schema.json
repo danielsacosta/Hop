@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EstadoPrueba",
+  "description": "Estado de una prueba o de una feature (7.1).",
+  "oneOf": [
+    {
+      "type": "string",
+      "enum": [
+        "verde",
+        "inestable",
+        "pendiente_runner",
+        "rojo"
+      ]
+    },
+    {
+      "description": "La sonda necesita un traductor que el stack no tiene (D3D12 sin D3DMetal).",
+      "type": "string",
+      "const": "sin_stack"
+    },
+    {
+      "description": "La feature no tiene sonda en una Mac de desarrollo (10.3.4).",
+      "type": "string",
+      "const": "sin_prueba_local"
+    },
+    {
+      "description": "La feature no tiene ninguna prueba, o la prueba nunca corrió.",
+      "type": "string",
+      "const": "sin_prueba"
+    }
+  ]
+}

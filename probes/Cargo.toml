@@ -1,0 +1,89 @@
+# Sondas sintéticas hop-probe (spec 10.3, 12.6). Workspace aparte: se compila para
+# x86_64-pc-windows-gnu e i686-pc-windows-gnu con mingw-w64 (P9), no en la puerta normal.
+[workspace]
+
+[package]
+name = "hop-probes"
+edition = "2024"
+version = "0.1.0"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+name = "comun"
+path = "src/lib.rs"
+
+[dependencies]
+png = "0.18"
+serde_json = "1"
+sha2 = "0.10"
+
+[dependencies.windows]
+version = "0.62"
+features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Direct3D",
+  "Win32_Graphics_Direct3D_Fxc",
+  "Win32_Graphics_Direct3D9",
+  "Win32_Graphics_Direct3D11",
+  "Win32_Graphics_Direct3D12",
+  "Win32_Graphics_Dxgi",
+  "Win32_Graphics_Dxgi_Common",
+  "Win32_Graphics_Gdi",
+  "Win32_Media_Audio",
+  "Win32_Media_Audio_XAudio2",
+  "Win32_Media_MediaFoundation",
+  "Win32_System_Com",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Performance",
+  "Win32_System_SystemInformation",
+  "Win32_System_Threading",
+  "Win32_System_Variant",
+  "Win32_UI_Input_XboxController",
+  "Win32_UI_WindowsAndMessaging",
+]
+
+[[bin]]
+name = "hop-probe-gfx-d3d9-fixed_and_sm3"
+path = "src/bin/gfx_d3d9_fixed_and_sm3.rs"
+
+[[bin]]
+name = "hop-probe-gfx-d3d11-basic_scene"
+path = "src/bin/gfx_d3d11_basic_scene.rs"
+
+[[bin]]
+name = "hop-probe-gfx-d3d11-compute"
+path = "src/bin/gfx_d3d11_compute.rs"
+
+[[bin]]
+name = "hop-probe-gfx-d3d12-basic_scene"
+path = "src/bin/gfx_d3d12_basic_scene.rs"
+
+[[bin]]
+name = "hop-probe-audio-xaudio2"
+path = "src/bin/audio_xaudio2.rs"
+
+[[bin]]
+name = "hop-probe-input-xinput"
+path = "src/bin/input_xinput.rs"
+
+[[bin]]
+name = "hop-probe-video-mf"
+path = "src/bin/video_mf.rs"
+
+[[bin]]
+name = "hop-probe-cpu-avx2"
+path = "src/bin/cpu_avx2.rs"
+
+[[bin]]
+name = "hop-probe-runtime-vcrun"
+path = "src/bin/runtime_vcrun.rs"
+
+[profile.release]
+opt-level = 2
+strip = true
+# El mingw-w64 de Homebrew para i686 no trae el unwinding DWARF que pide Rust: las sondas abortan.
+panic = "abort"
+
+[profile.dev]
+panic = "abort"

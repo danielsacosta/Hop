@@ -22,6 +22,10 @@ pub struct Componente {
     pub sha256: String,
     /// Carpeta dentro del stack donde se extrae.
     pub destino: String,
+    /// Copias `[origen, destino]` (relativas al stack) que se hacen después de extraer, para que
+    /// un traductor reemplace las DLL de Wine dentro del stack.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fusionar: Vec<(String, String)>,
 }
 
 /// Manifiesto `stack.toml` de un stack instalado, y la fila de `hop stack list`.

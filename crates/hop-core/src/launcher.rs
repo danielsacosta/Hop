@@ -59,6 +59,14 @@ pub struct Lanzamiento {
 
 /// Código de salida del CLI para una corrida (7.2).
 pub fn codigo(r: &Run) -> Codigo {
+    // Una sonda en rojo es el 20 aunque haya salido con 0 (un oráculo la marcó).
+    if r.sonda
+        .as_ref()
+        .is_some_and(|s| s.estado == hop_model::prueba::EstadoPrueba::Rojo)
+        && r.estado == FinRun::Salio
+    {
+        return Codigo::Juego;
+    }
     match (r.estado, r.exit_code) {
         (FinRun::Timeout, _) => Codigo::Timeout,
         (FinRun::Salio, Some(0)) | (FinRun::VivoAlFinal, _) | (FinRun::Forzado, _) => Codigo::Ok,
@@ -111,6 +119,11 @@ pub fn correr(hop: &Hop, l: &Lanzamiento) -> Result<Run, ErrorRun> {
     if !l.exe.exists() {
         return Err(ErrorRun::NoExiste(l.exe.display().to_string()));
     }
+    // Wine corre con `cwd` en la carpeta del exe: una ruta relativa dejaría de apuntar al exe.
+    let l = &Lanzamiento {
+        exe: std::fs::canonicalize(&l.exe)?,
+        ..l.clone()
+    };
     let (bottle, efimero) = match &l.destino {
         Destino::Bottle(id) => (bottles::leer(hop, id)?, false),
         Destino::StackEfimero(stack) => {
@@ -132,6 +145,13 @@ fn correr_en(hop: &Hop, l: &Lanzamiento, b: &Bottle) -> Result<Run, ErrorRun> {
 
     let mut args = vec![l.exe.display().to_string()];
     args.extend(l.args.iter().cloned());
+    // 10.3: una sonda escribe su resultado dentro de la corrida.
+    let sonda = crate::sondas::de_exe(&l.exe);
+    if sonda.is_some() {
+        let salida = crate::sondas::carpeta_salida(&dir);
+        std::fs::create_dir_all(&salida)?;
+        args.extend(["--salida".to_string(), crate::sondas::ruta_wine(&salida)]);
+    }
     let args_ref: Vec<&str> = args.iter().map(String::as_str).collect();
     let mut c = wine::comando(wine::wine(hop, &stack), Path::new(&b.prefijo), &args_ref);
     // 10.6 «Sin errores»: solo el canal err: de Wine.
@@ -157,6 +177,7 @@ fn correr_en(hop: &Hop, l: &Lanzamiento, b: &Bottle) -> Result<Run, ErrorRun> {
         muestras: Vec::new(),
         errores: Vec::new(),
         capturas: Vec::new(),
+        sonda: None,
     };
 
     let mut h = hop.proc.spawn(&c)?;
@@ -204,6 +225,7 @@ fn correr_en(hop: &Hop, l: &Lanzamiento, b: &Bottle) -> Result<Run, ErrorRun> {
         .map(|r| r.capturas)
         .unwrap_or(run.capturas);
     run.errores = errores_de_wine(&wine_log);
+    run.sonda = sonda.map(|s| crate::sondas::evaluar(&s, &run, &dir));
     guardar(hop, &run)?;
     Ok(run)
 }

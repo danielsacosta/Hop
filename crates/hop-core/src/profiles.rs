@@ -141,7 +141,7 @@ pub fn resolver(hop: &Hop, perfiles: &Perfiles, appid: u32) -> Result<PerfilResu
     let juego = perfiles.juegos.get(&appid.to_string());
     let usr = leer_usuario(hop, appid)?;
 
-    // Stack: el del juego o el primero del catálogo (DXMT), y el traductor que pida el usuario.
+    // Stack: el del juego o el primero del catálogo (DXVK), y el traductor que pida el usuario.
     let mut stack = catalogo.first().map(|s| s.id.clone()).unwrap_or_default();
     origen.insert("stack".into(), Capa::Defecto);
     if let Some(s) = juego.and_then(|j| j.stack.clone()) {
@@ -155,7 +155,7 @@ pub fn resolver(hop: &Hop, perfiles: &Perfiles, appid: u32) -> Result<PerfilResu
         stack = s.id.clone();
         origen.insert("stack".into(), Capa::Usuario);
     }
-    let translator = traductor_de(&stack).unwrap_or(Traductor::Dxmt);
+    let translator = traductor_de(&stack).unwrap_or(Traductor::Dxvk);
     let base = perfiles.base.get(nombre(translator));
 
     let capas: Vec<(Capa, &Perfil)> = [

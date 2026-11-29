@@ -6,6 +6,7 @@
 pub mod bottle;
 pub mod features;
 pub mod perfil;
+pub mod prueba;
 pub mod run;
 pub mod salida;
 pub mod scan;
@@ -43,6 +44,11 @@ macro_rules! para_cada_tipo_exportado {
         $m!($crate::perfil::Capa, "capa");
         $m!($crate::perfil::PerfilResuelto, "profile-resolve");
         $m!($crate::perfil::PerfilesActualizados, "profiles-update");
+        $m!($crate::prueba::Veredicto, "veredicto");
+        $m!($crate::prueba::EstadoPrueba, "estado-prueba");
+        $m!($crate::prueba::ResultadoSonda, "resultado-sonda");
+        $m!($crate::prueba::CoberturaFeature, "cobertura-feature");
+        $m!($crate::prueba::Cobertura, "coverage");
     };
 }
 

@@ -117,7 +117,7 @@ fn el_motor_grafico_del_usuario_cambia_el_stack() {
 fn un_juego_sin_perfil_usa_la_capa_por_defecto() {
     let f = HopFalso::new().unwrap();
     let r = profiles::resolver(&f.hop, &Perfiles::default(), 42).unwrap();
-    assert_eq!(r.stack, "wine-11.21+dxmt-0.80");
+    assert_eq!(r.stack, "wine-11.21+dxvk-1.10.3");
     assert_eq!(r.origen["stack"], Capa::Defecto);
     assert!(r.vsync && !r.show_fps);
 }
@@ -187,7 +187,7 @@ proptest! {
         let mut p = Perfiles::default();
         let mut b = Perfil::default();
         b.options.vsync = base;
-        p.base.insert("dxmt".into(), b);
+        p.base.insert("dxvk".into(), b);
         let mut j = Perfil::default();
         j.options.vsync = juego;
         p.juegos.insert("9".into(), j);

@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cobertura",
+  "description": "`hop coverage`.",
+  "type": "object",
+  "properties": {
+    "features": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CoberturaFeature"
+      }
+    },
+    "juegos": {
+      "description": "Juegos escaneados y cuántos tienen todas sus features en verde (con `--library` o `--dir`).",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint32",
+      "minimum": 0
+    },
+    "juegos_en_verde": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint32",
+      "minimum": 0
+    },
+    "stack_id": {
+      "description": "Stack evaluado; `None` toma el mejor resultado de cualquier stack.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "total": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "verdes": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "features",
+    "verdes",
+    "total"
+  ],
+  "$defs": {
+    "CoberturaFeature": {
+      "description": "Una feature en `hop coverage`.",
+      "type": "object",
+      "properties": {
+        "bloqueante": {
+          "type": "boolean"
+        },
+        "estado": {
+          "$ref": "#/$defs/EstadoPrueba"
+        },
+        "id": {
+          "type": "string"
+        },
+        "juegos": {
+          "description": "Juegos de la biblioteca o carpeta que la usan (con `--library` o `--dir`).",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "pruebas": {
+          "description": "Pruebas que la cubren, como `sonda@arquitectura`.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "bloqueante",
+        "pruebas",
+        "estado"
+      ]
+    },
+    "EstadoPrueba": {
+      "description": "Estado de una prueba o de una feature (7.1).",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "verde",
+            "inestable",
+            "pendiente_runner",
+            "rojo"
+          ]
+        },
+        {
+          "description": "La sonda necesita un traductor que el stack no tiene (D3D12 sin D3DMetal).",
+          "type": "string",
+          "const": "sin_stack"
+        },
+        {
+          "description": "La feature no tiene sonda en una Mac de desarrollo (10.3.4).",
+          "type": "string",
+          "const": "sin_prueba_local"
+        },
+        {
+          "description": "La feature no tiene ninguna prueba, o la prueba nunca corrió.",
+          "type": "string",
+          "const": "sin_prueba"
+        }
+      ]
+    }
+  }
+}

@@ -62,10 +62,22 @@ fn una_salida_con_0_es_ok_y_deja_muestras_y_run_json() {
     assert_eq!((r.muestras[0].rss_kb, r.muestras[0].cpu), (2048, 55.0));
     assert_eq!(launcher::leer(&f.hop, &r.run_id).unwrap(), r);
     let c = f.proc.lanzados()[2].clone();
-    assert_eq!(c.args, vec![e.display().to_string(), "-x".into()]);
+    assert_eq!(
+        c.args,
+        vec![
+            std::fs::canonicalize(&e).unwrap().display().to_string(),
+            "-x".into()
+        ]
+    );
     assert_eq!(c.env["WINEDEBUG"], "-all,err+all");
     assert_eq!(c.env["DXVK_HUD"], "fps");
-    assert_eq!(c.cwd.as_deref(), e.parent());
+    assert_eq!(
+        c.cwd,
+        std::fs::canonicalize(&e)
+            .unwrap()
+            .parent()
+            .map(PathBuf::from)
+    );
     assert!(r.run_id.starts_with("run-1796040000-"));
 }
 
@@ -245,4 +257,34 @@ fn una_pantalla_negra_tiene_entropia_0() {
         hop_oracle::entropia_rgba(&capture::rgba(&png).unwrap()),
         0.0
     );
+}
+
+#[test]
+fn una_ruta_relativa_se_pasa_absoluta_a_wine() {
+    let (f, e) = preparar(ProcesoFalso::sale(0, Duration::ZERO));
+    let cwd = std::env::current_dir().unwrap();
+    let rel = pathdiff(&e, &cwd);
+    let r = launcher::correr(&f.hop, &lanzamiento(rel, None, 120)).unwrap();
+    let arg = &f.proc.lanzados()[2].args[0];
+    assert!(PathBuf::from(arg).is_absolute(), "{arg}");
+    assert_eq!(PathBuf::from(&r.exe), std::fs::canonicalize(&e).unwrap());
+}
+
+/// Ruta de `p` relativa a `base` (con `..`).
+fn pathdiff(p: &std::path::Path, base: &std::path::Path) -> PathBuf {
+    let p = std::fs::canonicalize(p).unwrap();
+    let base = std::fs::canonicalize(base).unwrap();
+    let comunes = p
+        .components()
+        .zip(base.components())
+        .take_while(|(a, b)| a == b)
+        .count();
+    let mut r = PathBuf::new();
+    for _ in base.components().skip(comunes) {
+        r.push("..");
+    }
+    for c in p.components().skip(comunes) {
+        r.push(c);
+    }
+    r
 }

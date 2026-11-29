@@ -29,6 +29,7 @@ fn stack_de_prueba(datos: &[u8]) -> Stack {
             url: "https://ej/wine.tar.xz".into(),
             sha256: sha(datos),
             destino: "wine".into(),
+            fusionar: Vec::new(),
         }],
     }
 }
@@ -123,4 +124,20 @@ fn el_catalogo_trae_un_stack_dxvk_y_uno_dxmt_con_sha256() {
         );
         assert!(s.componentes.iter().all(|c| c.sha256.len() == 64));
     }
+}
+
+#[test]
+fn fusionar_copia_las_dll_del_traductor_dentro_de_wine() {
+    let f = HopFalso::con(
+        |p| p,
+        FakeHttp::default().con("https://ej/wine.tar.xz", b"wine".to_vec()),
+    )
+    .unwrap();
+    let mut s = stack_de_prueba(b"wine");
+    s.componentes[0].fusionar = vec![("wine/dxmt".into(), "wine/lib/x86_64-windows".into())];
+    // FakeProc no extrae: se simula lo que dejaría tar.
+    let tmp = f.hop.home.stacks().join(format!(".instalando-{}", s.id));
+    let r = instalar_stack(&f.hop, &s, &mut |_, _, _| {});
+    assert!(r.is_err(), "sin la carpeta de origen no instala");
+    assert!(!tmp.exists());
 }

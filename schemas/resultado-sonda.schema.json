@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ResultadoSonda",
+  "description": "Resultado de una sonda dentro de una corrida (`run.json` → `sonda`).",
+  "type": "object",
+  "properties": {
+    "arch": {
+      "type": "string"
+    },
+    "covers": {
+      "description": "`covers` de la sonda más la feature de su arquitectura (10.3.1).",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "detalle": {
+      "type": "string"
+    },
+    "estado": {
+      "$ref": "#/$defs/EstadoPrueba"
+    },
+    "fps_p1": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "format": "double"
+    },
+    "fps_p50": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "format": "double"
+    },
+    "oraculos": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Veredicto"
+      }
+    },
+    "probe": {
+      "type": "string"
+    },
+    "stack_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "probe",
+    "arch",
+    "stack_id",
+    "covers",
+    "estado",
+    "oraculos",
+    "detalle"
+  ],
+  "$defs": {
+    "EstadoPrueba": {
+      "description": "Estado de una prueba o de una feature (7.1).",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "verde",
+            "inestable",
+            "pendiente_runner",
+            "rojo"
+          ]
+        },
+        {
+          "description": "La sonda necesita un traductor que el stack no tiene (D3D12 sin D3DMetal).",
+          "type": "string",
+          "const": "sin_stack"
+        },
+        {
+          "description": "La feature no tiene sonda en una Mac de desarrollo (10.3.4).",
+          "type": "string",
+          "const": "sin_prueba_local"
+        },
+        {
+          "description": "La feature no tiene ninguna prueba, o la prueba nunca corrió.",
+          "type": "string",
+          "const": "sin_prueba"
+        }
+      ]
+    },
+    "Veredicto": {
+      "description": "Lo que dice un oráculo.",
+      "type": "object",
+      "properties": {
+        "detalle": {
+          "type": "string"
+        },
+        "oraculo": {
+          "type": "string"
+        },
+        "verde": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "oraculo",
+        "verde",
+        "detalle"
+      ]
+    }
+  }
+}
