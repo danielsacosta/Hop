@@ -1,4 +1,5 @@
 //! Stacks (8.1): instalación con sha256, inmutabilidad y listado, con red y procesos falsos.
+#![allow(clippy::unwrap_used, clippy::expect_used)] // pruebas: un fallo es un pánico con mensaje
 
 use std::path::PathBuf;
 use std::time::Duration;

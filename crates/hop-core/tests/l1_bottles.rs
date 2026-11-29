@@ -1,6 +1,7 @@
 //! L1 (spec 10.2, 13.4) contra Wine real: crear un bottle, correr el exe de consola en 64 y 32 bits,
 //! leer su salida y su código, restablecer conservando una partida y borrar. Se salta sin
 //! `HOP_L1_STACK`. Toma el stack de `HOP_L1_STACKS` (por defecto `hop-home-dev/stacks`).
+#![allow(clippy::unwrap_used, clippy::expect_used)] // pruebas: un fallo es un pánico con mensaje
 
 use std::path::PathBuf;
 use std::sync::Arc;

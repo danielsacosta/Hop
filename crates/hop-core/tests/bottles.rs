@@ -1,4 +1,5 @@
 //! Bottles (8.2) con procesos falsos: crear, timeout, clonar, restablecer conservando partidas y borrar.
+#![allow(clippy::unwrap_used, clippy::expect_used)] // pruebas: un fallo es un pánico con mensaje
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -121,7 +122,7 @@ fn clonar_usa_una_copia_apfs_con_id_nuevo() {
         .proc
         .lanzados()
         .into_iter()
-        .find(|c| c.program == PathBuf::from("/bin/cp"))
+        .find(|c| c.program == std::path::Path::new("/bin/cp"))
         .unwrap();
     assert_eq!(&cp.args[..2], ["-c", "-R"]);
     assert!(c.prefijo.ends_with("bottles/game-2/prefix"));

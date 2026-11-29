@@ -1,4 +1,5 @@
 //! Snapshots del contrato del CLI (13.2): cada salida JSON y su código.
+#![allow(clippy::unwrap_used, clippy::expect_used)] // pruebas: un fallo es un pánico con mensaje
 
 use hop_testing::HopFalso;
 
