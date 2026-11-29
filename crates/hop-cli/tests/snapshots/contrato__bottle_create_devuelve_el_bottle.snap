@@ -1,0 +1,5 @@
+---
+source: crates/hop-cli/tests/contrato.rs
+expression: "format!(\"{} {json}\", s.codigo.como_i32())"
+---
+0 {"bottle_id":"game-1","drive_c":"<HOP_HOME>/bottles/game-1/prefix/drive_c","kind":"game","partidas":[],"prefijo":"<HOP_HOME>/bottles/game-1/prefix","schema_version":1,"stack_id":"wine-1.0+dxvk-2.0","version":1}

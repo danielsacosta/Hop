@@ -1,0 +1,14 @@
+---
+source: crates/hop-cli/tests/contrato.rs
+expression: "hop(&[\"bottle\", \"reset\", \"nada\"])"
+---
+[
+  2,
+  {
+    "error": {
+      "code": "bottle_no_existe",
+      "message": "el bottle nada no existe"
+    },
+    "schema_version": 1
+  }
+]

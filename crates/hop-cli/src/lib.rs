@@ -3,7 +3,9 @@
 
 use clap::{Parser, Subcommand};
 use hop_core::Hop;
+use hop_core::bottles::{self, ErrorBottle};
 use hop_core::stacks::{self, ErrorStack};
+use hop_model::bottle::{BottleBorrado, TipoBottle};
 use hop_model::stack::{StackInstall, StackList};
 use hop_model::{Codigo, Salida, Version};
 
@@ -29,6 +31,49 @@ enum Comando {
     /// Stacks de Wine y traductores (8.1).
     #[command(subcommand)]
     Stack(ComandoStack),
+    /// Prefijos de Wine (8.2).
+    #[command(subcommand)]
+    Bottle(ComandoBottle),
+}
+
+#[derive(Subcommand, Debug)]
+enum ComandoBottle {
+    /// Crea un prefijo limpio con un stack fijo.
+    Create {
+        #[arg(long)]
+        stack: String,
+        #[arg(long, value_enum, default_value = "probe")]
+        kind: Tipo,
+        #[arg(long)]
+        id: Option<String>,
+    },
+    /// Clona un bottle (copia APFS).
+    Clone {
+        bottle_id: String,
+        #[arg(long)]
+        id: Option<String>,
+    },
+    /// Restablece el prefijo conservando las partidas guardadas.
+    Reset { bottle_id: String },
+    /// Borra un bottle.
+    Delete { bottle_id: String },
+}
+
+#[derive(clap::ValueEnum, Clone, Copy, Debug)]
+enum Tipo {
+    Steam,
+    Game,
+    Probe,
+}
+
+impl From<Tipo> for TipoBottle {
+    fn from(t: Tipo) -> Self {
+        match t {
+            Tipo::Steam => TipoBottle::Steam,
+            Tipo::Game => TipoBottle::Game,
+            Tipo::Probe => TipoBottle::Probe,
+        }
+    }
 }
 
 #[derive(Subcommand, Debug)]
@@ -69,7 +114,43 @@ pub fn ejecutar(args: &[String], hop: &Hop) -> Salida {
                 Err(e) => error_stack(&e),
             }
         }
+        Some(Comando::Bottle(c)) => match c {
+            ComandoBottle::Create { stack, kind, id } => {
+                bottle(bottles::crear(hop, &stack, kind.into(), id.as_deref()))
+            }
+            ComandoBottle::Clone { bottle_id, id } => {
+                bottle(bottles::clonar(hop, &bottle_id, id.as_deref()))
+            }
+            ComandoBottle::Reset { bottle_id } => bottle(bottles::restablecer(hop, &bottle_id)),
+            ComandoBottle::Delete { bottle_id } => match bottles::borrar(hop, &bottle_id) {
+                Ok(()) => Salida::ok(&BottleBorrado { bottle_id }),
+                Err(e) => error_bottle(&e),
+            },
+        },
     }
+}
+
+fn bottle(r: Result<hop_model::bottle::Bottle, ErrorBottle>) -> Salida {
+    match r {
+        Ok(b) => Salida::ok(&b),
+        Err(e) => error_bottle(&e),
+    }
+}
+
+fn error_bottle(e: &ErrorBottle) -> Salida {
+    let code = match e {
+        ErrorBottle::StackNoInstalado(_) => "stack_no_instalado",
+        ErrorBottle::NoExiste(_) => "bottle_no_existe",
+        ErrorBottle::YaExiste(_) => "bottle_ya_existe",
+        ErrorBottle::Timeout => return Salida::error(Codigo::Timeout, "timeout", e.to_string()),
+        _ => "bottle",
+    };
+    let codigo = if code == "bottle" {
+        Codigo::Runtime
+    } else {
+        Codigo::Uso
+    };
+    Salida::error(codigo, code, e.to_string())
 }
 
 fn error_stack(e: &ErrorStack) -> Salida {

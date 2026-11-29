@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Bottle",
+  "description": "Manifiesto `bottle.toml` y salida de `hop bottle create|clone|reset`.",
+  "type": "object",
+  "properties": {
+    "bottle_id": {
+      "type": "string"
+    },
+    "drive_c": {
+      "description": "Ruta absoluta de `drive_c`.",
+      "type": "string"
+    },
+    "kind": {
+      "$ref": "#/$defs/TipoBottle"
+    },
+    "partidas": {
+      "description": "Partidas guardadas conocidas además de las carpetas estándar, en rutas de Windows (8.3 `[saves]`).",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "prefijo": {
+      "description": "Ruta absoluta del prefijo (`WINEPREFIX`).",
+      "type": "string"
+    },
+    "stack_id": {
+      "type": "string"
+    },
+    "version": {
+      "description": "Sube al restablecer o cambiar de stack (8.2).",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "bottle_id",
+    "stack_id",
+    "version",
+    "kind",
+    "prefijo",
+    "drive_c",
+    "partidas"
+  ],
+  "$defs": {
+    "TipoBottle": {
+      "oneOf": [
+        {
+          "description": "Cliente de Steam y biblioteca.",
+          "type": "string",
+          "const": "steam"
+        },
+        {
+          "description": "Un juego.",
+          "type": "string",
+          "const": "game"
+        },
+        {
+          "description": "Sondas y pruebas, efímero.",
+          "type": "string",
+          "const": "probe"
+        }
+      ]
+    }
+  }
+}

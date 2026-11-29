@@ -29,6 +29,9 @@ impl Default for FakeClock {
 
 impl FakeClock {
     pub const INICIO_UNIX: u64 = 1_796_040_000;
+    pub fn elapsed_secs(&self) -> u64 {
+        lock(&self.t).as_secs()
+    }
     pub fn avanzar(&self, d: Duration) {
         *lock(&self.t) += d;
     }
@@ -271,6 +274,23 @@ impl HopFalso {
             hop,
         })
     }
+}
+
+/// Deja en `home` un stack «instalado» solo con su manifiesto, para probar sin descargar nada.
+pub fn stack_falso(home: &Home, id: &str) -> io::Result<hop_model::stack::Stack> {
+    let s = hop_model::stack::Stack {
+        id: id.to_string(),
+        wine: "1.0".into(),
+        traductor: hop_model::stack::Traductor::Dxvk,
+        version_traductor: "2.0".into(),
+        wine_bin: "wine/bin/wine".into(),
+        componentes: Vec::new(),
+    };
+    let dir = home.stacks().join(id);
+    std::fs::create_dir_all(&dir)?;
+    let m = toml::to_string(&s).map_err(io::Error::other)?;
+    std::fs::write(dir.join("stack.toml"), m)?;
+    Ok(s)
 }
 
 #[cfg(test)]

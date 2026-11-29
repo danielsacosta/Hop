@@ -27,3 +27,25 @@ export type StackInstall = { stack: Stack,
  * `true` si ya estaba instalado: un stack nunca se reinstala ni se edita (Regla 4).
  */
 ya_estaba: boolean, };
+
+export type TipoBottle = "steam" | "game" | "probe";
+
+export type Bottle = { bottle_id: string, stack_id: string, 
+/**
+ * Sube al restablecer o cambiar de stack (8.2).
+ */
+version: number, kind: TipoBottle, 
+/**
+ * Ruta absoluta del prefijo (`WINEPREFIX`).
+ */
+prefijo: string, 
+/**
+ * Ruta absoluta de `drive_c`.
+ */
+drive_c: string, 
+/**
+ * Partidas guardadas conocidas además de las carpetas estándar, en rutas de Windows (8.3 `[saves]`).
+ */
+partidas: Array<string>, };
+
+export type BottleBorrado = { bottle_id: string, };

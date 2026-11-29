@@ -1,0 +1,14 @@
+---
+source: crates/hop-cli/tests/contrato.rs
+expression: "hop(&[\"bottle\", \"create\", \"--stack\", \"wine-1.0+dxvk-2.0\"])"
+---
+[
+  2,
+  {
+    "error": {
+      "code": "stack_no_instalado",
+      "message": "el stack wine-1.0+dxvk-2.0 no está instalado"
+    },
+    "schema_version": 1
+  }
+]

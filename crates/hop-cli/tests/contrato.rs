@@ -46,3 +46,35 @@ fn stack_install_sin_red_es_error_de_runtime() {
     assert_eq!(codigo, 10);
     assert_eq!(json["error"]["code"], "stack");
 }
+
+#[test]
+fn bottle_create_sin_stack_instalado_es_error_de_uso() {
+    insta::assert_json_snapshot!(hop(&["bottle", "create", "--stack", "wine-1.0+dxvk-2.0"]));
+}
+
+#[test]
+fn bottle_create_devuelve_el_bottle() {
+    let f = HopFalso::new().unwrap();
+    hop_testing::stack_falso(&f.hop.home, "wine-1.0+dxvk-2.0").unwrap();
+    let args: Vec<String> = [
+        "bottle",
+        "create",
+        "--stack",
+        "wine-1.0+dxvk-2.0",
+        "--kind",
+        "game",
+    ]
+    .map(String::from)
+    .to_vec();
+    let s = hop_cli::ejecutar(&args, &f.hop);
+    let raiz = f.hop.home.root().display().to_string();
+    let json = serde_json::to_string(&s.json)
+        .unwrap()
+        .replace(&raiz, "<HOP_HOME>");
+    insta::assert_snapshot!(format!("{} {json}", s.codigo.como_i32()));
+}
+
+#[test]
+fn bottle_reset_de_uno_que_no_existe() {
+    insta::assert_json_snapshot!(hop(&["bottle", "reset", "nada"]));
+}

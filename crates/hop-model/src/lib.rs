@@ -3,6 +3,7 @@
 //! Schema (`schemas/`) y su tipo de TypeScript (`app/src/ipc/tipos.ts`), generados por
 //! `cargo xtask schemas`.
 
+pub mod bottle;
 pub mod features;
 pub mod salida;
 pub mod stack;
@@ -22,6 +23,9 @@ macro_rules! para_cada_tipo_exportado {
         $m!($crate::stack::Stack, "stack");
         $m!($crate::stack::StackList, "stack-list");
         $m!($crate::stack::StackInstall, "stack-install");
+        $m!($crate::bottle::TipoBottle, "tipo-bottle");
+        $m!($crate::bottle::Bottle, "bottle");
+        $m!($crate::bottle::BottleBorrado, "bottle-borrado");
     };
 }
 

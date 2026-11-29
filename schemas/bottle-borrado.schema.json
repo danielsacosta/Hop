@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BottleBorrado",
+  "description": "`hop bottle delete`.",
+  "type": "object",
+  "properties": {
+    "bottle_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "bottle_id"
+  ]
+}

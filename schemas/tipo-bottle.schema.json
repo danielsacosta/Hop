@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TipoBottle",
+  "oneOf": [
+    {
+      "description": "Cliente de Steam y biblioteca.",
+      "type": "string",
+      "const": "steam"
+    },
+    {
+      "description": "Un juego.",
+      "type": "string",
+      "const": "game"
+    },
+    {
+      "description": "Sondas y pruebas, efímero.",
+      "type": "string",
+      "const": "probe"
+    }
+  ]
+}
