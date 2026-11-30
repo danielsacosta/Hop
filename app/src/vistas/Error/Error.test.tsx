@@ -56,6 +56,13 @@ it('Copiar registro técnico copia el log de la corrida', async () => {
   await waitFor(() => expect(escribir).toHaveBeenCalledWith('Hop · registro de prueba'));
 });
 
+it('el botón de atrás vuelve a la biblioteca (6-error.html)', async () => {
+  usarIpcFalso();
+  montar('/error/1245620?run=run-1');
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'Volver a la biblioteca' }));
+  expect(await screen.findByRole('main', { name: 'ruta /biblioteca' })).toBeInTheDocument();
+});
+
 it('variante No compatible: ocultar marca hidden y vuelve a la biblioteca; avisar marca notify', async () => {
   const llamadas = usarIpcFalso();
   montar('/error/2000001?tipo=no_compatible');

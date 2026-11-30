@@ -75,7 +75,7 @@ export function ErrorVista({ estado, alEvento }: { estado: EstadoError; alEvento
       <Fondo />
       <Cristal como="section" className={c.panel}>
         <div className={c.arriba}>
-          <BotonIcono etiqueta={es.comun.volver} onClick={() => alEvento({ tipo: 'volver' })}>
+          <BotonIcono etiqueta={es.comun.volverBiblioteca} onClick={() => alEvento({ tipo: 'volver' })}>
             {Iconos.volver}
           </BotonIcono>
           <span className={c.etiqueta}>{t.etiqueta}</span>

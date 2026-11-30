@@ -50,7 +50,7 @@ export function useError() {
     async (ev: EventoError) => {
       switch (ev.tipo) {
         case 'volver':
-          return navegar(noCompatible ? '/biblioteca' : `/juego/${id}`);
+          return navegar('/biblioteca');
         case 'reintentar':
           return navegar(`/jugar/${id}`);
         case 'paso':
@@ -77,7 +77,7 @@ export function useError() {
         }
       }
     },
-    [id, navegar, noCompatible, perfil, runId, avisar],
+    [id, navegar, perfil, runId, avisar],
   );
 
   return { estado: { juego, perfil, noCompatible, hechos, avisar, copiado } satisfies EstadoError, alEvento };
