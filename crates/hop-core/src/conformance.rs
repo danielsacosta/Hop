@@ -18,8 +18,9 @@ use crate::sondas::con_arch;
 
 const CATALOGO: &str = include_str!("../catalogo/l2.toml");
 const LINEA_BASE: &str = include_str!("../catalogo/l2-linea-base.toml");
-/// Una prueba visual de D3D9 tarda minutos bajo Rosetta.
-const TIMEOUT: Duration = Duration::from_secs(900);
+/// winetest le da 120 s a cada prueba; bajo Rosetta, 300. Una que se cuelga (un deadlock del
+/// loader de Wine) cuenta como caída.
+const TIMEOUT: Duration = Duration::from_secs(300);
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Suite {
@@ -213,7 +214,13 @@ pub fn correr(
             if let Some(b) = b {
                 metricas.insert("linea_base".into(), f64::from(b));
             }
-            let detalle = if c.se_cayo {
+            let detalle = if run.estado == hop_model::run::FinRun::Timeout {
+                format!(
+                    "se colgó: no terminó en {} s, tras {} fallas",
+                    TIMEOUT.as_secs(),
+                    c.fallas
+                )
+            } else if c.se_cayo {
                 format!(
                     "se cayó antes de terminar (código {:?}) tras {} fallas",
                     run.exit_code, c.fallas
@@ -280,7 +287,9 @@ pub fn escribir_linea_base(
     for r in resultados {
         if let (Some(f), false) = (
             r.metricas.get("fallas"),
-            r.detalle.starts_with("se cayó") || r.run_id.is_empty(),
+            r.detalle.starts_with("se cayó")
+                || r.detalle.starts_with("se colgó")
+                || r.run_id.is_empty(),
         ) {
             m.insert(format!("{}@{}", r.id, r.arch), *f as u32);
         }
