@@ -1,0 +1,18 @@
+# Herramientas de prueba que Hop baja como los stacks (releases oficiales, sha256 de GitHub).
+# apitrace (L4, spec 10.4): d3dretrace.exe repite trazas de D3D dentro de un bottle.
+
+[[herramienta]]
+nombre = "apitrace"
+version = "14.0"
+arch = "x86_64"
+url = "https://github.com/apitrace/apitrace/releases/download/14.0/apitrace-14.0-win64.7z"
+sha256 = "32c702683770ba00b06a12a95fe1afdd7d7353cf519adf2073e6433f78147dc3"
+bin = "apitrace-14.0-win64/bin"
+
+[[herramienta]]
+nombre = "apitrace"
+version = "14.0"
+arch = "i386"
+url = "https://github.com/apitrace/apitrace/releases/download/14.0/apitrace-14.0-win32.7z"
+sha256 = "3f2548621ea25a714198ac367f429f6c6f095f04fbeb2a610e534131ed8febbe"
+bin = "apitrace-14.0-win32/bin"

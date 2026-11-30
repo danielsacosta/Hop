@@ -17,6 +17,7 @@ pub mod sondas;
 pub mod stacks;
 pub mod state;
 pub mod steam;
+pub mod trazas;
 pub mod vdf;
 pub mod wine;
 

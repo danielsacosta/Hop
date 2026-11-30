@@ -62,6 +62,9 @@ pub struct ProcesoFalso {
     pub stderr: Option<String>,
     /// Texto que escribe en el `stdout` del `CommandSpec` al arrancar.
     pub stdout: Option<String>,
+    /// (prefijo de argumento, archivo, datos): escribe `archivo` dentro de la carpeta que le pasan
+    /// en el argumento que empieza con el prefijo (`--snapshot-prefix=Z:/…/`), como d3dretrace.
+    pub escribe_en_arg: Vec<(String, String, Vec<u8>)>,
 }
 
 impl ProcesoFalso {
@@ -73,6 +76,7 @@ impl ProcesoFalso {
             uso: (1024, 10.0),
             stderr: None,
             stdout: None,
+            escribe_en_arg: Vec::new(),
         }
     }
     pub fn colgado() -> Self {
@@ -83,7 +87,18 @@ impl ProcesoFalso {
             uso: (1024, 10.0),
             stderr: None,
             stdout: None,
+            escribe_en_arg: Vec::new(),
         }
+    }
+    pub fn escribe_en_arg(
+        mut self,
+        prefijo: &str,
+        archivo: &str,
+        datos: impl Into<Vec<u8>>,
+    ) -> Self {
+        self.escribe_en_arg
+            .push((prefijo.into(), archivo.into(), datos.into()));
+        self
     }
     pub fn con_stdout(mut self, texto: &str) -> Self {
         self.stdout = Some(texto.to_string());
@@ -197,6 +212,17 @@ impl Proc for FakeProc {
                 std::fs::create_dir_all(d)?;
             }
             std::fs::write(ruta, datos)?;
+        }
+        for (prefijo, archivo, datos) in &p.escribe_en_arg {
+            if let Some(a) = cmd
+                .args
+                .iter()
+                .find_map(|a| a.strip_prefix(prefijo.as_str()))
+            {
+                let dir = PathBuf::from(a.trim_start_matches("Z:"));
+                std::fs::create_dir_all(&dir)?;
+                std::fs::write(dir.join(archivo), datos)?;
+            }
         }
         for (texto, ruta) in [(&p.stderr, &cmd.stderr), (&p.stdout, &cmd.stdout)] {
             if let (Some(t), Some(ruta)) = (texto, ruta) {

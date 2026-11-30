@@ -87,7 +87,9 @@ fn sin_corridas_las_features_con_sonda_no_estan_en_verde() {
             "gfx.d3d11.compute@i386",
             // F15: también la cubren las pruebas de conformance de Wine (L2).
             "d3d11:d3d11@i386",
-            "d3d11:d3d11@x86_64"
+            "d3d11:d3d11@x86_64",
+            // F17: y la traza de L4 de la sonda.
+            "traza:hop-probe-d3d11@x86_64"
         ]
     );
 }

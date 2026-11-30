@@ -161,7 +161,7 @@ pub fn instalar_stack(
 
 /// Descarga a `<home>/descargas/` y verifica el sha256. Un archivo ya descargado con el sha256
 /// correcto no se vuelve a bajar.
-fn descargar(
+pub(crate) fn descargar(
     hop: &Hop,
     c: &Componente,
     progreso: &mut dyn FnMut(&str, u64, Option<u64>),
@@ -185,7 +185,7 @@ fn descargar(
     Ok(destino)
 }
 
-fn extraer(hop: &Hop, archivo: &Path, dest: &Path) -> Result<(), ErrorStack> {
+pub(crate) fn extraer(hop: &Hop, archivo: &Path, dest: &Path) -> Result<(), ErrorStack> {
     std::fs::create_dir_all(dest)?;
     let cmd = CommandSpec {
         program: "/usr/bin/tar".into(),

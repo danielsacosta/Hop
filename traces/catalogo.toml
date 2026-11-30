@@ -1,0 +1,19 @@
+# Trazas de L4 (spec 10.4). Cada una: juego, motor, API, arquitectura, las llamadas de control que
+# se comparan contra la referencia de Windows y las features que cubre. Los binarios no van en git:
+# la traza vive en HOP_HOME/trazas/<archivo> y su referencia en HOP_HOME/trazas/<nombre>/referencia/
+# (un PNG por llamada de control, con el nombre que les da d3dretrace: 0000000300.png).
+#
+# Grabar en Windows: `apitrace trace --api d3d11 juego.exe`; referencia en Windows:
+# `d3dretrace --snapshot-prefix=referencia/ --snapshot=<llamadas> juego.trace`.
+
+# Traza propia de la sonda D3D11 (tools/traza-sonda.sh): prueba la tubería de L4 de punta a punta.
+# Su referencia sale de un stack de Hop, no de Windows, así que no reemplaza a las de juegos.
+[[traza]]
+nombre = "hop-probe-d3d11"
+juego = "hop-probe gfx.d3d11.basic_scene"
+motor = "propio"
+api = "d3d11"
+arch = "x86_64"
+archivo = "hop-probe-d3d11.trace"
+llamadas_control = "300,600"
+covers = ["gfx.d3d11", "gfx.sm5", "gfx.dxgi"]

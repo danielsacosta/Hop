@@ -85,7 +85,9 @@ fn combinar(estados: &[EstadoPrueba]) -> EstadoPrueba {
 
 /// Pruebas que no son sondas (L2, L4, L5): `(id, arquitectura, covers)`.
 fn pruebas_genericas() -> Vec<(String, String, Vec<String>)> {
-    crate::conformance::pruebas()
+    let mut v = crate::conformance::pruebas();
+    v.extend(crate::trazas::pruebas());
+    v
 }
 
 /// `hop coverage`. Con `stack` evalúa ese stack; sin él, el mejor resultado de cada prueba en

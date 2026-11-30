@@ -80,6 +80,9 @@ enum Comando {
         #[arg(long)]
         linea_base: Option<std::path::PathBuf>,
     },
+    /// L4 (F17): trazas de apitrace.
+    #[command(subcommand)]
+    Trace(ComandoTraza),
     /// `hop-results` (F16): historial de pruebas por commit, lo más nuevo primero.
     Results {
         #[arg(long)]
@@ -236,6 +239,23 @@ impl From<Tipo> for TipoBottle {
 }
 
 #[derive(Subcommand, Debug)]
+enum ComandoTraza {
+    /// Las trazas de traces/catalogo.toml.
+    List,
+    /// Instala apitrace para 32 y 64 bits en HOP_HOME/herramientas.
+    Setup,
+    /// Repite una traza con un stack y la compara con su referencia.
+    Run {
+        nombre: String,
+        #[arg(long)]
+        stack: Option<String>,
+        /// Guarda las capturas como referencia (solo para una traza propia).
+        #[arg(long)]
+        referencia: bool,
+    },
+}
+
+#[derive(Subcommand, Debug)]
 enum ComandoStack {
     /// Versiones instaladas de Wine y traductores.
     List,
@@ -362,6 +382,38 @@ pub fn ejecutar(args: &[String], hop: &Hop) -> Salida {
                     })
                 }
                 Err(e) => error_run(&e),
+            }
+        }
+        Some(Comando::Trace(ComandoTraza::List)) => Salida::ok(&serde_json::json!({
+            "trazas": hop_core::trazas::catalogo().iter().map(|t| serde_json::json!({
+                "nombre": t.nombre, "juego": t.juego, "motor": t.motor, "api": t.api,
+                "arch": t.arch, "archivo": t.archivo, "covers": t.covers,
+            })).collect::<Vec<_>>()
+        })),
+        Some(Comando::Trace(ComandoTraza::Setup)) => {
+            let mut rutas = Vec::new();
+            for arch in ["x86_64", "i386"] {
+                match hop_core::trazas::apitrace(hop, arch, &mut |_, _, _| {}) {
+                    Ok(p) => rutas.push(p.display().to_string()),
+                    Err(e) => return Salida::error(Codigo::Runtime, "apitrace", e.to_string()),
+                }
+            }
+            Salida::ok(&serde_json::json!({ "apitrace": rutas }))
+        }
+        Some(Comando::Trace(ComandoTraza::Run {
+            nombre,
+            stack,
+            referencia,
+        })) => {
+            let Some(stack) = stack.or_else(stacks::por_defecto) else {
+                return Salida::error(Codigo::Uso, "stack", "el catálogo no tiene stacks");
+            };
+            match hop_core::trazas::correr(hop, &nombre, &stack, referencia) {
+                Ok(r) => Salida::ok(&r),
+                Err(e @ hop_core::trazas::ErrorTraza::Desconocida(_)) => {
+                    Salida::error(Codigo::Uso, "traza", e.to_string())
+                }
+                Err(e) => Salida::error(Codigo::Runtime, "traza", e.to_string()),
             }
         }
         Some(Comando::Results { stack, limite }) => {
