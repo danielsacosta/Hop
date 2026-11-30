@@ -32,6 +32,9 @@ for t in x86_64 i686; do
 done
 hop="$raiz/target/debug/hop"
 
+paso "descargas del catálogo"
+if tools/verificar-catalogo.sh > /dev/null; then bien "cada URL del catálogo responde"; else tools/verificar-catalogo.sh | grep ✗; falla "hay URLs del catálogo rotas"; fi
+
 paso "stack"
 if "$hop" stack list | json "'$stack' in [s['id'] for s in d['stacks']]" | grep -q True; then bien "hop stack list muestra $stack"; else falla "$stack no está instalado"; fi
 

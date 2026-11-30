@@ -47,6 +47,10 @@ pub fn pruebas(archivos: &[String]) -> Vec<Prueba> {
             );
         } else if empieza("crates/hop-core/catalogo/stacks.toml") {
             agregar(
+                "tools/verificar-catalogo.sh",
+                format!("{a}: que cada descarga siga existiendo"),
+            );
+            agregar(
                 "tools/control-fase1.sh <stack_id>",
                 format!("{a}: L1 y L3 en cada stack que cambió"),
             );
@@ -256,6 +260,7 @@ mod tests {
     fn el_catalogo_de_stacks_pide_l2_y_l3() {
         let c = comandos(&["crates/hop-core/catalogo/stacks.toml"]);
         assert!(c.iter().any(|c| c.starts_with("hop conformance")));
+        assert!(c.iter().any(|c| c == "tools/verificar-catalogo.sh"));
         assert!(c.iter().any(|c| c.starts_with("tools/control-fase1.sh")));
     }
 }
