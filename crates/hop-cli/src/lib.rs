@@ -80,6 +80,15 @@ enum Comando {
         #[arg(long)]
         linea_base: Option<std::path::PathBuf>,
     },
+    /// L5 (F20): juega un juego instalado durante `--duration` con su script y aplica los
+    /// oráculos de juego (10.6). Usa scripts/<appid>.toml si existe.
+    L5 {
+        appid: u32,
+        #[arg(long)]
+        script: Option<std::path::PathBuf>,
+        #[arg(long, default_value = "90s")]
+        duration: String,
+    },
     /// L4 (F17): trazas de apitrace.
     #[command(subcommand)]
     Trace(ComandoTraza),
@@ -186,6 +195,9 @@ enum ComandoSession {
     Log { run_id: Option<String> },
     /// Fuerza el cierre de una corrida.
     Kill { run_id: String },
+    /// Manda una tecla a la ventana del juego (`key:Escape`, `key:Return`, `key:a`…); para grabar
+    /// scripts de L5 (11.6). Necesita el permiso de Accesibilidad de macOS.
+    Input { run_id: String, tecla: String },
 }
 
 #[derive(Subcommand, Debug)]
@@ -384,6 +396,27 @@ pub fn ejecutar(args: &[String], hop: &Hop) -> Salida {
                 Err(e) => error_run(&e),
             }
         }
+        Some(Comando::L5 {
+            appid,
+            script,
+            duration,
+        }) => {
+            let Some(duracion) = launcher::parsear_duracion(&duration) else {
+                return Salida::error(Codigo::Uso, "uso", "duration inválida");
+            };
+            let ruta = script.unwrap_or_else(|| format!("scripts/{appid}.toml").into());
+            let script = match std::fs::read_to_string(&ruta) {
+                Ok(t) => match hop_core::l5::leer_script(&t) {
+                    Ok(s) => Some(s),
+                    Err(e) => return Salida::error(Codigo::Uso, "script", e),
+                },
+                Err(_) => None,
+            };
+            match hop_core::l5::correr(hop, appid, script, duracion) {
+                Ok(r) => Salida::ok(&r),
+                Err(e) => error_juego(&e),
+            }
+        }
         Some(Comando::Trace(ComandoTraza::List)) => Salida::ok(&serde_json::json!({
             "trazas": hop_core::trazas::catalogo().iter().map(|t| serde_json::json!({
                 "nombre": t.nombre, "juego": t.juego, "motor": t.motor, "api": t.api,
@@ -476,6 +509,16 @@ pub fn ejecutar(args: &[String], hop: &Hop) -> Salida {
             match launcher::forzar_cierre(hop, &run_id) {
                 Ok(r) => Salida::ok(&r),
                 Err(e) => error_run(&e),
+            }
+        }
+        Some(Comando::Session(ComandoSession::Input { run_id, tecla })) => {
+            match hop_core::l5::tecla(hop, &run_id, &tecla) {
+                Ok(r) => Salida::ok(&r),
+                Err(hop_core::l5::ErrorEntrada::Run(e)) => error_run(&e),
+                Err(e @ hop_core::l5::ErrorEntrada::Tecla(_)) => {
+                    Salida::error(Codigo::Uso, "tecla", e.to_string())
+                }
+                Err(e) => Salida::error(Codigo::Runtime, "tecla", e.to_string()),
             }
         }
         Some(Comando::Steam(c)) => comando_steam(hop, c, verbose),

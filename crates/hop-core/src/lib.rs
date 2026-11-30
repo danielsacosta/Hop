@@ -7,6 +7,7 @@ pub mod capture;
 pub mod conformance;
 pub mod coverage;
 pub mod juegos;
+pub mod l5;
 pub mod launcher;
 pub mod library;
 pub mod ports;

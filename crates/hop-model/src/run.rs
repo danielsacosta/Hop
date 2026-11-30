@@ -77,6 +77,8 @@ pub struct CaptureOut {
     pub png: String,
     /// Bits de entropía de la luminancia de la captura (oráculo «Pantalla válida», 10.6).
     pub entropia: f64,
+    /// Hash perceptual de la captura en hexadecimal (`phash:<hex>` en un script de L5, 11.6).
+    pub phash: String,
     pub ventanas: Vec<Ventana>,
     pub vivo: bool,
 }

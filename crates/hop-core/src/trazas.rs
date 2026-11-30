@@ -151,15 +151,7 @@ fn sin_correr(t: &Traza, stack: &str, detalle: String) -> ResultadoPrueba {
 
 /// PNG → (ancho, alto, RGBA).
 fn imagen(p: &Path) -> Option<(usize, usize, Vec<u8>)> {
-    let bytes = std::fs::read(p).ok()?;
-    let mut dec = png::Decoder::new(std::io::Cursor::new(&bytes));
-    dec.set_transformations(
-        png::Transformations::normalize_to_color8() | png::Transformations::ALPHA,
-    );
-    let info = dec.read_header_info().ok()?;
-    let (w, h) = (info.width as usize, info.height as usize);
-    let rgba = crate::capture::rgba(&bytes).ok()?;
-    Some((w, h, rgba))
+    crate::capture::rgba_y_tamano(&std::fs::read(p).ok()?).ok()
 }
 
 /// FPS de la última corrida en verde de esta traza en este stack (la base del oráculo de

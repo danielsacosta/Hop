@@ -9,6 +9,10 @@
       "type": "number",
       "format": "double"
     },
+    "phash": {
+      "description": "Hash perceptual de la captura en hexadecimal (`phash:<hex>` en un script de L5, 11.6).",
+      "type": "string"
+    },
     "png": {
       "type": "string"
     },
@@ -29,6 +33,7 @@
     "run_id",
     "png",
     "entropia",
+    "phash",
     "ventanas",
     "vivo"
   ],

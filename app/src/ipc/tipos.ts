@@ -179,7 +179,11 @@ export type CaptureOut = { run_id: string, png: string,
 /**
  * Bits de entropía de la luminancia de la captura (oráculo «Pantalla válida», 10.6).
  */
-entropia: number, ventanas: Array<Ventana>, vivo: boolean, };
+entropia: number, 
+/**
+ * Hash perceptual de la captura en hexadecimal (`phash:<hex>` en un script de L5, 11.6).
+ */
+phash: string, ventanas: Array<Ventana>, vivo: boolean, };
 
 export type Scan = { exe: string, 
 /**

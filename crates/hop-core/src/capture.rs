@@ -54,7 +54,9 @@ pub fn capturar(hop: &Hop, run_id: &str) -> Result<CaptureOut, ErrorCaptura> {
         .first()
         .ok_or_else(|| ErrorCaptura::SinVentana(run_id.into()))?;
     let png = hop.capture.capturar(v.id)?;
-    let entropia = hop_oracle::entropia_rgba(&rgba(&png)?);
+    let (w, h, px) = rgba_y_tamano(&png)?;
+    let entropia = hop_oracle::entropia_rgba(&px);
+    let phash = format!("{:016x}", hop_oracle::phash(&px, w, h));
     let dir = launcher::carpeta(hop, run_id);
     let n = (1..)
         .find(|n| !dir.join(format!("captura-{n}.png")).exists())
@@ -69,6 +71,7 @@ pub fn capturar(hop: &Hop, run_id: &str) -> Result<CaptureOut, ErrorCaptura> {
         run_id: run_id.into(),
         png: ruta.display().to_string(),
         entropia,
+        phash,
         ventanas: vs
             .iter()
             .map(|v| Ventana {
@@ -78,6 +81,16 @@ pub fn capturar(hop: &Hop, run_id: &str) -> Result<CaptureOut, ErrorCaptura> {
             .collect(),
         vivo: r2.estado == FinRun::Corriendo,
     })
+}
+
+/// PNG → (ancho, alto, RGBA de 8 bits).
+pub fn rgba_y_tamano(png: &[u8]) -> Result<(usize, usize, Vec<u8>), ErrorCaptura> {
+    let info = png::Decoder::new(std::io::Cursor::new(png))
+        .read_info()
+        .map_err(|e| ErrorCaptura::Png(e.to_string()))?
+        .info()
+        .clone();
+    Ok((info.width as usize, info.height as usize, rgba(png)?))
 }
 
 /// PNG → RGBA de 8 bits.

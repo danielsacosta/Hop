@@ -291,9 +291,70 @@ pub fn entropia_rgba(rgba: &[u8]) -> f64 {
         .sum()
 }
 
+/// Hash perceptual (dHash de 64 bits) para los puntos de control de un script de L5 (11.6): la
+/// imagen se reduce a 9×8 de luminancia y cada bit dice si un punto es más claro que el de su
+/// derecha. Tolera escalas y compresión; dos pantallas iguales quedan a pocos bits.
+pub fn phash(rgba: &[u8], w: usize, h: usize) -> u64 {
+    if w == 0 || h == 0 || rgba.len() < w * h * 4 {
+        return 0;
+    }
+    let luz = |x: usize, y: usize| -> u32 {
+        let p = &rgba[(y * w + x) * 4..];
+        (299 * p[0] as u32 + 587 * p[1] as u32 + 114 * p[2] as u32) / 1000
+    };
+    // Promedio de cada celda de una grilla de 9×8.
+    let mut celdas = [[0u32; 9]; 8];
+    for (fy, fila) in celdas.iter_mut().enumerate() {
+        let (y0, y1) = (fy * h / 8, ((fy + 1) * h / 8).max(fy * h / 8 + 1).min(h));
+        for (fx, celda) in fila.iter_mut().enumerate() {
+            let (x0, x1) = (fx * w / 9, ((fx + 1) * w / 9).max(fx * w / 9 + 1).min(w));
+            let mut suma = 0u64;
+            let mut n = 0u64;
+            for y in y0..y1 {
+                for x in x0..x1 {
+                    suma += u64::from(luz(x, y));
+                    n += 1;
+                }
+            }
+            *celda = (suma / n.max(1)) as u32;
+        }
+    }
+    let mut hash = 0u64;
+    for fila in &celdas {
+        for x in 0..8 {
+            hash = (hash << 1) | u64::from(fila[x] > fila[x + 1]);
+        }
+    }
+    hash
+}
+
+/// Bits distintos entre dos hashes perceptuales.
+pub fn distancia_phash(a: u64, b: u64) -> u32 {
+    (a ^ b).count_ones()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn el_phash_es_estable_y_distingue_pantallas() {
+        let degradado = |w: usize, h: usize| -> Vec<u8> {
+            (0..w * h)
+                .flat_map(|i| {
+                    // Más oscuro hacia la derecha, normalizado al ancho.
+                    let g = (255 - (i % w) * 255 / w) as u8;
+                    [g, g, g, 255]
+                })
+                .collect()
+        };
+        let a = phash(&degradado(90, 80), 90, 80);
+        // La misma imagen a otra escala queda a pocos bits.
+        assert!(distancia_phash(a, phash(&degradado(180, 160), 180, 160)) <= 10);
+        let negro = vec![0u8; 90 * 80 * 4];
+        assert!(distancia_phash(a, phash(&negro, 90, 80)) > 10);
+        assert_eq!(phash(&[], 0, 0), 0);
+    }
 
     fn imagen_de(f: impl Fn(usize) -> [u8; 3], n: usize) -> Vec<u8> {
         (0..n)
