@@ -77,3 +77,44 @@ pub struct CaptureOut {
     pub ventanas: Vec<Ventana>,
     pub vivo: bool,
 }
+
+/// `runs/<run_id>/diagnostico.json`: todo lo que hace falta para entender una partida que falla
+/// (pedido del usuario: cada intento de jugar deja su registro para ir corrigiendo).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, TS)]
+pub struct Diagnostico {
+    pub run_id: String,
+    pub appid: u32,
+    pub hop_version: String,
+    /// Commit con el que se compiló Hop, si se conoce.
+    pub hop_commit: Option<String>,
+    /// Versión de macOS (`SystemVersion.plist`).
+    pub macos: Option<String>,
+    pub stack_id: String,
+    pub perfil: crate::perfil::PerfilResuelto,
+    /// Variables de entorno que Hop agregó al lanzar (perfil, opciones de V4, P4).
+    pub entorno: std::collections::BTreeMap<String, String>,
+    pub exe: String,
+    pub scan: Option<crate::scan::Scan>,
+    /// Si el cliente de Steam ya corría al pulsar «Jugar».
+    pub steam_corriendo: bool,
+    /// Logs para leer: el de Wine de esta corrida y los del cliente de Steam.
+    pub logs: Vec<String>,
+    /// Lo que pasó al terminar (vacío mientras corre).
+    pub fin: Option<FinDiagnostico>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, TS)]
+pub struct FinDiagnostico {
+    pub estado: FinRun,
+    pub exit_code: Option<i32>,
+    pub duracion_s: u64,
+    /// V6 «El juego se cerró al iniciar».
+    pub cerro_al_iniciar: bool,
+    pub fps_ultimo: Option<f32>,
+    /// Líneas `err:` de Wine (las primeras 50).
+    pub errores: Vec<String>,
+    /// DLL que Wine no encontró (`err:module:import_dll` y parecidos), la causa más común.
+    pub dll_faltantes: Vec<String>,
+    /// Reportes de fallo de macOS de Wine creados durante la corrida.
+    pub reportes_de_fallo: Vec<String>,
+}

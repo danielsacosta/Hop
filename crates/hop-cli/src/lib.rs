@@ -160,7 +160,8 @@ enum ComandoSession {
     /// Trae la ventana del juego al frente («Volver al juego»).
     Focus { run_id: String },
     /// Últimas líneas del log de Wine («Copiar registro técnico»).
-    Log { run_id: String },
+    /// Registro técnico de una corrida; sin `run_id`, la última partida.
+    Log { run_id: Option<String> },
     /// Fuerza el cierre de una corrida.
     Kill { run_id: String },
 }
@@ -339,9 +340,12 @@ pub fn ejecutar(args: &[String], hop: &Hop) -> Salida {
             }
         }
         Some(Comando::Session(ComandoSession::Log { run_id })) => {
+            let Some(run_id) = run_id.or_else(|| hop_core::juegos::ultima_partida(hop)) else {
+                return Salida::error(Codigo::Uso, "run", "todavía no hay partidas");
+            };
             match launcher::leer(hop, &run_id) {
                 Ok(r) => Salida::ok(
-                    &serde_json::json!({ "run_id": run_id, "registro": hop_core::juegos::registro(&r) }),
+                    &serde_json::json!({ "run_id": run_id, "registro": hop_core::juegos::registro(hop, &r) }),
                 ),
                 Err(e) => error_run(&e),
             }

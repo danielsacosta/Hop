@@ -93,6 +93,50 @@ capturas: Array<string>,
  */
 sonda: ResultadoSonda | null, };
 
+export type Diagnostico = { run_id: string, appid: number, hop_version: string, 
+/**
+ * Commit con el que se compiló Hop, si se conoce.
+ */
+hop_commit: string | null, 
+/**
+ * Versión de macOS (`SystemVersion.plist`).
+ */
+macos: string | null, stack_id: string, perfil: PerfilResuelto, 
+/**
+ * Variables de entorno que Hop agregó al lanzar (perfil, opciones de V4, P4).
+ */
+entorno: { [key in string]?: string }, exe: string, scan: Scan | null, 
+/**
+ * Si el cliente de Steam ya corría al pulsar «Jugar».
+ */
+steam_corriendo: boolean, 
+/**
+ * Logs para leer: el de Wine de esta corrida y los del cliente de Steam.
+ */
+logs: Array<string>, 
+/**
+ * Lo que pasó al terminar (vacío mientras corre).
+ */
+fin: FinDiagnostico | null, };
+
+export type FinDiagnostico = { estado: FinRun, exit_code: number | null, duracion_s: number, 
+/**
+ * V6 «El juego se cerró al iniciar».
+ */
+cerro_al_iniciar: boolean, fps_ultimo: number | null, 
+/**
+ * Líneas `err:` de Wine (las primeras 50).
+ */
+errores: Array<string>, 
+/**
+ * DLL que Wine no encontró (`err:module:import_dll` y parecidos), la causa más común.
+ */
+dll_faltantes: Array<string>, 
+/**
+ * Reportes de fallo de macOS de Wine creados durante la corrida.
+ */
+reportes_de_fallo: Array<string>, };
+
 export type Ventana = { id: number, titulo: string, };
 
 export type CaptureOut = { run_id: string, png: string, 

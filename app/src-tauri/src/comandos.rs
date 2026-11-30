@@ -292,7 +292,7 @@ pub struct Registro {
 pub fn session_log(hop: State<'_, Hop>, run_id: String) -> R<Registro> {
     let r = launcher::leer(&hop, &run_id).map_err(|e| err("run")(e.to_string()))?;
     Ok(Registro {
-        registro: juegos::registro(&r),
+        registro: juegos::registro(&hop, &r),
         run_id,
     })
 }

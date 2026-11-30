@@ -1,0 +1,345 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Diagnostico",
+  "description": "`runs/<run_id>/diagnostico.json`: todo lo que hace falta para entender una partida que falla\n(pedido del usuario: cada intento de jugar deja su registro para ir corrigiendo).",
+  "type": "object",
+  "properties": {
+    "appid": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "entorno": {
+      "description": "Variables de entorno que Hop agregó al lanzar (perfil, opciones de V4, P4).",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "exe": {
+      "type": "string"
+    },
+    "fin": {
+      "description": "Lo que pasó al terminar (vacío mientras corre).",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FinDiagnostico"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "hop_commit": {
+      "description": "Commit con el que se compiló Hop, si se conoce.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "hop_version": {
+      "type": "string"
+    },
+    "logs": {
+      "description": "Logs para leer: el de Wine de esta corrida y los del cliente de Steam.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "macos": {
+      "description": "Versión de macOS (`SystemVersion.plist`).",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "perfil": {
+      "$ref": "#/$defs/PerfilResuelto"
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "scan": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Scan"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "stack_id": {
+      "type": "string"
+    },
+    "steam_corriendo": {
+      "description": "Si el cliente de Steam ya corría al pulsar «Jugar».",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "run_id",
+    "appid",
+    "hop_version",
+    "stack_id",
+    "perfil",
+    "entorno",
+    "exe",
+    "steam_corriendo",
+    "logs"
+  ],
+  "$defs": {
+    "CanalWine": {
+      "description": "Canal de Wine de V4: «Automática», «Estable», «Experimental».",
+      "type": "string",
+      "enum": [
+        "automatica",
+        "estable",
+        "experimental"
+      ]
+    },
+    "Capa": {
+      "description": "De qué capa salió una clave.",
+      "type": "string",
+      "enum": [
+        "defecto",
+        "base",
+        "juego",
+        "usuario"
+      ]
+    },
+    "FinDiagnostico": {
+      "type": "object",
+      "properties": {
+        "cerro_al_iniciar": {
+          "description": "V6 «El juego se cerró al iniciar».",
+          "type": "boolean"
+        },
+        "dll_faltantes": {
+          "description": "DLL que Wine no encontró (`err:module:import_dll` y parecidos), la causa más común.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "duracion_s": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "errores": {
+          "description": "Líneas `err:` de Wine (las primeras 50).",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "estado": {
+          "$ref": "#/$defs/FinRun"
+        },
+        "exit_code": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int32"
+        },
+        "fps_ultimo": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "float"
+        },
+        "reportes_de_fallo": {
+          "description": "Reportes de fallo de macOS de Wine creados durante la corrida.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "estado",
+        "duracion_s",
+        "cerro_al_iniciar",
+        "errores",
+        "dll_faltantes",
+        "reportes_de_fallo"
+      ]
+    },
+    "FinRun": {
+      "description": "Cómo terminó una corrida.",
+      "oneOf": [
+        {
+          "description": "Sigue corriendo (solo mientras dura la corrida).",
+          "type": "string",
+          "const": "corriendo"
+        },
+        {
+          "description": "El proceso terminó solo; `exit_code` dice con qué.",
+          "type": "string",
+          "const": "salio"
+        },
+        {
+          "description": "Seguía vivo al cumplirse `--duration` y se cerró: es lo esperado en un juego.",
+          "type": "string",
+          "const": "vivo_al_final"
+        },
+        {
+          "description": "No terminó antes de `--timeout` y se mató (código 30).",
+          "type": "string",
+          "const": "timeout"
+        },
+        {
+          "description": "Se cerró a pedido (`hop session kill`).",
+          "type": "string",
+          "const": "forzado"
+        }
+      ]
+    },
+    "PerfilResuelto": {
+      "description": "`hop profile resolve`: el perfil final y el origen de cada clave.",
+      "type": "object",
+      "properties": {
+        "appid": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "directx": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "dll_overrides": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "env": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "origen": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Capa"
+          }
+        },
+        "performance_mode": {
+          "type": "boolean"
+        },
+        "personalizado": {
+          "description": "`true` si hay capa de usuario: V3 «Personalizada» (P12), V4 sin «perfil recomendado».",
+          "type": "boolean"
+        },
+        "saves": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "show_fps": {
+          "type": "boolean"
+        },
+        "stack": {
+          "type": "string"
+        },
+        "translator": {
+          "$ref": "#/$defs/Traductor"
+        },
+        "translator_fallback": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Traductor"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "translator_recomendado": {
+          "description": "El traductor sin la capa de usuario: el que V4 marca «(recomendado)» (P11).",
+          "$ref": "#/$defs/Traductor"
+        },
+        "vsync": {
+          "type": "boolean"
+        },
+        "wine_canal": {
+          "$ref": "#/$defs/CanalWine"
+        }
+      },
+      "required": [
+        "appid",
+        "stack",
+        "translator",
+        "translator_recomendado",
+        "wine_canal",
+        "env",
+        "dll_overrides",
+        "show_fps",
+        "performance_mode",
+        "vsync",
+        "saves",
+        "personalizado",
+        "origen"
+      ]
+    },
+    "Scan": {
+      "type": "object",
+      "properties": {
+        "arquitectura": {
+          "description": "`i386` o `x86_64`.",
+          "type": "string"
+        },
+        "bloqueantes": {
+          "description": "Las de `features` que son bloqueantes.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "exe": {
+          "type": "string"
+        },
+        "features": {
+          "description": "Ids de 9.2, ordenados.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "motor": {
+          "description": "Feature `engine.*` detectada, si hay.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "exe",
+        "arquitectura",
+        "features",
+        "bloqueantes"
+      ]
+    },
+    "Traductor": {
+      "description": "Traductor gráfico de un stack (8.1).",
+      "type": "string",
+      "enum": [
+        "dxvk",
+        "dxmt",
+        "d3dmetal"
+      ]
+    }
+  }
+}

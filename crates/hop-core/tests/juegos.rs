@@ -184,3 +184,33 @@ fn restablecer_entorno_borra_cache_y_capa_de_usuario_pero_no_partidas() {
     assert!(dir.join("partida.sav").exists());
     assert!(!f.hop.home.profiles().join("user/1145360.toml").exists());
 }
+
+// Pedido del usuario: cada partida deja su diagnóstico para corregir lo que falle.
+#[test]
+fn cada_partida_deja_su_diagnostico_con_la_causa() {
+    let log = "0024:err:module:import_dll Library MSVCP140.dll (which is needed by L\"C:\\\\Hades.exe\") not found\n";
+    let f = con_juego(
+        "unity-d3d11",
+        juego(ProcesoFalso::sale(53, Duration::from_secs(3)).con_stderr(log)),
+    );
+    let r = juegos::jugar(&f.hop, 1145360, None, &mut |_| {}).unwrap();
+    let d = juegos::diagnostico(&f.hop, &r.run_id).expect("diagnostico.json");
+    assert_eq!((d.appid, d.run_id.as_str()), (1145360, r.run_id.as_str()));
+    assert_eq!(d.entorno["WINEDEBUG"], juegos::WINEDEBUG_JUEGO);
+    assert!(d.steam_corriendo);
+    assert_eq!(
+        d.scan.as_ref().map(|s| s.arquitectura.as_str()),
+        Some("x86_64")
+    );
+    assert_eq!(d.logs[0], r.wine_log);
+    let fin = d.fin.expect("fin");
+    assert!(fin.cerro_al_iniciar);
+    assert_eq!(fin.exit_code, Some(53));
+    assert_eq!(fin.dll_faltantes, ["MSVCP140.dll"]);
+    let c = &f.proc.lanzados()[2];
+    assert_eq!(c.env["WINEDEBUG"], juegos::WINEDEBUG_JUEGO);
+    let texto = juegos::registro(&f.hop, &r);
+    assert!(texto.contains("DLL que faltaron: MSVCP140.dll"), "{texto}");
+    assert!(texto.contains("cerró al iniciar: true"), "{texto}");
+    assert_eq!(juegos::ultima_partida(&f.hop), Some(r.run_id.clone()));
+}

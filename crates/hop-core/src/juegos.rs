@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, UNIX_EPOCH};
 
 use hop_model::perfil::PerfilResuelto;
-use hop_model::run::{FinRun, Run};
+use hop_model::run::{Diagnostico, FinDiagnostico, FinRun, Run};
 use hop_model::stack::Traductor;
 
 use crate::Hop;
@@ -131,6 +131,7 @@ pub fn jugar(
     }
     let perfiles = profiles::cargar(hop, profiles::CLAVE_PUBLICA).map_err(otro)?;
     let perfil = profiles::resolver(hop, &perfiles, appid).map_err(otro)?;
+    let steam_corriendo = steam::corriendo(hop)?;
     asegurar_steam(hop)?;
     // steam_api encuentra el juego sin pedirle a Steam que lo relance.
     let carpeta = exe.parent().unwrap_or(Path::new("."));
@@ -138,19 +139,44 @@ pub fn jugar(
         std::fs::write(carpeta.join("steam_appid.txt"), appid.to_string())?;
     }
     let c = state::abrir(hop).map_err(otro)?;
+    let mut env = entorno(&perfil);
+    // Pedido del usuario: cada partida deja un log de Wine útil para corregir (qué DLL cargó,
+    // excepciones, módulos que faltan), con hora; los juegos pueden pisarlo desde su perfil.
+    env.entry("WINEDEBUG".into())
+        .or_insert_with(|| WINEDEBUG_JUEGO.into());
+    let mut diag = Diagnostico {
+        run_id: String::new(),
+        appid,
+        hop_version: env!("CARGO_PKG_VERSION").into(),
+        hop_commit: Some(env!("HOP_COMMIT").to_string()).filter(|c| !c.is_empty()),
+        macos: version_macos(),
+        stack_id: perfil.stack.clone(),
+        perfil: perfil.clone(),
+        entorno: env.clone(),
+        exe: exe.display().to_string(),
+        scan: scan::escanear(&exe).ok(),
+        steam_corriendo,
+        logs: Vec::new(),
+        fin: None,
+    };
     let l = Lanzamiento {
         exe,
         args: Vec::new(),
         destino: Destino::Compartido("steam".into()),
         duracion,
         timeout: Duration::from_secs(u64::from(u32::MAX)),
-        env: entorno(&perfil),
+        env,
     };
     let mut sesion = None;
     let r = launcher::correr_avisando(hop, &l, &mut |r| {
         sesion = state::abrir_sesion(&c, appid, r.inicio, &r.run_id).ok();
+        diag.run_id = r.run_id.clone();
+        diag.logs = logs_de(hop, r);
+        let _ = guardar_diagnostico(hop, &diag);
         aviso(r);
     })?;
+    diag.fin = Some(fin_de(hop, &r));
+    let _ = guardar_diagnostico(hop, &diag);
     if let Some(id) = sesion {
         let salida = match r.estado {
             FinRun::Salio => format!("salio:{}", r.exit_code.unwrap_or(0)),
@@ -159,6 +185,110 @@ pub fn jugar(
         state::cerrar_sesion(&c, id, r.fin.unwrap_or_else(|| ahora(hop)), &salida).map_err(otro)?;
     }
     Ok(r)
+}
+
+/// WINEDEBUG de una partida: errores, módulos (DLL que faltan), DLL cargadas y excepciones.
+pub const WINEDEBUG_JUEGO: &str = "-all,err+all,warn+module,+loaddll,+seh,+timestamp";
+
+fn version_macos() -> Option<String> {
+    let t = std::fs::read_to_string("/System/Library/CoreServices/SystemVersion.plist").ok()?;
+    let i = t.find("<key>ProductVersion</key>")?;
+    let resto = &t[i..];
+    let a = resto.find("<string>")? + "<string>".len();
+    let b = resto[a..].find("</string>")?;
+    Some(resto[a..a + b].to_string())
+}
+
+/// El log de Wine de la corrida y los logs del cliente de Steam que existan.
+fn logs_de(hop: &Hop, r: &Run) -> Vec<String> {
+    let mut v = vec![r.wine_log.clone()];
+    let dir = steam::carpeta(hop).join("logs");
+    for n in [
+        "bootstrap_log.txt",
+        "connection_log.txt",
+        "content_log.txt",
+        "stderr.txt",
+    ] {
+        let p = dir.join(n);
+        if p.is_file() {
+            v.push(p.display().to_string());
+        }
+    }
+    v
+}
+
+/// `runs/<run_id>/diagnostico.json`.
+pub fn ruta_diagnostico(hop: &Hop, run_id: &str) -> PathBuf {
+    launcher::carpeta(hop, run_id).join("diagnostico.json")
+}
+
+fn guardar_diagnostico(hop: &Hop, d: &Diagnostico) -> std::io::Result<()> {
+    let json = serde_json::to_string_pretty(d).map_err(std::io::Error::other)?;
+    std::fs::write(ruta_diagnostico(hop, &d.run_id), json)
+}
+
+/// La última partida (la corrida más nueva con `diagnostico.json`).
+pub fn ultima_partida(hop: &Hop) -> Option<String> {
+    let mut v: Vec<String> = std::fs::read_dir(hop.home.runs())
+        .ok()?
+        .filter_map(Result::ok)
+        .filter(|e| e.path().join("diagnostico.json").is_file())
+        .map(|e| e.file_name().to_string_lossy().to_string())
+        .collect();
+    // run-<segundos>-<n>: ordena por número, no por texto.
+    v.sort_by_key(|id| {
+        let mut p = id
+            .trim_start_matches("run-")
+            .split('-')
+            .map(|n| n.parse::<u64>().unwrap_or(0));
+        (p.next().unwrap_or(0), p.next().unwrap_or(0))
+    });
+    v.pop()
+}
+
+/// Lee el diagnóstico de una corrida, si es una partida.
+pub fn diagnostico(hop: &Hop, run_id: &str) -> Option<Diagnostico> {
+    serde_json::from_str(&std::fs::read_to_string(ruta_diagnostico(hop, run_id)).ok()?).ok()
+}
+
+/// Lo que pasó al terminar: errores, DLL que faltaron y reportes de fallo de macOS nuevos.
+fn fin_de(hop: &Hop, r: &Run) -> FinDiagnostico {
+    let log = std::fs::read_to_string(&r.wine_log).unwrap_or_default();
+    let mut dll_faltantes: Vec<String> = log
+        .lines()
+        .filter(|l| l.contains("err:module:import_dll") || l.contains("err:module:load_dll"))
+        .filter_map(|l| {
+            let a = l.find("Library ")? + "Library ".len();
+            l[a..].split_whitespace().next().map(str::to_string)
+        })
+        .collect();
+    dll_faltantes.sort();
+    dll_faltantes.dedup();
+    let inicio = UNIX_EPOCH + Duration::from_secs(r.inicio);
+    let reportes_de_fallo = std::fs::read_dir(hop.home.reportes_de_fallo())
+        .map(|rd| {
+            rd.filter_map(Result::ok)
+                .filter(|e| {
+                    let n = e.file_name().to_string_lossy().to_lowercase();
+                    (n.starts_with("wine") || n.contains("preloader"))
+                        && e.metadata()
+                            .and_then(|m| m.modified())
+                            .is_ok_and(|t| t >= inicio)
+                })
+                .map(|e| e.path().display().to_string())
+                .collect()
+        })
+        .unwrap_or_default();
+    FinDiagnostico {
+        estado: r.estado,
+        exit_code: r.exit_code,
+        duracion_s: r.fin.unwrap_or(r.inicio).saturating_sub(r.inicio),
+        cerro_al_iniciar: cerro_al_iniciar(r),
+        fps_ultimo: r.muestras.iter().rev().find_map(|m| m.fps),
+        errores: r.errores.clone(),
+        dll_faltantes,
+        reportes_de_fallo,
+    }
 }
 
 /// Si la corrida terminó con error al poco de arrancar (V6 «El juego se cerró al iniciar»).
@@ -204,18 +334,57 @@ pub fn ultima_corrida(hop: &Hop, appid: u32) -> Result<Option<Run>, ErrorJuego> 
     Ok(id.and_then(|id| launcher::leer(hop, &id).ok()))
 }
 
-/// «Copiar registro técnico» (V6): las últimas líneas del log de Wine de una corrida.
-pub fn registro(r: &Run) -> String {
+/// «Copiar registro técnico» (V6) y `hop session log`: el resumen del diagnóstico de la partida
+/// (si lo hay), dónde están sus archivos y las últimas 300 líneas del log de Wine.
+pub fn registro(hop: &Hop, r: &Run) -> String {
     let t = std::fs::read_to_string(&r.wine_log).unwrap_or_default();
     let lineas: Vec<&str> = t.lines().collect();
-    let desde = lineas.len().saturating_sub(200);
-    format!(
-        "Hop · {} · {} · stack {} · estado {:?} · código {:?}\n{}",
+    let desde = lineas.len().saturating_sub(300);
+    let mut s = format!(
+        "Hop · {} · {} · stack {} · estado {:?} · código {:?}\nCarpeta: {}\n",
         r.run_id,
         r.exe,
         r.stack_id,
         r.estado,
         r.exit_code,
-        lineas[desde..].join("\n")
-    )
+        launcher::carpeta(hop, &r.run_id).display()
+    );
+    if let Some(d) = diagnostico(hop, &r.run_id) {
+        s.push_str(&format!(
+            "Hop {} ({}) · macOS {} · appid {} · traductor {:?} · Steam ya corría: {}\n",
+            d.hop_version,
+            d.hop_commit.as_deref().unwrap_or("?"),
+            d.macos.as_deref().unwrap_or("?"),
+            d.appid,
+            d.perfil.translator,
+            d.steam_corriendo
+        ));
+        if let Some(sc) = &d.scan {
+            s.push_str(&format!(
+                "Exe {} · motor {} · features {}\n",
+                sc.arquitectura,
+                sc.motor.as_deref().unwrap_or("?"),
+                sc.features.join(" ")
+            ));
+        }
+        if let Some(f) = &d.fin {
+            s.push_str(&format!(
+                "Duró {} s · cerró al iniciar: {} · FPS {:?}\n",
+                f.duracion_s, f.cerro_al_iniciar, f.fps_ultimo
+            ));
+            if !f.dll_faltantes.is_empty() {
+                s.push_str(&format!(
+                    "DLL que faltaron: {}\n",
+                    f.dll_faltantes.join(", ")
+                ));
+            }
+            for p in &f.reportes_de_fallo {
+                s.push_str(&format!("Reporte de fallo de macOS: {p}\n"));
+            }
+        }
+        s.push_str(&format!("Logs: {}\n", d.logs.join(" · ")));
+    }
+    s.push_str("--- log de Wine ---\n");
+    s.push_str(&lineas[desde..].join("\n"));
+    s
 }

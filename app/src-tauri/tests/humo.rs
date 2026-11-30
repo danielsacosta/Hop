@@ -147,6 +147,14 @@ fn los_comandos_reales_instalan_steam_y_juegan_la_sonda_con_metricas_en_vivo() {
     eprintln!("✓ FPS en vivo desde MoltenVK: {fps:.0}");
     assert_eq!(fin.estado, FinRun::Salio, "terminó en {:?}", fin.estado);
     assert_eq!(fin.exit_code, Some(0));
+    // Pedido del usuario: la partida deja su diagnóstico con el desenlace.
+    let diag: hop_model::run::Diagnostico = serde_json::from_str(
+        &std::fs::read_to_string(home.join("runs").join(&fin.run_id).join("diagnostico.json"))
+            .expect("diagnostico.json"),
+    )
+    .unwrap();
+    assert_eq!(diag.fin.map(|f| f.exit_code), Some(Some(0)));
+    eprintln!("✓ diagnostico.json de la partida");
     let sonda = fin.sonda.expect("la corrida no evaluó la sonda");
     eprintln!(
         "✓ game_run de gfx.d3d11.basic_scene: {:?} {}",

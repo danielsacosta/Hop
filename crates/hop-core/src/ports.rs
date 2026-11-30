@@ -80,6 +80,7 @@ pub trait Capture: Send + Sync {
 pub struct Home {
     root: PathBuf,
     launch_agents: PathBuf,
+    reportes_de_fallo: PathBuf,
 }
 
 impl Home {
@@ -89,6 +90,7 @@ impl Home {
         let root = root.into();
         Self {
             launch_agents: root.join("LaunchAgents"),
+            reportes_de_fallo: root.join("DiagnosticReports"),
             root,
         }
     }
@@ -104,6 +106,7 @@ impl Home {
         Ok(Self {
             root: home.join("Library/Hop"),
             launch_agents: home.join("Library/LaunchAgents"),
+            reportes_de_fallo: home.join("Library/Logs/DiagnosticReports"),
         })
     }
 
@@ -130,6 +133,10 @@ impl Home {
     }
     pub fn db(&self) -> PathBuf {
         self.root.join("hop.db")
+    }
+    /// Reportes de fallo de macOS (`.ips`) del usuario, para el diagnóstico de una partida.
+    pub fn reportes_de_fallo(&self) -> &Path {
+        &self.reportes_de_fallo
     }
     /// Carpeta de LaunchAgents del usuario (RF-42).
     pub fn launch_agents(&self) -> &Path {
