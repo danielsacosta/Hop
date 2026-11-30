@@ -8,6 +8,15 @@
       "type": "number",
       "format": "float"
     },
+    "fps": {
+      "description": "FPS del último reporte de MoltenVK (P4, solo con DXVK); las corridas viejas no lo traen.",
+      "type": [
+        "number",
+        "null"
+      ],
+      "format": "float",
+      "default": null
+    },
     "rss_kb": {
       "type": "integer",
       "format": "uint64",

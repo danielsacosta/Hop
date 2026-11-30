@@ -123,10 +123,12 @@ fn los_comandos_reales_instalan_steam_y_juegan_la_sonda_con_metricas_en_vivo() {
     assert_eq!(r.estado, FinRun::Corriendo);
     let inicio = Instant::now();
     let mut con_muestras = false;
+    let mut fps = None;
     let fin = loop {
         let r: Run = invocar(&w, "session_status", json!({ "runId": r.run_id }));
         if r.estado == FinRun::Corriendo {
             con_muestras |= !r.muestras.is_empty();
+            fps = r.muestras.iter().rev().find_map(|m| m.fps).or(fps);
         } else {
             break r;
         }
@@ -139,6 +141,10 @@ fn los_comandos_reales_instalan_steam_y_juegan_la_sonda_con_metricas_en_vivo() {
     let _ = suplente.kill();
     let _ = suplente.wait();
     assert!(con_muestras, "no hubo métricas mientras corría");
+    // P4: con DXVK, MoltenVK reporta los FPS y llegan en las muestras.
+    let fps = fps.expect("ninguna muestra trajo FPS de MoltenVK");
+    assert!(fps > 0.0);
+    eprintln!("✓ FPS en vivo desde MoltenVK: {fps:.0}");
     assert_eq!(fin.estado, FinRun::Salio, "terminó en {:?}", fin.estado);
     assert_eq!(fin.exit_code, Some(0));
     let sonda = fin.sonda.expect("la corrida no evaluó la sonda");

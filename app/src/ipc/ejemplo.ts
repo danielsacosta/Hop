@@ -107,7 +107,7 @@ export function corrida(runId: string): Run {
     exit_code: null,
     log: '',
     wine_log: '',
-    muestras: [{ t_s: 2533, rss_kb: 3.1 * 1024 * 1024, cpu: 38 }],
+    muestras: [{ t_s: 2533, rss_kb: 3.1 * 1024 * 1024, cpu: 38, fps: 60 }],
     errores: [],
     capturas: [],
     sonda: null,

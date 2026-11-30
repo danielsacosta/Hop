@@ -288,3 +288,24 @@ fn pathdiff(p: &std::path::Path, base: &std::path::Path) -> PathBuf {
     }
     r
 }
+
+// P4: los FPS de un juego salen del último reporte de MoltenVK en el log de Wine.
+#[test]
+fn fps_del_ultimo_reporte_de_moltenvk() {
+    let log = "[mvk-info] Performance statistics reporting every: 120 frames, avg FPS: 230.42, elapsed time: 1514.688 seconds:\n\
+               [mvk-info]   Frame interval   avg: 4.340 ms\n\
+               [mvk-info] Performance statistics reporting every: 120 frames, avg FPS: 59.9, elapsed time: 1515.161 seconds:\n";
+    assert_eq!(hop_core::launcher::fps_de_texto(log), Some(59.9));
+    assert_eq!(
+        hop_core::launcher::fps_de_texto("err:module:import_dll\n"),
+        None
+    );
+    let dir = tempfile::tempdir().unwrap();
+    let p = dir.path().join("wine.log");
+    std::fs::write(&p, format!("{}{log}", "x".repeat(40_000))).unwrap();
+    assert_eq!(hop_core::launcher::fps_del_log(&p), Some(59.9));
+    assert_eq!(
+        hop_core::launcher::fps_del_log(&dir.path().join("no")),
+        None
+    );
+}

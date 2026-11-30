@@ -57,7 +57,11 @@ export type BottleBorrado = { bottle_id: string, };
 
 export type FinRun = "corriendo" | "salio" | "vivo_al_final" | "timeout" | "forzado";
 
-export type Muestra = { t_s: number, rss_kb: number, cpu: number, };
+export type Muestra = { t_s: number, rss_kb: number, cpu: number, 
+/**
+ * FPS del último reporte de MoltenVK (P4, solo con DXVK); las corridas viejas no lo traen.
+ */
+fps: number | null, };
 
 export type Run = { run_id: string, 
 /**

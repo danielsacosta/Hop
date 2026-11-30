@@ -28,13 +28,13 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-it('muestra la sesión con los textos de 5.6, CPU y memoria de la última muestra y FPS «—» (P4)', async () => {
+it('muestra la sesión con los textos de 5.6 y FPS, CPU y memoria de la última muestra (P4)', async () => {
   usarIpcFalso();
   montar();
   expect(await screen.findByRole('heading', { name: 'Hades' })).toBeInTheDocument();
   expect(screen.getByText('Jugando ahora')).toBeInTheDocument();
   expect(screen.getByText('Sesión de 00:42:13')).toBeInTheDocument();
-  expect(screen.getByText('—')).toBeInTheDocument();
+  expect(screen.getByText('60')).toBeInTheDocument();
   expect(screen.getByText('38%')).toBeInTheDocument();
   expect(screen.getByText('3,1 GB')).toBeInTheDocument();
 });
@@ -67,6 +67,14 @@ it('un error no_compatible al lanzar lleva a la variante', async () => {
   });
   montar();
   expect(await screen.findByRole('main', { name: 'ruta /error/1145360?tipo=no_compatible' })).toBeInTheDocument();
+});
+
+it('sin reporte de FPS (otro traductor) muestra «—»', async () => {
+  const sinFps = () => ({ ...corrida('run-1'), muestras: [{ t_s: 1, rss_kb: 1024, cpu: 5, fps: null }] });
+  usarIpcFalso({ game_run: sinFps, session_status: sinFps });
+  montar();
+  await screen.findByRole('heading', { name: 'Hades' });
+  expect(screen.getByText('—')).toBeInTheDocument();
 });
 
 it('terminoMal: solo salida con error antes de 60 s', () => {

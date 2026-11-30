@@ -159,6 +159,19 @@ fn las_opciones_de_v4_se_vuelven_entorno() {
     assert_eq!(e["WINEDLLOVERRIDES"], "mscoree,mshtml=;d3d11=n,b");
 }
 
+// P4: con DXVK, MoltenVK reporta los FPS al log; con otro traductor no se pide.
+#[test]
+fn con_dxvk_el_entorno_pide_el_reporte_de_fps_de_moltenvk() {
+    let f = HopFalso::new().unwrap();
+    let mut p = hop_core::profiles::resolver(&f.hop, &Default::default(), 1).unwrap();
+    p.translator = hop_model::stack::Traductor::Dxvk;
+    let e = juegos::entorno(&p);
+    assert_eq!(e["MVK_CONFIG_PERFORMANCE_TRACKING"], "1");
+    assert_eq!(e["MVK_CONFIG_PERFORMANCE_LOGGING_FRAME_COUNT"], "120");
+    p.translator = hop_model::stack::Traductor::D3dmetal;
+    assert!(!juegos::entorno(&p).contains_key("MVK_CONFIG_PERFORMANCE_TRACKING"));
+}
+
 #[test]
 fn restablecer_entorno_borra_cache_y_capa_de_usuario_pero_no_partidas() {
     let f = con_juego("unity-d3d11", |p| p);

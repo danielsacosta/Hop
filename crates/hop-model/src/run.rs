@@ -26,6 +26,9 @@ pub struct Muestra {
     pub t_s: f64,
     pub rss_kb: u64,
     pub cpu: f32,
+    /// FPS del último reporte de MoltenVK (P4, solo con DXVK); las corridas viejas no lo traen.
+    #[serde(default)]
+    pub fps: Option<f32>,
 }
 
 /// `run.json` (8.6) y salida de `hop run`.

@@ -8,6 +8,7 @@ use std::time::{Duration, UNIX_EPOCH};
 
 use hop_model::perfil::PerfilResuelto;
 use hop_model::run::{FinRun, Run};
+use hop_model::stack::Traductor;
 
 use crate::Hop;
 use crate::launcher::{self, Destino, ErrorRun, Lanzamiento};
@@ -46,6 +47,15 @@ fn otro(e: impl std::fmt::Display) -> ErrorJuego {
 /// «Sincronización vertical» desactivada fija `dxgi.syncInterval = 0` en DXVK.
 pub fn entorno(p: &PerfilResuelto) -> BTreeMap<String, String> {
     let mut e = p.env.clone();
+    // P4: MoltenVK reporta los FPS al log de Wine (V5 los lee de ahí).
+    if p.translator == Traductor::Dxvk {
+        e.insert("MVK_CONFIG_PERFORMANCE_TRACKING".into(), "1".into());
+        e.insert(
+            "MVK_CONFIG_PERFORMANCE_LOGGING_FRAME_COUNT".into(),
+            "120".into(),
+        );
+        e.insert("MVK_CONFIG_LOG_LEVEL".into(), "3".into());
+    }
     if p.show_fps {
         e.insert("DXVK_HUD".into(), "fps".into());
         e.insert("MTL_HUD_ENABLED".into(), "1".into());

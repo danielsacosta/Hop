@@ -14,6 +14,31 @@ use crate::Hop;
 use crate::bottles::{self, ErrorBottle};
 use crate::wine;
 
+/// P4 (decisión del usuario): con DXVK, MoltenVK reporta los FPS en el log de Wine cada
+/// `MVK_CONFIG_PERFORMANCE_LOGGING_FRAME_COUNT` cuadros. Devuelve el último reporte, leyendo solo
+/// la cola del log.
+pub fn fps_del_log(log: &Path) -> Option<f32> {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut f = std::fs::File::open(log).ok()?;
+    let largo = f.metadata().ok()?.len();
+    f.seek(SeekFrom::Start(largo.saturating_sub(16 * 1024)))
+        .ok()?;
+    let mut cola = Vec::new();
+    f.read_to_end(&mut cola).ok()?;
+    fps_de_texto(&String::from_utf8_lossy(&cola))
+}
+
+/// El último `avg FPS: <n>` de un reporte de rendimiento de MoltenVK.
+pub fn fps_de_texto(t: &str) -> Option<f32> {
+    const MARCA: &str = "avg FPS: ";
+    let i = t.rfind(MARCA)? + MARCA.len();
+    let n: String = t[i..]
+        .chars()
+        .take_while(|c| c.is_ascii_digit() || *c == '.')
+        .collect();
+    n.parse().ok()
+}
+
 /// Cuánto se espera entre muestras.
 const MUESTREO: Duration = Duration::from_secs(1);
 /// Líneas `err:` que se guardan en `run.json`.
@@ -230,6 +255,7 @@ fn correr_en(
                 t_s: t.as_secs_f64(),
                 rss_kb,
                 cpu,
+                fps: fps_del_log(Path::new(&run.wine_log)),
             });
         }
         // Un `hop session kill` desde otro proceso marca la corrida como forzada.

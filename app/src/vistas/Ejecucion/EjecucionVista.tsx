@@ -18,8 +18,9 @@ function Valor({ etiqueta, valor }: { etiqueta: string; valor: string }) {
 export function EjecucionVista({ estado, alEvento }: { estado: EstadoEjecucion; alEvento: (e: EventoEjecucion) => void }) {
   const r = estado.corrida;
   const m = r?.muestras.at(-1);
-  // P4: los FPS de un juego real todavía no tienen fuente; las sondas sí los miden.
-  const fps = r?.sonda?.fps_p50 ? String(Math.round(r.sonda.fps_p50)) : '—';
+  // P4: con DXVK, del reporte de MoltenVK de la última muestra; una sonda los mide ella misma.
+  const medidos = m?.fps ?? r?.sonda?.fps_p50 ?? null;
+  const fps = medidos ? String(Math.round(medidos)) : '—';
   const cpu = m ? `${Math.round(m.cpu)}%` : '—';
   const memoria = m ? `${(m.rss_kb / 1024 / 1024).toFixed(1).replace('.', ',')} GB` : '—';
   return (
