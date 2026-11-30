@@ -3,7 +3,7 @@
 
 use std::time::Duration;
 
-use hop_core::conformance::{self, Conteo};
+use hop_core::conformance::{self, Conteo, Linea};
 use hop_model::prueba::EstadoPrueba;
 use hop_testing::{FakeHttp, HopFalso, ProcesoFalso, stack_falso};
 
@@ -35,7 +35,33 @@ fn sin_resumen_la_prueba_se_cayo_y_cuenta_las_fallas_vistas() {
         conformance::contar("dxgi.c:1976: Test failed: Failed to create BGRA capable device.\n");
     assert!(c.se_cayo);
     assert_eq!(c.fallas, 1);
-    assert_eq!(conformance::estado(&c, Some(10)), EstadoPrueba::Rojo);
+    let terminaba = Linea {
+        fallas: 10,
+        se_cae: false,
+    };
+    assert_eq!(
+        conformance::estado(&c, Some(terminaba)),
+        EstadoPrueba::Rojo,
+        "antes terminaba"
+    );
+    let se_caia = Linea {
+        fallas: 1,
+        se_cae: true,
+    };
+    assert_eq!(
+        conformance::estado(&c, Some(se_caia)),
+        EstadoPrueba::Verde,
+        "se cae igual que antes"
+    );
+    let antes_menos = Linea {
+        fallas: 0,
+        se_cae: true,
+    };
+    assert_eq!(
+        conformance::estado(&c, Some(antes_menos)),
+        EstadoPrueba::Rojo,
+        "más fallas antes de caer"
+    );
 }
 
 #[test]
@@ -47,8 +73,23 @@ fn verde_si_no_empeora_su_linea_base() {
     };
     assert_eq!(conformance::estado(&c(0), None), EstadoPrueba::Verde);
     assert_eq!(conformance::estado(&c(1), None), EstadoPrueba::Rojo);
-    assert_eq!(conformance::estado(&c(5), Some(5)), EstadoPrueba::Verde);
-    assert_eq!(conformance::estado(&c(6), Some(5)), EstadoPrueba::Rojo);
+    let b = |fallas| {
+        Some(Linea {
+            fallas,
+            se_cae: false,
+        })
+    };
+    assert_eq!(conformance::estado(&c(5), b(5)), EstadoPrueba::Verde);
+    assert_eq!(conformance::estado(&c(6), b(5)), EstadoPrueba::Rojo);
+    let cae = Some(Linea {
+        fallas: 5,
+        se_cae: true,
+    });
+    assert_eq!(
+        conformance::estado(&c(3), cae),
+        EstadoPrueba::Verde,
+        "ahora termina: mejora"
+    );
 }
 
 #[test]
@@ -104,6 +145,14 @@ fn corre_cada_prueba_en_un_bottle_efimero_y_deja_su_resultado() {
     let lb = f.hop.home.root().join("lb.toml");
     conformance::escribir_linea_base(&lb, STACK, &r).unwrap();
     let t = std::fs::read_to_string(&lb).unwrap();
-    assert!(t.contains("\"d3d11:d3d11@x86_64\" = 2"), "{t}");
+    let lb: conformance::LineaBase = toml::from_str(&t).unwrap();
+    assert_eq!(
+        lb[STACK]["d3d11:d3d11@x86_64"],
+        Linea {
+            fallas: 2,
+            se_cae: false
+        },
+        "{t}"
+    );
     assert!(!t.contains("i386"), "la que no corrió no entra: {t}");
 }

@@ -59,8 +59,17 @@ pub fn pruebas() -> Vec<(String, String, Vec<String>)> {
     v
 }
 
-/// Línea base: stack → `suite:nombre@arch` → fallas aceptadas.
-pub type LineaBase = BTreeMap<String, BTreeMap<String, u32>>;
+/// Lo aceptado de una prueba en un stack: sus fallas conocidas y si ya se caía (o colgaba). Una
+/// prueba que se cae igual que antes no empeora; una que antes terminaba y ahora se cae, sí.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, serde::Serialize)]
+pub struct Linea {
+    pub fallas: u32,
+    #[serde(default)]
+    pub se_cae: bool,
+}
+
+/// Línea base: stack → `suite:nombre@arch` → lo aceptado.
+pub type LineaBase = BTreeMap<String, BTreeMap<String, Linea>>;
 
 pub fn linea_base() -> LineaBase {
     toml::from_str(LINEA_BASE).unwrap_or_default()
@@ -145,15 +154,29 @@ pub fn contar(salida: &str) -> Conteo {
     c
 }
 
-/// Estado de una prueba contra su línea base.
-pub fn estado(c: &Conteo, base: Option<u32>) -> EstadoPrueba {
-    if c.se_cayo {
-        return EstadoPrueba::Rojo;
-    }
-    if c.fallas <= base.unwrap_or(0) {
-        EstadoPrueba::Verde
-    } else {
+/// Estado de una prueba contra su línea base: verde si no empeora (sin línea base, solo si termina
+/// sin fallas).
+pub fn estado(c: &Conteo, base: Option<Linea>) -> EstadoPrueba {
+    let b = base.unwrap_or(Linea {
+        fallas: 0,
+        se_cae: false,
+    });
+    let empeora = (c.se_cayo && !b.se_cae) || c.fallas > b.fallas;
+    if empeora {
         EstadoPrueba::Rojo
+    } else {
+        EstadoPrueba::Verde
+    }
+}
+
+fn texto_base(b: Option<Linea>) -> String {
+    match b {
+        None => "—".into(),
+        Some(Linea {
+            fallas,
+            se_cae: true,
+        }) => format!("se cae tras {fallas}"),
+        Some(Linea { fallas, .. }) => fallas.to_string(),
     }
 }
 
@@ -212,25 +235,24 @@ pub fn correr(
                 metricas.insert("ejecutadas".into(), f64::from(e));
             }
             if let Some(b) = b {
-                metricas.insert("linea_base".into(), f64::from(b));
+                metricas.insert("linea_base".into(), f64::from(b.fallas));
             }
             let detalle = if run.estado == hop_model::run::FinRun::Timeout {
                 format!(
-                    "se colgó: no terminó en {} s, tras {} fallas",
+                    "se colgó: no terminó en {} s, tras {} fallas (línea base {})",
                     TIMEOUT.as_secs(),
-                    c.fallas
+                    c.fallas,
+                    texto_base(b)
                 )
             } else if c.se_cayo {
                 format!(
-                    "se cayó antes de terminar (código {:?}) tras {} fallas",
-                    run.exit_code, c.fallas
+                    "se cayó antes de terminar (código {:?}) tras {} fallas (línea base {})",
+                    run.exit_code,
+                    c.fallas,
+                    texto_base(b)
                 )
             } else {
-                format!(
-                    "{} fallas (línea base {})",
-                    c.fallas,
-                    b.map_or("—".into(), |b| b.to_string())
-                )
+                format!("{} fallas (línea base {})", c.fallas, texto_base(b))
             };
             let r = ResultadoPrueba {
                 nivel: "L2".into(),
@@ -272,8 +294,8 @@ pub fn resultados(hop: &Hop) -> Vec<ResultadoPrueba> {
         .collect()
 }
 
-/// Escribe en `archivo` la línea base de `stack` con las fallas de estos resultados (las que se
-/// cayeron no entran), conservando la de los demás stacks.
+/// Escribe en `archivo` la línea base de `stack` con las fallas de estos resultados y si se
+/// cayeron o colgaron (las que no corrieron no entran), conservando la de los demás stacks.
 pub fn escribir_linea_base(
     archivo: &Path,
     stack: &str,
@@ -285,13 +307,18 @@ pub fn escribir_linea_base(
         .unwrap_or_default();
     let m = lb.entry(stack.into()).or_default();
     for r in resultados {
-        if let (Some(f), false) = (
-            r.metricas.get("fallas"),
-            r.detalle.starts_with("se cayó")
-                || r.detalle.starts_with("se colgó")
-                || r.run_id.is_empty(),
-        ) {
-            m.insert(format!("{}@{}", r.id, r.arch), *f as u32);
+        if r.run_id.is_empty() {
+            continue;
+        }
+        if let Some(f) = r.metricas.get("fallas") {
+            let se_cae = r.detalle.starts_with("se cayó") || r.detalle.starts_with("se colgó");
+            m.insert(
+                format!("{}@{}", r.id, r.arch),
+                Linea {
+                    fallas: *f as u32,
+                    se_cae,
+                },
+            );
         }
     }
     let t = toml::to_string(&lb).map_err(std::io::Error::other)?;
