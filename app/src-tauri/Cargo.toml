@@ -22,6 +22,8 @@ tauri = { version = "2", features = [] }
 
 [dev-dependencies]
 hop-testing.workspace = true
+# 13.6: la prueba de humo llama a los comandos reales sin webview.
+tauri = { version = "2", features = ["test"] }
 
 [lints]
 workspace = true

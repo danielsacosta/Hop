@@ -10,7 +10,7 @@ use hop_model::run::Run;
 use hop_model::stack::{StackInstall, StackList};
 use hop_model::steam::{AccionSteam, Biblioteca, SteamStatus};
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Runtime, State};
 
 type R<T> = Result<T, ErrorSalida>;
 
@@ -47,8 +47,8 @@ pub fn stack_list(hop: State<'_, Hop>) -> R<StackList> {
 
 /// Sin `stack_id` instala el stack por defecto del catálogo (`stacks::por_defecto`).
 #[tauri::command]
-pub async fn stack_install(
-    app: AppHandle,
+pub async fn stack_install<Rt: Runtime>(
+    app: AppHandle<Rt>,
     hop: State<'_, Hop>,
     stack_id: Option<String>,
 ) -> R<StackInstall> {
@@ -80,8 +80,8 @@ pub fn steam_status(hop: State<'_, Hop>) -> R<SteamStatus> {
 }
 
 #[tauri::command]
-pub async fn steam_install(
-    app: AppHandle,
+pub async fn steam_install<Rt: Runtime>(
+    app: AppHandle<Rt>,
     hop: State<'_, Hop>,
     stack_id: Option<String>,
 ) -> R<AccionSteam> {
