@@ -15,6 +15,8 @@ pub enum ErrorAjuste {
     Estado(#[from] ErrorEstado),
     #[error(transparent)]
     Io(#[from] std::io::Error),
+    #[error(transparent)]
+    Biblioteca(#[from] crate::library::ErrorBiblioteca),
 }
 
 /// Valores por defecto: los del canvas (V7).
@@ -41,6 +43,8 @@ pub fn fijar(hop: &Hop, clave: &str, valor: &str) -> Result<Ajustes, ErrorAjuste
         // P6: «English» no se habilita hasta tener sus textos.
         "idioma" if valor == "es" => {}
         "idioma" => return Err(invalido()),
+        // RF-41: se guarda la carpeta solo si Steam la aceptó como biblioteca.
+        "carpeta_juegos" => crate::library::agregar_carpeta(hop, std::path::Path::new(valor))?,
         _ => return Err(ErrorAjuste::Clave(clave.into())),
     }
     if clave == "abrir_al_iniciar" {
@@ -122,7 +126,8 @@ pub fn almacenamiento(hop: &Hop) -> Result<Almacenamiento, ErrorAjuste> {
         .unwrap_or(0);
     let componentes = tamano(&hop.home.stacks()) + tamano(&hop.home.root().join("descargas"));
     let (libres, total) = disco(hop.home.root());
-    let carpeta = hop.home.steam();
+    let carpeta = state::ajuste(&state::abrir(hop)?, "carpeta_juegos")?
+        .map_or_else(|| hop.home.steam(), std::path::PathBuf::from);
     let home = std::env::var("HOME").unwrap_or_default();
     let mostrar = carpeta.display().to_string();
     Ok(Almacenamiento {

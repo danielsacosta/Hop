@@ -172,23 +172,32 @@ pub fn uri(hop: &Hop, uri: &str) -> Result<AccionSteam, ErrorSteam> {
     })
 }
 
+/// Cierra el cliente de Steam si corre (`Steam.exe -shutdown`) y espera a que salga.
+pub fn cerrar(hop: &Hop) -> Result<(), ErrorSteam> {
+    if !corriendo(hop)? {
+        return Ok(());
+    }
+    let b = bottles::leer(hop, "steam")?;
+    let st = bottles::stack_de(hop, &b)?;
+    let c = wine::comando(
+        wine::wine(hop, &st),
+        Path::new(&b.prefijo),
+        &[&exe(hop).display().to_string(), "-shutdown"],
+    );
+    wine::correr(hop, &c, Duration::from_secs(60))?;
+    Ok(())
+}
+
 /// `hop steam logout` (RF-06): cierra Steam y borra la sesión recordada.
 pub fn logout(hop: &Hop) -> Result<AccionSteam, ErrorSteam> {
     if !instalado(hop) {
         return Err(ErrorSteam::NoInstalado);
     }
+    cerrar(hop)?;
     let b = bottles::leer(hop, "steam")?;
     let st = bottles::stack_de(hop, &b)?;
     let w = wine::wine(hop, &st);
     let prefijo = Path::new(&b.prefijo);
-    if corriendo(hop)? {
-        let c = wine::comando(
-            w.clone(),
-            prefijo,
-            &[&exe(hop).display().to_string(), "-shutdown"],
-        );
-        wine::correr(hop, &c, Duration::from_secs(60))?;
-    }
     let c = wine::comando(
         w,
         prefijo,

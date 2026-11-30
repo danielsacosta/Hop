@@ -37,3 +37,66 @@ fn el_identificador_es_el_de_tauri_conf() {
     .unwrap();
     assert!(conf.contains(&format!("\"identifier\": \"{}\"", ajustes::ID_APP)));
 }
+
+fn copiar(src: &std::path::Path, dst: &std::path::Path) {
+    std::fs::create_dir_all(dst).unwrap();
+    for e in std::fs::read_dir(src).unwrap() {
+        let e = e.unwrap();
+        let d = dst.join(e.file_name());
+        if e.path().is_dir() {
+            copiar(&e.path(), &d)
+        } else {
+            std::fs::copy(e.path(), d).unwrap();
+        }
+    }
+}
+
+#[test]
+fn cambiar_carpeta_la_suma_como_biblioteca_de_steam_una_sola_vez() {
+    let f = HopFalso::new().unwrap();
+    copiar(
+        &hop_testing::fixtures().join("steam"),
+        &hop_core::steam::carpeta(&f.hop),
+    );
+    let nueva = f.hop.home.root().join("Juegos");
+    std::fs::create_dir_all(&nueva).unwrap();
+
+    ajustes::fijar(&f.hop, "carpeta_juegos", nueva.to_str().unwrap()).unwrap();
+    ajustes::fijar(&f.hop, "carpeta_juegos", nueva.to_str().unwrap()).unwrap();
+
+    let lf = std::fs::read_to_string(
+        hop_core::steam::carpeta(&f.hop).join("steamapps/libraryfolders.vdf"),
+    )
+    .unwrap();
+    let esperado = format!("\"Z:{}\"", nueva.display()).replace('/', "\\\\");
+    assert_eq!(lf.matches(&esperado).count(), 1, "{lf}");
+    assert!(lf.contains("\t\"1\"\n\t{"), "índice siguiente: {lf}");
+    assert!(nueva.join("libraryfolder.vdf").is_file());
+    assert!(nueva.join("steamapps").is_dir());
+    // Los juegos de la biblioteca original siguen ahí.
+    assert!(lf.contains("\"1145360\""));
+    let a = ajustes::almacenamiento(&f.hop).unwrap();
+    assert!(
+        a.carpeta_juegos.ends_with("/Juegos"),
+        "{}",
+        a.carpeta_juegos
+    );
+}
+
+#[test]
+fn cambiar_carpeta_sin_steam_o_a_algo_que_no_es_carpeta_falla_y_no_guarda() {
+    let f = HopFalso::new().unwrap();
+    assert!(ajustes::fijar(&f.hop, "carpeta_juegos", "/tmp").is_err());
+    copiar(
+        &hop_testing::fixtures().join("steam"),
+        &hop_core::steam::carpeta(&f.hop),
+    );
+    assert!(ajustes::fijar(&f.hop, "carpeta_juegos", "relativa").is_err());
+    assert!(ajustes::fijar(&f.hop, "carpeta_juegos", "/no/existe/hop").is_err());
+    assert!(
+        !ajustes::almacenamiento(&f.hop)
+            .unwrap()
+            .carpeta_juegos
+            .contains("existe")
+    );
+}

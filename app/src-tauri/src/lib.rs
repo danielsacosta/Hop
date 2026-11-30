@@ -24,6 +24,8 @@ pub fn run() -> tauri::Result<()> {
     let hop = hop_real()?;
     tauri::Builder::default()
         .manage(hop)
+        // RF-41: selector de carpetas de macOS para «Cambiar».
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(manejadores!())
         .run(tauri::generate_context!())
 }

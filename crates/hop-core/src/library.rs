@@ -41,12 +41,72 @@ fn ruta_mac(hop: &Hop, p: &str) -> PathBuf {
         Some(u) if u.eq_ignore_ascii_case("c:") => {
             prefijo.join("drive_c").join(p[2..].trim_start_matches('/'))
         }
+        // Wine monta la raíz del Mac en `Z:`.
+        Some(u) if u.eq_ignore_ascii_case("z:") => {
+            PathBuf::from("/").join(p[2..].trim_start_matches('/'))
+        }
         Some(u) if u.ends_with(':') => prefijo
             .join("dosdevices")
             .join(u.to_lowercase())
             .join(p[2..].trim_start_matches('/')),
         _ => PathBuf::from(p),
     }
+}
+
+/// Ruta del Mac → ruta de Windows del bottle `steam` por la unidad `Z:` (la raíz del Mac),
+/// escapada para un VDF.
+fn ruta_z(p: &Path) -> String {
+    format!("Z:{}", p.display()).replace('/', "\\\\")
+}
+
+/// RF-41 «Cambiar» carpeta de juegos (decisión del usuario): suma `carpeta` como biblioteca de
+/// Steam, donde Steam ofrece instalar los juegos nuevos. Los juegos ya instalados no se mueven.
+/// Steam reescribe `libraryfolders.vdf` al salir, así que se cierra antes de editarlo.
+pub fn agregar_carpeta(hop: &Hop, carpeta: &Path) -> Result<(), ErrorBiblioteca> {
+    let lf = steam::carpeta(hop).join("steamapps/libraryfolders.vdf");
+    if !lf.is_file() {
+        return Err(ErrorBiblioteca::SinSteam);
+    }
+    if !carpeta.is_absolute() || !carpeta.is_dir() {
+        return Err(ErrorBiblioteca::Io(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            format!("{} no es una carpeta", carpeta.display()),
+        )));
+    }
+    if steamapps(hop)?.contains(&carpeta.join("steamapps")) {
+        return Ok(());
+    }
+    steam::cerrar(hop).map_err(|e| std::io::Error::other(e.to_string()))?;
+    std::fs::create_dir_all(carpeta.join("steamapps"))?;
+    let marca = carpeta.join("libraryfolder.vdf");
+    if !marca.exists() {
+        std::fs::write(
+            marca,
+            "\"libraryfolder\"\n{\n\t\"contentid\"\t\t\"0\"\n\t\"label\"\t\t\"\"\n}\n",
+        )?;
+    }
+    let texto = std::fs::read_to_string(&lf)?;
+    let d = vdf::parsear(&texto)?;
+    let siguiente = d
+        .get("libraryfolders")
+        .map(Valor::hijos)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|(k, _)| k.parse::<u32>().ok())
+        .max()
+        .map_or(0, |n| n + 1);
+    let Some(cierre) = texto.rfind('}') else {
+        return Err(vdf::ErrorVdf("libraryfolders.vdf sin cierre".into()).into());
+    };
+    let entrada = format!(
+        "\t\"{siguiente}\"\n\t{{\n\t\t\"path\"\t\t\"{}\"\n\t\t\"label\"\t\t\"\"\n\t\t\"apps\"\n\t\t{{\n\t\t}}\n\t}}\n",
+        ruta_z(carpeta)
+    );
+    std::fs::write(
+        &lf,
+        format!("{}{entrada}{}", &texto[..cierre], &texto[cierre..]),
+    )?;
+    Ok(())
 }
 
 /// Carpetas `steamapps` de todas las bibliotecas.

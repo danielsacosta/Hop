@@ -96,8 +96,7 @@ export function AjustesAppVista({ estado, alEvento }: { estado: EstadoAjustesApp
                   <div className={c.carpetaTitulo}>{t.carpeta}</div>
                   <div className={c.ruta}>{d?.carpeta_juegos ?? ''}</div>
                 </div>
-                {/* RF-41 «Cambiar»: mover la biblioteca de Steam aún no está construido. */}
-                <BotonSecundario className={c.boton} disabled>
+                <BotonSecundario className={c.boton} onClick={() => alEvento({ tipo: 'cambiarCarpeta' })}>
                   {t.cambiar}
                 </BotonSecundario>
               </div>

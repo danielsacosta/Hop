@@ -34,6 +34,7 @@ export function respuestasDeEjemplo(): Respuestas {
     settings_get: () => ej.ajustes,
     settings_set: (a) => ({ ...ej.ajustes, [a.clave as string]: a.valor === 'true' }),
     storage: () => ej.almacenamiento,
+    'plugin:dialog|open': () => '/Volumes/Juegos',
   };
 }
 

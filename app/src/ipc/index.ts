@@ -2,6 +2,7 @@
 // hop_model::ipc::COMANDOS con el tipo de salida generado en tipos.ts.
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
+import { open } from '@tauri-apps/plugin-dialog';
 import type {
   AccionSteam,
   Ajustes,
@@ -58,5 +59,10 @@ export const ipc = {
   settingsGet: () => invoke<Ajustes>('settings_get'),
   settingsSet: (clave: string, valor: string) => invoke<Ajustes>('settings_set', { clave, valor }),
   storage: () => invoke<Almacenamiento>('storage'),
+  /// RF-41: selector de carpetas de macOS; null si se cancela.
+  elegirCarpeta: async (): Promise<string | null> => {
+    const r = await open({ directory: true, multiple: false });
+    return typeof r === 'string' ? r : null;
+  },
   alProgreso: (f: (p: Progreso) => void): Promise<UnlistenFn> => listen<Progreso>('progreso', (e) => f(e.payload)),
 };

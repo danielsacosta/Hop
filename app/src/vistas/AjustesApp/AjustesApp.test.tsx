@@ -63,3 +63,21 @@ it('iniciales del usuario', () => {
   expect(iniciales('daniel_acosta')).toBe('DA');
   expect(iniciales('gaben')).toBe('G');
 });
+
+it('RF-41: Cambiar abre el selector y guarda la carpeta elegida', async () => {
+  const llamadas = usarIpcFalso();
+  montar();
+  await screen.findByText('daniel_acosta');
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Cambiar' }));
+  await waitFor(() => expect(llamadas.find((l) => l.cmd === 'settings_set')?.args).toEqual({ clave: 'carpeta_juegos', valor: '/Volumes/Juegos' }));
+  expect(llamadas.map((l) => l.cmd)).toContain('plugin:dialog|open');
+});
+
+it('RF-41: si se cancela el selector no cambia nada', async () => {
+  const llamadas = usarIpcFalso({ 'plugin:dialog|open': () => null });
+  montar();
+  await screen.findByText('daniel_acosta');
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Cambiar' }));
+  await waitFor(() => expect(llamadas.map((l) => l.cmd)).toContain('plugin:dialog|open'));
+  expect(llamadas.some((l) => l.cmd === 'settings_set')).toBe(false);
+});

@@ -15,6 +15,7 @@ export type EventoAjustesApp =
   | { tipo: 'volver' }
   | { tipo: 'cerrarSesion' }
   | { tipo: 'buscar' }
+  | { tipo: 'cambiarCarpeta' }
   | { tipo: 'ajuste'; clave: 'actualizar_auto' | 'abrir_al_iniciar' | 'idioma'; valor: string };
 
 export function useAjustesApp() {
@@ -46,6 +47,13 @@ export function useAjustesApp() {
             await ipc.stackInstall();
             setAlmacenamiento(await ipc.storage());
             return;
+          case 'cambiarCarpeta': {
+            const ruta = await ipc.elegirCarpeta();
+            if (!ruta) return;
+            await ipc.settingsSet('carpeta_juegos', ruta);
+            setAlmacenamiento(await ipc.storage());
+            return;
+          }
           case 'ajuste':
             return setAjustes(await ipc.settingsSet(ev.clave, ev.valor));
         }
