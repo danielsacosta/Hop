@@ -265,17 +265,18 @@ pub fn listar(hop: &Hop) -> Result<Biblioteca, ErrorBiblioteca> {
     let c = state::abrir(hop)?;
     let uso = uso_steam(hop)?;
     let ms = manifiestos(hop)?;
+    let mut mapa = Mapa::new(hop);
     let mut juegos = Vec::new();
     let mut vistos = Vec::new();
     for m in &ms {
         vistos.push(m.appid);
-        juegos.push(juego(
-            hop,
-            &c,
-            m.appid,
-            Some(m),
-            uso.get(&m.appid).copied(),
-        )?);
+        let mut j = juego(hop, &c, m.appid, Some(m), uso.get(&m.appid).copied())?;
+        if j.instalado {
+            let e = mapa.evaluar(m.appid, &m.carpeta);
+            j.veredicto = e.as_ref().and_then(|e| e.veredicto);
+            j.por_anticheat = e.is_some_and(|e| e.por_anticheat);
+        }
+        juegos.push(j);
     }
     for (&id, &u) in &uso {
         if !vistos.contains(&id) && !NO_JUEGOS.contains(&id) {
@@ -283,6 +284,51 @@ pub fn listar(hop: &Hop) -> Result<Biblioteca, ErrorBiblioteca> {
         }
     }
     Ok(Biblioteca { juegos })
+}
+
+/// F18: lo que hace falta para el veredicto de cada juego, calculado una vez por listado.
+struct Mapa<'a> {
+    hop: &'a Hop,
+    perfiles: Option<hop_model::perfil::Perfiles>,
+    resultados: Vec<hop_model::prueba::ResultadoPrueba>,
+    /// stack → features con todas sus pruebas en verde (9.3).
+    verdes: std::collections::BTreeMap<String, Vec<String>>,
+}
+
+impl<'a> Mapa<'a> {
+    fn new(hop: &'a Hop) -> Self {
+        Self {
+            hop,
+            perfiles: crate::profiles::cargar(hop, crate::profiles::CLAVE_PUBLICA).ok(),
+            resultados: crate::conformance::resultados(hop),
+            verdes: Default::default(),
+        }
+    }
+
+    fn evaluar(&mut self, appid: u32, carpeta: &Path) -> Option<crate::veredictos::Evaluacion> {
+        let scan = crate::veredictos::vector(self.hop, appid, carpeta)?;
+        let stack = self
+            .perfiles
+            .as_ref()
+            .and_then(|p| crate::profiles::resolver(self.hop, p, appid).ok())
+            .map(|p| p.stack)
+            .or_else(crate::stacks::por_defecto)
+            .unwrap_or_default();
+        if !self.verdes.contains_key(&stack) {
+            let v = crate::coverage::cobertura(self.hop, Some(&stack), None)
+                .map(|c| {
+                    c.features
+                        .into_iter()
+                        .filter(|f| f.estado == hop_model::prueba::EstadoPrueba::Verde)
+                        .map(|f| f.id)
+                        .collect()
+                })
+                .unwrap_or_default();
+            self.verdes.insert(stack.clone(), v);
+        }
+        let l5 = crate::veredictos::ultima_l5(&self.resultados, appid, &stack);
+        Some(crate::veredictos::evaluar(&scan, l5, &self.verdes[&stack]))
+    }
 }
 
 fn juego(

@@ -19,6 +19,7 @@ pub mod state;
 pub mod steam;
 pub mod trazas;
 pub mod vdf;
+pub mod veredictos;
 pub mod wine;
 
 use std::sync::Arc;
