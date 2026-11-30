@@ -38,6 +38,11 @@ export const es = {
     descargando: 'Descargando',
     progresoDe: (juego: string) => `Progreso de ${juego}`,
     pausar: (juego: string) => `Pausar ${juego}`,
+    // Pedido del usuario: aviso con la biblioteca vacía y botón para abrir Steam (comprar).
+    abrirSteam: 'Abrir Steam',
+    vacioTitulo: 'Aún no tienes juegos instalados en esta Mac',
+    vacioTexto: 'Tus juegos de Steam están en No instalados: toca Instalar en uno y aparecerá aquí. Para comprar uno nuevo, abre Steam.',
+    verNoInstalados: 'Ver no instalados',
   },
   barra: {
     principal: 'Principal',

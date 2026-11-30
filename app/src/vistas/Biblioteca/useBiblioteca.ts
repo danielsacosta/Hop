@@ -30,6 +30,7 @@ export type EventoBiblioteca =
   | { tipo: 'jugarUltimo' }
   | { tipo: 'verNoInstalados' }
   | { tipo: 'perfil' }
+  | { tipo: 'abrirSteam' }
   | { tipo: 'pausar' };
 
 export function filtrar(juegos: Juego[], chip: Chip, busqueda: string, ahora: number): Juego[] {
@@ -117,6 +118,9 @@ export function useBiblioteca() {
           return navegar('/no-instalados');
         case 'perfil':
           return navegar('/ajustes');
+        case 'abrirSteam':
+          // Pedido del usuario: volver a Steam para comprar un juego nuevo.
+          return void ipc.steamLogin().catch(() => {});
         case 'pausar':
           // RF-05: Steam pausa desde su página de descargas.
           return void ipc.libraryDownloads().catch(() => {});

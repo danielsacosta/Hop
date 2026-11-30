@@ -1,4 +1,4 @@
-import { BarraInferior, BotonPrimario, Chips, Cristal, Iconos, Logo, Mancha, Progreso, TarjetaJuego } from '../../componentes';
+import { BarraInferior, BotonPrimario, BotonSecundario, Chips, Cristal, Iconos, Logo, Mancha, Progreso, TarjetaJuego } from '../../componentes';
 import { cuando, horas, textoVeredicto } from '../../componentes/formato';
 import { es } from '../../textos/es';
 import c from './Biblioteca.module.css';
@@ -31,6 +31,9 @@ export function BibliotecaVista({ estado, alEvento }: { estado: EstadoBiblioteca
             <span className={c.marcaNombre}>{es.app.nombre}</span>
           </div>
           <div className={c.acciones}>
+            <BotonSecundario onClick={() => alEvento({ tipo: 'abrirSteam' })}>
+              {t.abrirSteam}
+            </BotonSecundario>
             <label className={`glass ${c.buscador}`}>
               {Iconos.buscar}
               <span className="sr">{t.buscarEtiqueta}</span>
@@ -75,6 +78,13 @@ export function BibliotecaVista({ estado, alEvento }: { estado: EstadoBiblioteca
                 {Iconos.siguiente}
               </button>
             </div>
+            {!estado.cargando && !estado.error && estado.instalados === 0 && (
+              <Cristal como="section" aria-label={t.vacioTitulo} className={c.vacio}>
+                <h3 className={c.vacioTitulo}>{t.vacioTitulo}</h3>
+                <p className={c.vacioTexto}>{t.vacioTexto}</p>
+                <BotonPrimario onClick={() => alEvento({ tipo: 'verNoInstalados' })}>{t.verNoInstalados}</BotonPrimario>
+              </Cristal>
+            )}
             <div className={c.rejilla}>
               {estado.juegos.map((j) => (
                 <TarjetaJuego key={j.appid} appid={j.appid} nombre={j.nombre} estado={textoVeredicto(j)} veredicto={j.veredicto} alAbrir={() => alEvento({ tipo: 'abrir', juego: j })} />

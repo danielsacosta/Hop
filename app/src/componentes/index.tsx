@@ -14,8 +14,27 @@ export function Cristal({ como: Etiqueta = 'div', className = '', style, childre
 }
 
 /// Manchas difusas de fondo (5.3), decorativas.
+///
+/// Pedido del usuario (fondo negro detrás del buscador al volver de Ajustes): con `filter: blur`
+/// WebKit pone la mancha en su propia capa y el desenfoque de `.glass` a veces la deja de ver. El
+/// mismo círculo difuso se dibuja con un degradado radial: la caja crece el radio del desenfoque y
+/// el color es sólido hasta donde el desenfoque empezaba a difuminarlo. La franja recta
+/// (`borderRadius: 0`) conserva su filtro.
 export function Mancha({ estilo }: { estilo: CSSProperties }) {
-  return <div aria-hidden="true" className={c.fondo} style={estilo} />;
+  const { filter, background, width, height, ...resto } = estilo;
+  const blur = Number(/blur\((\d+)px\)/.exec(String(filter ?? ''))?.[1] ?? NaN);
+  if (!blur || estilo.borderRadius === 0 || typeof width !== 'number' || typeof height !== 'number') {
+    return <div aria-hidden="true" className={c.fondo} style={estilo} />;
+  }
+  const radio = Math.min(width, height) / 2;
+  const solido = Math.round((Math.max(0, radio - blur) / (radio + blur)) * 100);
+  return (
+    <div
+      aria-hidden="true"
+      className={c.fondo}
+      style={{ ...resto, width: width + 2 * blur, height: height + 2 * blur, margin: -blur, background: `radial-gradient(closest-side, ${String(background)} ${solido}%, transparent)` }}
+    />
+  );
 }
 
 type Boton = ButtonHTMLAttributes<HTMLButtonElement>;

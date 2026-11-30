@@ -94,3 +94,31 @@ it('RF-05: la pausa de una descarga abre las descargas de Steam', async () => {
   await userEvent.setup().click(await screen.findByRole('button', { name: 'Pausar Balatro' }));
   expect(llamadas.some((l) => l.cmd === 'library_downloads')).toBe(true);
 });
+
+it('sin juegos instalados avisa que están en No instalados', async () => {
+  // Pedido del usuario: que se entienda dónde están los juegos de Steam.
+  usarIpcFalso({ library_list: () => ({ juegos: biblioteca.juegos.map((j) => ({ ...j, instalado: false })) }) });
+  montar();
+  const aviso = await screen.findByRole('region', { name: 'Aún no tienes juegos instalados en esta Mac' });
+  expect(aviso).toHaveTextContent('Tus juegos de Steam están en No instalados');
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  await user.click(within(aviso).getByRole('button', { name: 'Ver no instalados' }));
+  expect(screen.getByRole('main', { name: 'ruta /no-instalados' })).toBeInTheDocument();
+});
+
+it('con juegos instalados no hay aviso', async () => {
+  usarIpcFalso();
+  montar();
+  await screen.findByRole('heading', { name: 'Hades' });
+  expect(screen.queryByRole('region', { name: 'Aún no tienes juegos instalados en esta Mac' })).not.toBeInTheDocument();
+});
+
+it('Abrir Steam abre la ventana de Steam', async () => {
+  // Pedido del usuario: volver a Steam para comprar un juego nuevo.
+  const llamadas = usarIpcFalso();
+  montar();
+  await screen.findByRole('heading', { name: 'Hades' });
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  await user.click(screen.getByRole('button', { name: 'Abrir Steam' }));
+  expect(llamadas.some((l) => l.cmd === 'steam_login')).toBe(true);
+});

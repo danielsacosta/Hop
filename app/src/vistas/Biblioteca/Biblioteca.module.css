@@ -32,3 +32,7 @@
 .pausa { width: 44px; height: 44px; border-radius: 22px; color: var(--texto); display: flex; align-items: center; justify-content: center; }
 .pausa:disabled { opacity: 0.5; cursor: default; }
 .error { color: var(--texto-3); font-size: 14px; }
+/* Pedido del usuario: aviso con la biblioteca vacía (mismos radios y textos que el resto de V2). */
+.vacio { border-radius: 22px; padding: 28px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.vacioTitulo { margin: 0; font-size: 18px; font-weight: 600; }
+.vacioTexto { margin: 0 0 8px; max-width: 560px; font-size: 14px; line-height: 1.5; color: var(--texto-3); }
