@@ -54,6 +54,8 @@ pub fn instalar(
     progreso: &mut dyn FnMut(u64, Option<u64>),
 ) -> Result<AccionSteam, ErrorSteam> {
     if instalado(hop) {
+        // Si la primera actualización quedó a medias, se termina.
+        primera_actualizacion(hop)?;
         return Ok(AccionSteam {
             accion: "install".into(),
             detalle: "Steam ya estaba instalado".into(),
@@ -79,10 +81,111 @@ pub fn instalar(
         Fin::Salio(n) => return Err(ErrorSteam::Instalador(format!("código {n}"))),
         Fin::Timeout => return Err(ErrorSteam::Instalador("timeout".into())),
     }
+    primera_actualizacion(hop)?;
     Ok(AccionSteam {
         accion: "install".into(),
         detalle: format!("Steam instalado en {}", carpeta(hop).display()),
     })
+}
+
+/// Lo más que se espera la primera actualización de Steam (baja unos 400 MB, Chromium incluido).
+const TIMEOUT_ACTUALIZACION: Duration = Duration::from_secs(900);
+
+/// Steam ya se actualizó por primera vez: tiene su Chromium y lo lanzó (`logs/webhelper.txt`).
+fn actualizado(hop: &Hop) -> bool {
+    carpeta(hop).join("bin/cef").is_dir() && carpeta(hop).join("logs/webhelper.txt").is_file()
+}
+
+/// Pedido del usuario (sin pantalla negra desde el primer inicio): el instalador de Valve deja
+/// solo el arranque de Steam, que baja el cliente la primera vez que corre. Hop lo corre una vez,
+/// espera a que termine, lo cierra y pone el envoltorio de `steamwebhelper.exe` antes de que el
+/// usuario abra Steam. Sin parámetros: con `-silent` o los de [`ARGS_STEAM`] la segunda etapa de
+/// la actualización (el cliente de 64 bits) se cae bajo Wine.
+///
+/// El arranque de 32 bits a veces se cae bajo Wine al empezar sus descargas en paralelo (falla de
+/// página dentro de Wine, con `winedbg`). Lo bajado queda, así que se cierra el Wine del bottle y
+/// se vuelve a lanzar, hasta [`INTENTOS_ACTUALIZACION`] veces. Devuelve si terminó; si no, sigue:
+/// el envoltorio se pone la próxima vez que Hop abra Steam.
+pub fn primera_actualizacion(hop: &Hop) -> Result<bool, ErrorSteam> {
+    if !actualizado(hop) {
+        let b = bottles::leer(hop, "steam")?;
+        let st = bottles::stack_de(hop, &b)?;
+        let prefijo = Path::new(&b.prefijo);
+        let mut listo = false;
+        for intento in 1..=INTENTOS_ACTUALIZACION {
+            let mut c = wine::comando(
+                wine::wine(hop, &st),
+                prefijo,
+                &[&exe(hop).display().to_string()],
+            );
+            c.stdout = Some(hop.home.root().join("steam.log"));
+            c.stderr = Some(hop.home.root().join("steam.log"));
+            hop.proc.spawn(&c)?;
+            match esperar_actualizacion(hop)? {
+                Espera::Lista => {
+                    listo = true;
+                    break;
+                }
+                Espera::Timeout => break,
+                Espera::Caida => {
+                    tracing::warn!(intento, "Steam se cayó en su primera actualización");
+                    let k = wine::comando(wine::wineserver(hop, &st), prefijo, &["-k"]);
+                    wine::correr(hop, &k, Duration::from_secs(30))?;
+                    hop.clock.sleep(Duration::from_secs(3));
+                }
+            }
+        }
+        if !listo {
+            tracing::warn!("la primera actualización de Steam no terminó");
+            return Ok(false);
+        }
+        // Su Chromium recién arrancó: se le da un momento antes de cerrarlo.
+        hop.clock.sleep(Duration::from_secs(5));
+        cerrar_y_esperar(hop)?;
+    }
+    asegurar_webhelper(hop)?;
+    Ok(true)
+}
+
+/// Veces que se lanza Steam si se cae en su primera actualización.
+pub const INTENTOS_ACTUALIZACION: u32 = 3;
+
+enum Espera {
+    Lista,
+    Caida,
+    Timeout,
+}
+
+/// Espera la primera actualización: lista, caída (`winedbg` corriendo o Steam cerrado más de
+/// 15 s; entre sus dos etapas se reinicia y no corre por un momento) o sin terminar a tiempo.
+fn esperar_actualizacion(hop: &Hop) -> Result<Espera, ErrorSteam> {
+    let inicio = hop.clock.elapsed();
+    let mut sin_steam = Duration::ZERO;
+    let paso = Duration::from_secs(2);
+    loop {
+        if actualizado(hop) {
+            return Ok(Espera::Lista);
+        }
+        let procesos = hop.proc.listar()?;
+        if procesos
+            .iter()
+            .any(|(_, c)| c.to_lowercase().contains("winedbg"))
+        {
+            return Ok(Espera::Caida);
+        }
+        sin_steam = if corriendo(hop)? {
+            Duration::ZERO
+        } else {
+            sin_steam + paso
+        };
+        if sin_steam > Duration::from_secs(15) {
+            return Ok(Espera::Caida);
+        }
+        if hop.clock.elapsed().saturating_sub(inicio) >= TIMEOUT_ACTUALIZACION {
+            return Ok(Espera::Timeout);
+        }
+        hop.clock.sleep(paso);
+    }
 }
 
 /// La cuenta con `MostRecent` en `loginusers.vdf`.
@@ -134,10 +237,12 @@ pub fn estado(hop: &Hop) -> Result<SteamStatus, ErrorSteam> {
 }
 
 /// Parámetros del cliente de Steam (pedido del usuario: su interfaz se veía negra y lenta). La
-/// interfaz es un Chromium (`steamwebhelper`) que dibujaba con D3D11, es decir con el DXVK del
-/// bottle sobre MoltenVK y Rosetta; por software se ve y anda bien. El sandbox de Chromium no
-/// funciona bajo Wine. Los juegos siguen con su traductor.
+/// interfaz es un Chromium (`steamwebhelper`): por software anda mejor que con D3D11 sobre DXVK,
+/// MoltenVK y Rosetta, y su sandbox no funciona bajo Wine. `-noverifyfiles` evita que Steam
+/// reemplace el envoltorio de `steamwebhelper.exe` ([`asegurar_webhelper`]) al verificar sus
+/// archivos. Los juegos siguen con su traductor.
 pub const ARGS_STEAM: &[&str] = &[
+    "-noverifyfiles",
     "-cef-disable-gpu",
     "-cef-disable-gpu-compositing",
     "-cef-disable-sandbox",
@@ -147,6 +252,64 @@ pub const ARGS_STEAM: &[&str] = &[
 /// con errores en su log.
 pub const ENTORNO_STEAM: &[(&str, &str)] = &[("WINEMSYNC", "1"), ("MVK_CONFIG_LOG_LEVEL", "1")];
 
+/// Envoltorio de `steamwebhelper.exe` (`recursos/steamwebhelper/hop-webhelper.c`, compilado con
+/// `tools/steamwebhelper.sh`). Pedido del usuario: el Chromium multiproceso de Steam pinta su
+/// ventana en negro bajo Wine en macOS; el envoltorio le agrega `--single-process`.
+pub const WEBHELPER_64: &[u8] = include_bytes!("../recursos/steamwebhelper/hop-webhelper64.exe");
+pub const WEBHELPER_32: &[u8] = include_bytes!("../recursos/steamwebhelper/hop-webhelper32.exe");
+/// Nombre que toma el `steamwebhelper.exe` de Valve junto al envoltorio.
+pub const WEBHELPER_REAL: &str = "steamwebhelper_real.exe";
+
+/// El `steamwebhelper.exe` de Valve pesa varios MB; el envoltorio, unos KB.
+const TAMANO_MIN_VALVE: usize = 1 << 20;
+
+/// Si un exe PE es de 32 bits (máquina i386 en su cabecera).
+fn es_32_bits(exe: &[u8]) -> bool {
+    let Some(pe) = exe
+        .get(0x3c..0x40)
+        .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize)
+    else {
+        return false;
+    };
+    exe.get(pe + 4..pe + 6) == Some(&0x14c_u16.to_le_bytes()[..])
+}
+
+/// Pone el envoltorio en cada `bin/cef/cef.win*` de Steam: el `steamwebhelper.exe` de Valve pasa a
+/// [`WEBHELPER_REAL`] (también el nuevo que deja una actualización) y en su lugar va el envoltorio
+/// de su misma arquitectura. Devuelve en cuántas carpetas lo puso; sin CEF (Steam aún no se
+/// actualizó por primera vez) no hay nada que hacer.
+pub fn asegurar_webhelper(hop: &Hop) -> std::io::Result<usize> {
+    let Ok(rd) = std::fs::read_dir(carpeta(hop).join("bin/cef")) else {
+        return Ok(0);
+    };
+    let mut n = 0;
+    for e in rd.filter_map(Result::ok) {
+        if !e.file_name().to_string_lossy().starts_with("cef.win") {
+            continue;
+        }
+        let exe = e.path().join("steamwebhelper.exe");
+        let Ok(actual) = std::fs::read(&exe) else {
+            continue;
+        };
+        if actual == WEBHELPER_64 || actual == WEBHELPER_32 {
+            continue;
+        }
+        let nuestro = if es_32_bits(&actual) {
+            WEBHELPER_32
+        } else {
+            WEBHELPER_64
+        };
+        // Un exe pequeño es un envoltorio de otra versión de Hop: el de Valve ya está aparte y se
+        // reemplaza sin renombrar (si no, el envoltorio se llamaría a sí mismo).
+        if actual.len() >= TAMANO_MIN_VALVE {
+            std::fs::rename(&exe, e.path().join(WEBHELPER_REAL))?;
+        }
+        std::fs::write(&exe, nuestro)?;
+        n += 1;
+    }
+    Ok(n)
+}
+
 /// Lanza `Steam.exe` con `args` sin esperar (la ventana de Steam sigue abierta).
 fn lanzar_steam(hop: &Hop, args: &[&str]) -> Result<(), ErrorSteam> {
     if !instalado(hop) {
@@ -154,6 +317,10 @@ fn lanzar_steam(hop: &Hop, args: &[&str]) -> Result<(), ErrorSteam> {
     }
     let b = bottles::leer(hop, "steam")?;
     let st = bottles::stack_de(hop, &b)?;
+    // Un Steam abierto con el steamwebhelper de Valve sigue en negro: se reinicia con el envoltorio.
+    if asegurar_webhelper(hop)? > 0 && corriendo(hop)? {
+        cerrar_y_esperar(hop)?;
+    }
     let mut a = vec![exe(hop).display().to_string()];
     a.extend(ARGS_STEAM.iter().map(|s| s.to_string()));
     a.extend(args.iter().map(|s| s.to_string()));
@@ -203,6 +370,16 @@ pub fn cerrar(hop: &Hop) -> Result<(), ErrorSteam> {
         &[&exe(hop).display().to_string(), "-shutdown"],
     );
     wine::correr(hop, &c, Duration::from_secs(60))?;
+    Ok(())
+}
+
+/// [`cerrar`] y espera hasta 60 s a que Steam termine de salir.
+fn cerrar_y_esperar(hop: &Hop) -> Result<(), ErrorSteam> {
+    cerrar(hop)?;
+    let inicio = hop.clock.elapsed();
+    while corriendo(hop)? && hop.clock.elapsed().saturating_sub(inicio) < Duration::from_secs(60) {
+        hop.clock.sleep(Duration::from_secs(1));
+    }
     Ok(())
 }
 

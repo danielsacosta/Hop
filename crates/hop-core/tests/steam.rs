@@ -217,13 +217,88 @@ fn login_abre_steam_y_las_uris_van_a_steam() {
         Some("steam://install/620")
     );
     assert_eq!(
-        &ultimos[0][1..4],
+        &ultimos[0][1..=steam::ARGS_STEAM.len()],
         steam::ARGS_STEAM,
         "también al pedirle una URI"
     );
     let c = l.last().unwrap();
     assert_eq!(c.env["WINEMSYNC"], "1");
     assert_eq!(c.env["MVK_CONFIG_LOG_LEVEL"], "1");
+    assert!(
+        steam::ARGS_STEAM.contains(&"-noverifyfiles"),
+        "sin verificar, Steam reemplazaría el envoltorio de steamwebhelper"
+    );
+}
+
+/// Un exe PE mínimo con su máquina (0x8664 x86-64, 0x14c i386) en la cabecera.
+fn pe(maquina: u16) -> Vec<u8> {
+    // Del tamaño de uno de Valve (varios MB), no de un envoltorio.
+    let mut v = vec![0u8; 2 << 20];
+    v[0] = b'M';
+    v[1] = b'Z';
+    v[0x3c] = 0x80;
+    v[0x80..0x84].copy_from_slice(b"PE\0\0");
+    v[0x84..0x86].copy_from_slice(&maquina.to_le_bytes());
+    v
+}
+
+#[test]
+fn el_envoltorio_de_steamwebhelper_reemplaza_al_de_valve_segun_su_arquitectura() {
+    // Pedido del usuario: la interfaz de Steam se veía negra; el envoltorio la arregla.
+    let f = con_steam(FakeHttp::default(), &[]);
+    let cef = steam::carpeta(&f.hop).join("bin/cef");
+    for (d, m) in [("cef.win64", 0x8664), ("cef.win7", 0x14c)] {
+        std::fs::create_dir_all(cef.join(d)).unwrap();
+        std::fs::write(cef.join(d).join("steamwebhelper.exe"), pe(m)).unwrap();
+    }
+    assert_eq!(steam::asegurar_webhelper(&f.hop).unwrap(), 2);
+    for (d, m, nuestro) in [
+        ("cef.win64", 0x8664, steam::WEBHELPER_64),
+        ("cef.win7", 0x14c, steam::WEBHELPER_32),
+    ] {
+        let dir = cef.join(d);
+        assert_eq!(
+            std::fs::read(dir.join("steamwebhelper.exe")).unwrap(),
+            nuestro
+        );
+        assert_eq!(
+            std::fs::read(dir.join(steam::WEBHELPER_REAL)).unwrap(),
+            pe(m)
+        );
+    }
+    // Ya puesto: no se toca de nuevo (no se pierde el de Valve).
+    assert_eq!(steam::asegurar_webhelper(&f.hop).unwrap(), 0);
+    assert_eq!(
+        std::fs::read(cef.join("cef.win64").join(steam::WEBHELPER_REAL)).unwrap(),
+        pe(0x8664)
+    );
+    // Una actualización de Steam trae otro steamwebhelper.exe: pasa a ser el real.
+    let nuevo = [pe(0x8664), b"v2".to_vec()].concat();
+    std::fs::write(cef.join("cef.win64/steamwebhelper.exe"), &nuevo).unwrap();
+    assert_eq!(steam::asegurar_webhelper(&f.hop).unwrap(), 1);
+    assert_eq!(
+        std::fs::read(cef.join("cef.win64").join(steam::WEBHELPER_REAL)).unwrap(),
+        nuevo
+    );
+}
+
+#[test]
+fn abrir_steam_pone_el_envoltorio_antes_de_lanzarlo() {
+    let f = con_steam(FakeHttp::default(), &[]);
+    let d = steam::carpeta(&f.hop).join("bin/cef/cef.win64");
+    std::fs::create_dir_all(&d).unwrap();
+    std::fs::write(d.join("steamwebhelper.exe"), pe(0x8664)).unwrap();
+    steam::login(&f.hop).unwrap();
+    assert_eq!(
+        std::fs::read(d.join("steamwebhelper.exe")).unwrap(),
+        steam::WEBHELPER_64
+    );
+}
+
+#[test]
+fn sin_cef_todavia_no_hay_nada_que_envolver() {
+    let f = con_steam(FakeHttp::default(), &[]);
+    assert_eq!(steam::asegurar_webhelper(&f.hop).unwrap(), 0);
 }
 
 #[test]
@@ -241,5 +316,101 @@ fn logout_borra_la_sesion_recordada() {
             .lanzados()
             .iter()
             .any(|c| c.args.starts_with(&["reg".into(), "delete".into()]))
+    );
+}
+
+#[test]
+fn la_primera_actualizacion_corre_steam_sin_parametros_y_no_espera_para_siempre() {
+    // Pedido del usuario: sin pantalla negra desde el primer inicio.
+    let f = con_steam(
+        FakeHttp::default(),
+        &[(7, "C:\\Program Files (x86)\\Steam\\Steam.exe")],
+    );
+    let antes = f.proc.lanzados().len();
+    // FakeProc no actualiza nada y Steam «sigue corriendo»: se rinde a los 15 min del reloj falso.
+    assert!(!steam::primera_actualizacion(&f.hop).unwrap());
+    let l = f.proc.lanzados();
+    assert_eq!(l.len() - antes, 1, "un solo intento: no se cayó");
+    let c = l.last().unwrap();
+    assert!(c.args[0].ends_with("Steam.exe"));
+    assert_eq!(c.args.len(), 1, "con parámetros se cae la actualización");
+}
+
+#[test]
+fn si_steam_se_cae_en_la_primera_actualizacion_se_reintenta() {
+    let f = con_steam(FakeHttp::default(), &[(9, "winedbg --auto 388 340")]);
+    let antes = f.proc.lanzados().len();
+    assert!(!steam::primera_actualizacion(&f.hop).unwrap());
+    let nuevos: Vec<_> = f.proc.lanzados().into_iter().skip(antes).collect();
+    let steams = nuevos
+        .iter()
+        .filter(|c| c.args.first().is_some_and(|a| a.ends_with("Steam.exe")))
+        .count();
+    let kills = nuevos
+        .iter()
+        .filter(|c| c.program.ends_with("wineserver") && c.args == ["-k"])
+        .count();
+    assert_eq!(steams as u32, steam::INTENTOS_ACTUALIZACION);
+    assert_eq!(kills as u32, steam::INTENTOS_ACTUALIZACION);
+}
+
+#[test]
+fn ya_actualizado_solo_pone_el_envoltorio() {
+    let f = con_steam(FakeHttp::default(), &[]);
+    let s = steam::carpeta(&f.hop);
+    std::fs::create_dir_all(s.join("bin/cef/cef.win64")).unwrap();
+    std::fs::write(s.join("bin/cef/cef.win64/steamwebhelper.exe"), pe(0x8664)).unwrap();
+    std::fs::create_dir_all(s.join("logs")).unwrap();
+    std::fs::write(s.join("logs/webhelper.txt"), "").unwrap();
+    let antes = f.proc.lanzados().len();
+    assert!(steam::primera_actualizacion(&f.hop).unwrap());
+    assert_eq!(f.proc.lanzados().len(), antes, "no lanza Steam");
+    assert_eq!(
+        std::fs::read(s.join("bin/cef/cef.win64/steamwebhelper.exe")).unwrap(),
+        steam::WEBHELPER_64
+    );
+}
+
+#[test]
+fn un_steam_abierto_sin_envoltorio_se_reinicia_al_ponerlo() {
+    let f = con_steam(
+        FakeHttp::default(),
+        &[(7, "C:\\Program Files (x86)\\Steam\\steam.exe")],
+    );
+    let d = steam::carpeta(&f.hop).join("bin/cef/cef.win64");
+    std::fs::create_dir_all(&d).unwrap();
+    std::fs::write(d.join("steamwebhelper.exe"), pe(0x8664)).unwrap();
+    let antes = f.proc.lanzados().len();
+    steam::login(&f.hop).unwrap();
+    let nuevos: Vec<Vec<String>> = f
+        .proc
+        .lanzados()
+        .into_iter()
+        .skip(antes)
+        .map(|c| c.args)
+        .collect();
+    assert_eq!(nuevos.len(), 2);
+    assert_eq!(nuevos[0].last().map(String::as_str), Some("-shutdown"));
+    assert!(nuevos[1][0].ends_with("Steam.exe"));
+    // Con el envoltorio ya puesto no se vuelve a cerrar.
+    steam::login(&f.hop).unwrap();
+    assert_eq!(f.proc.lanzados().len(), antes + 3);
+}
+
+#[test]
+fn el_envoltorio_de_otra_version_de_hop_se_reemplaza_sin_tocar_el_de_valve() {
+    let f = con_steam(FakeHttp::default(), &[]);
+    let d = steam::carpeta(&f.hop).join("bin/cef/cef.win64");
+    std::fs::create_dir_all(&d).unwrap();
+    std::fs::write(d.join(steam::WEBHELPER_REAL), pe(0x8664)).unwrap();
+    std::fs::write(d.join("steamwebhelper.exe"), b"MZ envoltorio viejo").unwrap();
+    assert_eq!(steam::asegurar_webhelper(&f.hop).unwrap(), 1);
+    assert_eq!(
+        std::fs::read(d.join("steamwebhelper.exe")).unwrap(),
+        steam::WEBHELPER_64
+    );
+    assert_eq!(
+        std::fs::read(d.join(steam::WEBHELPER_REAL)).unwrap(),
+        pe(0x8664)
     );
 }
