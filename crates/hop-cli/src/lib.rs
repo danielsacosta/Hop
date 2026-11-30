@@ -89,6 +89,16 @@ enum Comando {
         #[arg(long, default_value = "90s")]
         duration: String,
     },
+    /// RF-53: arma el reporte de telemetría de una partida; solo lo envía con `--send` y la
+    /// telemetría aceptada.
+    Report {
+        run_id: String,
+        #[arg(long)]
+        send: bool,
+    },
+    /// Telemetría (F21).
+    #[command(subcommand)]
+    Telemetry(ComandoTelemetria),
     /// L4 (F17): trazas de apitrace.
     #[command(subcommand)]
     Trace(ComandoTraza),
@@ -248,6 +258,12 @@ impl From<Tipo> for TipoBottle {
             Tipo::Probe => TipoBottle::Probe,
         }
     }
+}
+
+#[derive(Subcommand, Debug)]
+enum ComandoTelemetria {
+    /// Trae el mapa agregado de hop-telemetry (HOP_TELEMETRY_URL); entra al veredicto como L6.
+    Pull,
 }
 
 #[derive(Subcommand, Debug)]
@@ -415,6 +431,39 @@ pub fn ejecutar(args: &[String], hop: &Hop) -> Salida {
             match hop_core::l5::correr(hop, appid, script, duracion) {
                 Ok(r) => Salida::ok(&r),
                 Err(e) => error_juego(&e),
+            }
+        }
+        Some(Comando::Report { run_id, send }) => {
+            use hop_core::telemetria::{self, ErrorTelemetria};
+            let error = |e: ErrorTelemetria| match e {
+                ErrorTelemetria::Run(e) => error_run(&e),
+                e @ (ErrorTelemetria::NoAceptada
+                | ErrorTelemetria::SinServidor
+                | ErrorTelemetria::NoEsPartida(_)) => {
+                    Salida::error(Codigo::Uso, "telemetria", e.to_string())
+                }
+                e => Salida::error(Codigo::Runtime, "telemetria", e.to_string()),
+            };
+            match telemetria::armar(hop, &run_id) {
+                Ok(reporte) => {
+                    if send && let Err(e) = telemetria::enviar(hop, &reporte) {
+                        return error(e);
+                    }
+                    Salida::ok(&hop_model::telemetria::ReporteOut {
+                        reporte,
+                        enviado: send,
+                    })
+                }
+                Err(e) => error(e),
+            }
+        }
+        Some(Comando::Telemetry(ComandoTelemetria::Pull)) => {
+            match hop_core::telemetria::traer(hop) {
+                Ok(m) => Salida::ok(&m),
+                Err(e @ hop_core::telemetria::ErrorTelemetria::SinServidor) => {
+                    Salida::error(Codigo::Uso, "telemetria", e.to_string())
+                }
+                Err(e) => Salida::error(Codigo::Runtime, "telemetria", e.to_string()),
             }
         }
         Some(Comando::Trace(ComandoTraza::List)) => Salida::ok(&serde_json::json!({

@@ -1685,6 +1685,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "hop-telemetry"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "hop-model",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "hop-testing"
 version = "0.1.0"
 dependencies = [

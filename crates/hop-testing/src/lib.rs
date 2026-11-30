@@ -245,17 +245,25 @@ impl Proc for FakeProc {
     }
 }
 
+/// Un POST recibido: (url, cuerpo).
+pub type Envio = (String, Vec<u8>);
+
 /// Red falsa: responde con lo registrado por URL; cualquier otra URL da error de conexión.
 #[derive(Clone, Default)]
 pub struct FakeHttp {
     respuestas: Arc<Mutex<BTreeMap<String, Vec<u8>>>>,
     pedidas: Arc<Mutex<Vec<String>>>,
+    enviados: Arc<Mutex<Vec<Envio>>>,
 }
 
 impl FakeHttp {
     pub fn con(self, url: &str, datos: impl Into<Vec<u8>>) -> Self {
         lock(&self.respuestas).insert(url.to_string(), datos.into());
         self
+    }
+    /// Los POST recibidos: (url, cuerpo).
+    pub fn enviados(&self) -> Vec<Envio> {
+        lock(&self.enviados).clone()
     }
     pub fn pedidas(&self) -> Vec<String> {
         lock(&self.pedidas).clone()
@@ -270,6 +278,10 @@ impl FakeHttp {
 
 impl Http for FakeHttp {
     fn get(&self, url: &str) -> io::Result<Vec<u8>> {
+        self.respuesta(url)
+    }
+    fn post_json(&self, url: &str, cuerpo: &[u8]) -> io::Result<Vec<u8>> {
+        lock(&self.enviados).push((url.to_string(), cuerpo.to_vec()));
         self.respuesta(url)
     }
     fn download(

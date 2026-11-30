@@ -14,6 +14,7 @@ pub mod salida;
 pub mod scan;
 pub mod stack;
 pub mod steam;
+pub mod telemetria;
 
 pub use features::{FEATURES, Feature, es_bloqueante, feature};
 pub use salida::{Codigo, ErrorSalida, SCHEMA_VERSION, Salida, Version};
@@ -41,6 +42,10 @@ macro_rules! para_cada_tipo_exportado {
         $m!($crate::prueba::Conformance, "conformance");
         $m!($crate::prueba::FilaResultado, "fila-resultado");
         $m!($crate::prueba::Historial, "historial");
+        $m!($crate::telemetria::Reporte, "reporte");
+        $m!($crate::telemetria::ReporteOut, "reporte-out");
+        $m!($crate::telemetria::FilaMapa, "fila-mapa");
+        $m!($crate::telemetria::MapaTelemetria, "mapa-telemetria");
         $m!($crate::run::FinDiagnostico, "fin-diagnostico");
         $m!($crate::run::Ventana, "ventana");
         $m!($crate::run::CaptureOut, "capture");

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FilaMapa",
+  "description": "Una fila del mapa de `hop-telemetry`: lo que reportaron los usuarios de un juego en un stack.",
+  "type": "object",
+  "properties": {
+    "appid": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "fps_p50": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "format": "double"
+    },
+    "reportes": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "rojos": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "stack_id": {
+      "type": "string"
+    },
+    "verdes": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "appid",
+    "stack_id",
+    "reportes",
+    "verdes",
+    "rojos"
+  ]
+}

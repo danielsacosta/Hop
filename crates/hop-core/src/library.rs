@@ -300,7 +300,11 @@ impl<'a> Mapa<'a> {
         Self {
             hop,
             perfiles: crate::profiles::cargar(hop, crate::profiles::CLAVE_PUBLICA).ok(),
-            resultados: crate::conformance::resultados(hop),
+            resultados: {
+                let mut r = crate::conformance::resultados(hop);
+                r.extend(crate::telemetria::l6(hop));
+                r
+            },
             verdes: Default::default(),
         }
     }

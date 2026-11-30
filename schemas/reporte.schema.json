@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Reporte",
+  "description": "`hop report <run_id>`: lo único que sale de la Mac si el usuario lo acepta.",
+  "type": "object",
+  "properties": {
+    "appid": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "duracion_s": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "fps_p50": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "format": "double"
+    },
+    "hop_version": {
+      "type": "string"
+    },
+    "perfil_personalizado": {
+      "description": "Si el usuario cambió algo del perfil recomendado.",
+      "type": "boolean"
+    },
+    "stack_id": {
+      "type": "string"
+    },
+    "traductor": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Traductor"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "veredicto": {
+      "description": "Veredicto del oráculo genérico de la sesión (10.6).",
+      "$ref": "#/$defs/EstadoPrueba"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "appid",
+    "stack_id",
+    "perfil_personalizado",
+    "hop_version",
+    "veredicto",
+    "duracion_s"
+  ],
+  "$defs": {
+    "EstadoPrueba": {
+      "description": "Estado de una prueba o de una feature (7.1).",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "verde",
+            "inestable",
+            "pendiente_runner",
+            "rojo"
+          ]
+        },
+        {
+          "description": "La sonda necesita un traductor que el stack no tiene (D3D12 sin D3DMetal).",
+          "type": "string",
+          "const": "sin_stack"
+        },
+        {
+          "description": "La feature no tiene sonda en una Mac de desarrollo (10.3.4).",
+          "type": "string",
+          "const": "sin_prueba_local"
+        },
+        {
+          "description": "La feature no tiene ninguna prueba, o la prueba nunca corrió.",
+          "type": "string",
+          "const": "sin_prueba"
+        }
+      ]
+    },
+    "Traductor": {
+      "description": "Traductor gráfico de un stack (8.1).",
+      "type": "string",
+      "enum": [
+        "dxvk",
+        "dxmt",
+        "d3dmetal"
+      ]
+    }
+  }
+}

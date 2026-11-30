@@ -47,6 +47,8 @@ pub trait Proc: Send + Sync {
 /// Red. Solo `hop-core` abre sockets (12.3).
 pub trait Http: Send + Sync {
     fn get(&self, url: &str) -> io::Result<Vec<u8>>;
+    /// POST de un cuerpo JSON (telemetría, F21).
+    fn post_json(&self, url: &str, cuerpo: &[u8]) -> io::Result<Vec<u8>>;
     /// Descarga a `dest`, llamando a `progreso(bytes_recibidos, total)` mientras llega.
     fn download(
         &self,
@@ -260,6 +262,9 @@ impl Http for SinRed {
     fn download(&self, url: &str, _: &Path, _: &mut dyn FnMut(u64, Option<u64>)) -> io::Result<()> {
         self.get(url).map(|_| ())
     }
+    fn post_json(&self, url: &str, _: &[u8]) -> io::Result<Vec<u8>> {
+        self.get(url)
+    }
 }
 
 /// Sin captura (pruebas de integración que no la usan).
@@ -351,6 +356,18 @@ impl Capture for RealCapture {
 pub struct RealHttp;
 
 impl Http for RealHttp {
+    fn post_json(&self, url: &str, cuerpo: &[u8]) -> io::Result<Vec<u8>> {
+        let mut r = ureq::post(url)
+            .header("content-type", "application/json")
+            .send(cuerpo)
+            .map_err(io::Error::other)?;
+        r.body_mut()
+            .with_config()
+            .limit(1 << 20)
+            .read_to_vec()
+            .map_err(io::Error::other)
+    }
+
     fn get(&self, url: &str) -> io::Result<Vec<u8>> {
         let mut r = ureq::get(url).call().map_err(io::Error::other)?;
         r.body_mut()

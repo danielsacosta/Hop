@@ -155,6 +155,22 @@ nivel: string, prueba: string, arch: string, stack_id: string, estado: EstadoPru
 
 export type Historial = { filas: Array<FilaResultado>, };
 
+export type Reporte = { appid: number, stack_id: string, traductor: Traductor | null, 
+/**
+ * Si el usuario cambió algo del perfil recomendado.
+ */
+perfil_personalizado: boolean, hop_version: string, 
+/**
+ * Veredicto del oráculo genérico de la sesión (10.6).
+ */
+veredicto: EstadoPrueba, fps_p50: number | null, duracion_s: number, };
+
+export type ReporteOut = { reporte: Reporte, enviado: boolean, };
+
+export type FilaMapa = { appid: number, stack_id: string, reportes: number, verdes: number, rojos: number, fps_p50: number | null, };
+
+export type MapaTelemetria = { filas: Array<FilaMapa>, };
+
 export type FinDiagnostico = { estado: FinRun, exit_code: number | null, duracion_s: number, 
 /**
  * V6 «El juego se cerró al iniciar».

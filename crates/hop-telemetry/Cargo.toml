@@ -1,0 +1,21 @@
+[package]
+name = "hop-telemetry"
+description = "Servidor de telemetría opt-in de Hop: recibe reportes anónimos y publica el mapa agregado (spec 6.2, RF-53, F21)"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+hop-model.workspace = true
+anyhow.workspace = true
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

@@ -104,17 +104,21 @@ pub fn id_l5(appid: u32) -> String {
     format!("juego:{appid}")
 }
 
-/// La última prueba L5 de un juego en un stack.
+/// La última prueba L5 de un juego en un stack; sin L5, la de telemetría (L6, F21), que usa el
+/// mismo oráculo genérico.
 pub fn ultima_l5<'a>(
     resultados: &'a [ResultadoPrueba],
     appid: u32,
     stack: &str,
 ) -> Option<&'a ResultadoPrueba> {
     let id = id_l5(appid);
-    resultados
-        .iter()
-        .filter(|r| r.nivel == "L5" && r.id == id && r.stack_id == stack)
-        .max_by(|a, b| a.run_id.cmp(&b.run_id))
+    let de = |nivel: &str| {
+        resultados
+            .iter()
+            .filter(|r| r.nivel == nivel && r.id == id && r.stack_id == stack)
+            .max_by(|a, b| a.run_id.cmp(&b.run_id))
+    };
+    de("L5").or_else(|| de("L6"))
 }
 
 /// Lo que la biblioteca necesita de un juego instalado.
