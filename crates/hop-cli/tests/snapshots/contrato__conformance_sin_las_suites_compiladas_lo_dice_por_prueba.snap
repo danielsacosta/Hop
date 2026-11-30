@@ -1,0 +1,41 @@
+---
+source: crates/hop-cli/tests/contrato.rs
+expression: "hop(&[\"conformance\", \"--stack\", \"wine-11.21+dxvk-1.10.3\", \"--suite\", \"dxgi\"])"
+---
+[
+  0,
+  {
+    "resultados": [
+      {
+        "arch": "i386",
+        "covers": [
+          "gfx.dxgi",
+          "arch.i386"
+        ],
+        "detalle": "falta HOP_HOME/conformance/wine-11.21/i386-windows/dxgi_test.exe: compilar con tools/wine-tests.sh",
+        "estado": "sin_prueba_local",
+        "id": "dxgi:dxgi",
+        "metricas": {},
+        "nivel": "L2",
+        "run_id": "",
+        "stack_id": "wine-11.21+dxvk-1.10.3"
+      },
+      {
+        "arch": "x86_64",
+        "covers": [
+          "gfx.dxgi",
+          "arch.x86_64"
+        ],
+        "detalle": "falta HOP_HOME/conformance/wine-11.21/x86_64-windows/dxgi_test.exe: compilar con tools/wine-tests.sh",
+        "estado": "sin_prueba_local",
+        "id": "dxgi:dxgi",
+        "metricas": {},
+        "nivel": "L2",
+        "run_id": "",
+        "stack_id": "wine-11.21+dxvk-1.10.3"
+      }
+    ],
+    "schema_version": 1,
+    "stack_id": "wine-11.21+dxvk-1.10.3"
+  }
+]

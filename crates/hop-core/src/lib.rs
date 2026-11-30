@@ -4,6 +4,7 @@
 pub mod ajustes;
 pub mod bottles;
 pub mod capture;
+pub mod conformance;
 pub mod coverage;
 pub mod juegos;
 pub mod launcher;

@@ -83,11 +83,18 @@ fn combinar(estados: &[EstadoPrueba]) -> EstadoPrueba {
     aplican.into_iter().max().unwrap_or(EstadoPrueba::SinPrueba)
 }
 
+/// Pruebas que no son sondas (L2, L4, L5): `(id, arquitectura, covers)`.
+fn pruebas_genericas() -> Vec<(String, String, Vec<String>)> {
+    crate::conformance::pruebas()
+}
+
 /// `hop coverage`. Con `stack` evalúa ese stack; sin él, el mejor resultado de cada prueba en
 /// cualquier stack. Con `dir`, escanea los juegos de esa carpeta (solo lectura).
 pub fn cobertura(hop: &Hop, stack: Option<&str>, dir: Option<&Path>) -> std::io::Result<Cobertura> {
     let res = resultados(hop)?;
     let catalogo = sondas::catalogo();
+    let genericas = pruebas_genericas();
+    let res_genericos = crate::conformance::resultados(hop);
     let juegos = match dir {
         Some(d) => Some(escanear_juegos(d)?),
         None => None,
@@ -111,6 +118,32 @@ pub fn cobertura(hop: &Hop, stack: Option<&str>, dir: Option<&Path>) -> std::io:
                     .min();
                 estados.push(de_la_prueba.unwrap_or(EstadoPrueba::SinPrueba));
             }
+        }
+        for (id, arch, covers) in &genericas {
+            if !covers.contains(&f.id) {
+                continue;
+            }
+            pruebas.push(format!("{id}@{arch}"));
+            // El último resultado de esa prueba en cada stack; el mejor de los stacks si no se pide uno.
+            let mut ultimos: BTreeMap<&str, (&str, EstadoPrueba)> = BTreeMap::new();
+            for r in res_genericos
+                .iter()
+                .filter(|r| &r.id == id && &r.arch == arch && stack.is_none_or(|x| x == r.stack_id))
+            {
+                let e = ultimos
+                    .entry(r.stack_id.as_str())
+                    .or_insert((r.run_id.as_str(), r.estado));
+                if r.run_id.as_str() >= e.0 {
+                    *e = (r.run_id.as_str(), r.estado);
+                }
+            }
+            estados.push(
+                ultimos
+                    .values()
+                    .map(|(_, e)| *e)
+                    .min()
+                    .unwrap_or(EstadoPrueba::SinPrueba),
+            );
         }
         let estado = if pruebas.is_empty() {
             if SIN_PRUEBA_LOCAL.contains(&f.id.as_str()) {

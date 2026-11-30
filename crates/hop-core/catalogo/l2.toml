@@ -1,0 +1,33 @@
+# L2 (spec 10.2): pruebas de conformance de Wine (`dlls/<suite>/tests`), una por nombre de prueba
+# del exe (`<suite>_test.exe --list`). Se compilan con tools/wine-tests.sh en
+# HOP_HOME/conformance/wine-<versión>/<arch>-windows/. D3D8 solo existe en 32 bits.
+
+[[prueba]]
+suite = "d3d8"
+nombres = ["device", "stateblock", "visual"]
+arquitecturas = ["i386"]
+covers = ["gfx.d3d8"]
+
+[[prueba]]
+suite = "d3d9"
+nombres = ["d3d9ex", "device", "stateblock", "visual"]
+arquitecturas = ["i386", "x86_64"]
+covers = ["gfx.d3d9", "gfx.sm2", "gfx.sm3"]
+
+[[prueba]]
+suite = "d3d10core"
+nombres = ["d3d10core"]
+arquitecturas = ["i386", "x86_64"]
+covers = ["gfx.d3d10", "gfx.sm4"]
+
+[[prueba]]
+suite = "d3d11"
+nombres = ["d3d11"]
+arquitecturas = ["i386", "x86_64"]
+covers = ["gfx.d3d11", "gfx.sm5"]
+
+[[prueba]]
+suite = "dxgi"
+nombres = ["dxgi"]
+arquitecturas = ["i386", "x86_64"]
+covers = ["gfx.dxgi"]

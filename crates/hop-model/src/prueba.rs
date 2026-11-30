@@ -70,3 +70,28 @@ pub struct Cobertura {
     pub juegos: Option<u32>,
     pub juegos_en_verde: Option<u32>,
 }
+
+/// Resultado de una prueba de L2, L4 o L5 en `runs/<run_id>/resultado.json`; lo leen
+/// `hop coverage` y `hop-results`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, TS)]
+pub struct ResultadoPrueba {
+    /// `L2`, `L4` o `L5`.
+    pub nivel: String,
+    /// Id de la prueba (`d3d11:d3d11`, una traza o un appid).
+    pub id: String,
+    pub arch: String,
+    pub stack_id: String,
+    pub run_id: String,
+    pub covers: Vec<String>,
+    pub estado: EstadoPrueba,
+    /// Métricas con nombre (`fallas`, `ejecutadas`, `ssim`, `fps_p50`…).
+    pub metricas: std::collections::BTreeMap<String, f64>,
+    pub detalle: String,
+}
+
+/// `hop conformance`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, TS)]
+pub struct Conformance {
+    pub stack_id: String,
+    pub resultados: Vec<ResultadoPrueba>,
+}

@@ -39,6 +39,23 @@ fn guardar(f: &HopFalso, n: u64, probe: &str, arch: &str, stack: &str, estado: E
     launcher::guardar(&f.hop, &r).unwrap();
 }
 
+/// Un `resultado.json` de L2 (F15).
+fn guardar_l2(f: &HopFalso, n: u64, id: &str, arch: &str, stack: &str, estado: EstadoPrueba) {
+    let r = hop_model::prueba::ResultadoPrueba {
+        nivel: "L2".into(),
+        id: id.into(),
+        arch: arch.into(),
+        stack_id: stack.into(),
+        run_id: format!("run-{n}"),
+        covers: vec![],
+        estado,
+        metricas: Default::default(),
+        detalle: String::new(),
+    };
+    std::fs::create_dir_all(launcher::carpeta(&f.hop, &r.run_id)).unwrap();
+    hop_core::conformance::guardar(&f.hop, &r).unwrap();
+}
+
 fn estado(c: &hop_model::prueba::Cobertura, id: &str) -> EstadoPrueba {
     c.features.iter().find(|f| f.id == id).unwrap().estado
 }
@@ -57,7 +74,7 @@ fn sin_corridas_las_features_con_sonda_no_estan_en_verde() {
     assert_eq!(
         estado(&c, "gfx.d3d8"),
         EstadoPrueba::SinPrueba,
-        "sin sonda y fuera de 10.3.4"
+        "F15: lo cubre L2, que no corrió"
     );
     let d3d11 = c.features.iter().find(|f| f.id == "gfx.d3d11").unwrap();
     assert_eq!(
@@ -66,7 +83,10 @@ fn sin_corridas_las_features_con_sonda_no_estan_en_verde() {
             "gfx.d3d11.basic_scene@x86_64",
             "gfx.d3d11.basic_scene@i386",
             "gfx.d3d11.compute@x86_64",
-            "gfx.d3d11.compute@i386"
+            "gfx.d3d11.compute@i386",
+            // F15: también la cubren las pruebas de conformance de Wine (L2).
+            "d3d11:d3d11@i386",
+            "d3d11:d3d11@x86_64"
         ]
     );
 }
@@ -102,6 +122,21 @@ fn una_feature_es_verde_solo_si_todas_sus_pruebas_lo_son() {
         EstadoPrueba::PendienteRunner,
     );
     guardar(&f, 6, "audio.xaudio2", "i386", s, EstadoPrueba::Verde);
+    // F15: D3D9 también la cubre L2; con sus pruebas en verde la feature sigue en verde.
+    let mut n = 10;
+    for nombre in ["d3d9ex", "device", "stateblock", "visual"] {
+        for arch in ["i386", "x86_64"] {
+            n += 1;
+            guardar_l2(
+                &f,
+                n,
+                &format!("d3d9:{nombre}"),
+                arch,
+                s,
+                EstadoPrueba::Verde,
+            );
+        }
+    }
     let c = coverage::cobertura(&f.hop, Some(s), None).unwrap();
     assert_eq!(estado(&c, "gfx.d3d9"), EstadoPrueba::Verde);
     assert_eq!(estado(&c, "gfx.sm3"), EstadoPrueba::Verde);

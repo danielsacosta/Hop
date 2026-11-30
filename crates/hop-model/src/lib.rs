@@ -37,6 +37,8 @@ macro_rules! para_cada_tipo_exportado {
         $m!($crate::run::Muestra, "muestra");
         $m!($crate::run::Run, "run");
         $m!($crate::run::Diagnostico, "diagnostico");
+        $m!($crate::prueba::ResultadoPrueba, "resultado-prueba");
+        $m!($crate::prueba::Conformance, "conformance");
         $m!($crate::run::FinDiagnostico, "fin-diagnostico");
         $m!($crate::run::Ventana, "ventana");
         $m!($crate::run::CaptureOut, "capture");

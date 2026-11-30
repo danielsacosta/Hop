@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Conformance",
+  "description": "`hop conformance`.",
+  "type": "object",
+  "properties": {
+    "resultados": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ResultadoPrueba"
+      }
+    },
+    "stack_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "stack_id",
+    "resultados"
+  ],
+  "$defs": {
+    "EstadoPrueba": {
+      "description": "Estado de una prueba o de una feature (7.1).",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "verde",
+            "inestable",
+            "pendiente_runner",
+            "rojo"
+          ]
+        },
+        {
+          "description": "La sonda necesita un traductor que el stack no tiene (D3D12 sin D3DMetal).",
+          "type": "string",
+          "const": "sin_stack"
+        },
+        {
+          "description": "La feature no tiene sonda en una Mac de desarrollo (10.3.4).",
+          "type": "string",
+          "const": "sin_prueba_local"
+        },
+        {
+          "description": "La feature no tiene ninguna prueba, o la prueba nunca corrió.",
+          "type": "string",
+          "const": "sin_prueba"
+        }
+      ]
+    },
+    "ResultadoPrueba": {
+      "description": "Resultado de una prueba de L2, L4 o L5 en `runs/<run_id>/resultado.json`; lo leen\n`hop coverage` y `hop-results`.",
+      "type": "object",
+      "properties": {
+        "arch": {
+          "type": "string"
+        },
+        "covers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "detalle": {
+          "type": "string"
+        },
+        "estado": {
+          "$ref": "#/$defs/EstadoPrueba"
+        },
+        "id": {
+          "description": "Id de la prueba (`d3d11:d3d11`, una traza o un appid).",
+          "type": "string"
+        },
+        "metricas": {
+          "description": "Métricas con nombre (`fallas`, `ejecutadas`, `ssim`, `fps_p50`…).",
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "nivel": {
+          "description": "`L2`, `L4` o `L5`.",
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "stack_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "nivel",
+        "id",
+        "arch",
+        "stack_id",
+        "run_id",
+        "covers",
+        "estado",
+        "metricas",
+        "detalle"
+      ]
+    }
+  }
+}

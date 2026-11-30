@@ -60,6 +60,8 @@ pub struct ProcesoFalso {
     pub uso: (u64, f32),
     /// Texto que escribe en el `stderr` del `CommandSpec` al arrancar.
     pub stderr: Option<String>,
+    /// Texto que escribe en el `stdout` del `CommandSpec` al arrancar.
+    pub stdout: Option<String>,
 }
 
 impl ProcesoFalso {
@@ -70,6 +72,7 @@ impl ProcesoFalso {
             escribe: Vec::new(),
             uso: (1024, 10.0),
             stderr: None,
+            stdout: None,
         }
     }
     pub fn colgado() -> Self {
@@ -79,7 +82,12 @@ impl ProcesoFalso {
             escribe: Vec::new(),
             uso: (1024, 10.0),
             stderr: None,
+            stdout: None,
         }
+    }
+    pub fn con_stdout(mut self, texto: &str) -> Self {
+        self.stdout = Some(texto.to_string());
+        self
     }
     pub fn con_stderr(mut self, texto: &str) -> Self {
         self.stderr = Some(texto.to_string());
@@ -122,6 +130,11 @@ impl FakeProc {
             matados: Arc::default(),
             procesos: Arc::default(),
         }
+    }
+    /// El proceso que se usa cuando la cola está vacía.
+    pub fn siempre(mut self, p: ProcesoFalso) -> Self {
+        self.reserva = p;
+        self
     }
     pub fn luego(self, p: ProcesoFalso) -> Self {
         lock(&self.cola).push_back(p);
@@ -185,11 +198,13 @@ impl Proc for FakeProc {
             }
             std::fs::write(ruta, datos)?;
         }
-        if let (Some(t), Some(ruta)) = (&p.stderr, &cmd.stderr) {
-            if let Some(d) = ruta.parent() {
-                std::fs::create_dir_all(d)?;
+        for (texto, ruta) in [(&p.stderr, &cmd.stderr), (&p.stdout, &cmd.stdout)] {
+            if let (Some(t), Some(ruta)) = (texto, ruta) {
+                if let Some(d) = ruta.parent() {
+                    std::fs::create_dir_all(d)?;
+                }
+                std::fs::write(ruta, t)?;
             }
-            std::fs::write(ruta, t)?;
         }
         let mut lanzados = lock(&self.lanzados);
         lanzados.push(cmd.clone());

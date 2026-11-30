@@ -119,6 +119,22 @@ logs: Array<string>,
  */
 fin: FinDiagnostico | null, };
 
+export type ResultadoPrueba = { 
+/**
+ * `L2`, `L4` o `L5`.
+ */
+nivel: string, 
+/**
+ * Id de la prueba (`d3d11:d3d11`, una traza o un appid).
+ */
+id: string, arch: string, stack_id: string, run_id: string, covers: Array<string>, estado: EstadoPrueba, 
+/**
+ * Métricas con nombre (`fallas`, `ejecutadas`, `ssim`, `fps_p50`…).
+ */
+metricas: { [key in string]?: number }, detalle: string, };
+
+export type Conformance = { stack_id: string, resultados: Array<ResultadoPrueba>, };
+
 export type FinDiagnostico = { estado: FinRun, exit_code: number | null, duracion_s: number, 
 /**
  * V6 «El juego se cerró al iniciar».

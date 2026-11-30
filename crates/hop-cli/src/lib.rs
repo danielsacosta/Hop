@@ -68,6 +68,18 @@ enum Comando {
         #[arg(long)]
         dir: Option<std::path::PathBuf>,
     },
+    /// L2 (F15): pruebas de conformance de Wine contra un stack; una línea JSON por prueba con
+    /// `--verbose`.
+    Conformance {
+        #[arg(long)]
+        stack: Option<String>,
+        /// Solo una suite (`d3d8`, `d3d9`, `d3d10core`, `d3d11`, `dxgi`).
+        #[arg(long)]
+        suite: Option<String>,
+        /// Escribe en este archivo la línea base de fallas del stack con estos resultados.
+        #[arg(long)]
+        linea_base: Option<std::path::PathBuf>,
+    },
     /// Captura de pantalla y estado del proceso de una corrida.
     Capture { run_id: String },
     /// Sesión en curso.
@@ -314,6 +326,35 @@ pub fn ejecutar(args: &[String], hop: &Hop) -> Salida {
             match hop_core::coverage::cobertura(hop, stack.as_deref(), dir.as_deref()) {
                 Ok(c) => Salida::ok(&c),
                 Err(e) => Salida::error(Codigo::Runtime, "coverage", e.to_string()),
+            }
+        }
+        Some(Comando::Conformance {
+            stack,
+            suite,
+            linea_base,
+        }) => {
+            let Some(stack) = stack.or_else(stacks::por_defecto) else {
+                return Salida::error(Codigo::Uso, "stack", "el catálogo no tiene stacks");
+            };
+            let mut aviso = |r: &hop_model::prueba::ResultadoPrueba| {
+                if verbose {
+                    eprintln!("{}@{}: {:?} · {}", r.id, r.arch, r.estado, r.detalle);
+                }
+            };
+            match hop_core::conformance::correr(hop, &stack, suite.as_deref(), &mut aviso) {
+                Ok(resultados) => {
+                    if let Some(a) = linea_base
+                        && let Err(e) =
+                            hop_core::conformance::escribir_linea_base(&a, &stack, &resultados)
+                    {
+                        return Salida::error(Codigo::Runtime, "linea_base", e.to_string());
+                    }
+                    Salida::ok(&hop_model::prueba::Conformance {
+                        stack_id: stack,
+                        resultados,
+                    })
+                }
+                Err(e) => error_run(&e),
             }
         }
         Some(Comando::Capture { run_id }) => match capture::capturar(hop, &run_id) {

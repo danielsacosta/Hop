@@ -151,6 +151,17 @@ fn library_downloads_sin_steam_no_esta_instalado() {
 }
 
 #[test]
+fn conformance_sin_las_suites_compiladas_lo_dice_por_prueba() {
+    insta::assert_json_snapshot!(hop(&[
+        "conformance",
+        "--stack",
+        "wine-11.21+dxvk-1.10.3",
+        "--suite",
+        "dxgi"
+    ]));
+}
+
+#[test]
 fn library_set_marca_un_favorito() {
     insta::assert_json_snapshot!(hop(&["library", "set", "620", "--favorite", "true"]));
 }
