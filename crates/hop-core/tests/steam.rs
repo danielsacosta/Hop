@@ -209,8 +209,21 @@ fn login_abre_steam_y_las_uris_van_a_steam() {
     steam::uri(&f.hop, "steam://install/620").unwrap();
     let l = f.proc.lanzados();
     let ultimos: Vec<&Vec<String>> = l.iter().rev().take(2).map(|c| &c.args).collect();
-    assert!(ultimos[1][0].ends_with("Steam.exe") && ultimos[1].len() == 1);
-    assert_eq!(ultimos[0][1], "steam://install/620");
+    // Pedido del usuario: Steam siempre con su interfaz por software (sin pantalla negra).
+    assert!(ultimos[1][0].ends_with("Steam.exe"));
+    assert_eq!(&ultimos[1][1..], steam::ARGS_STEAM);
+    assert_eq!(
+        ultimos[0].last().map(String::as_str),
+        Some("steam://install/620")
+    );
+    assert_eq!(
+        &ultimos[0][1..4],
+        steam::ARGS_STEAM,
+        "también al pedirle una URI"
+    );
+    let c = l.last().unwrap();
+    assert_eq!(c.env["WINEMSYNC"], "1");
+    assert_eq!(c.env["MVK_CONFIG_LOG_LEVEL"], "1");
 }
 
 #[test]

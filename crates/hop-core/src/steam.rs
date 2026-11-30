@@ -133,6 +133,20 @@ pub fn estado(hop: &Hop) -> Result<SteamStatus, ErrorSteam> {
     })
 }
 
+/// Parámetros del cliente de Steam (pedido del usuario: su interfaz se veía negra y lenta). La
+/// interfaz es un Chromium (`steamwebhelper`) que dibujaba con D3D11, es decir con el DXVK del
+/// bottle sobre MoltenVK y Rosetta; por software se ve y anda bien. El sandbox de Chromium no
+/// funciona bajo Wine. Los juegos siguen con su traductor.
+pub const ARGS_STEAM: &[&str] = &[
+    "-cef-disable-gpu",
+    "-cef-disable-gpu-compositing",
+    "-cef-disable-sandbox",
+];
+
+/// Entorno del cliente de Steam: msync (menos peso en la sincronización de hilos) y MoltenVK solo
+/// con errores en su log.
+pub const ENTORNO_STEAM: &[(&str, &str)] = &[("WINEMSYNC", "1"), ("MVK_CONFIG_LOG_LEVEL", "1")];
+
 /// Lanza `Steam.exe` con `args` sin esperar (la ventana de Steam sigue abierta).
 fn lanzar_steam(hop: &Hop, args: &[&str]) -> Result<(), ErrorSteam> {
     if !instalado(hop) {
@@ -141,9 +155,13 @@ fn lanzar_steam(hop: &Hop, args: &[&str]) -> Result<(), ErrorSteam> {
     let b = bottles::leer(hop, "steam")?;
     let st = bottles::stack_de(hop, &b)?;
     let mut a = vec![exe(hop).display().to_string()];
+    a.extend(ARGS_STEAM.iter().map(|s| s.to_string()));
     a.extend(args.iter().map(|s| s.to_string()));
     let a: Vec<&str> = a.iter().map(String::as_str).collect();
     let mut c = wine::comando(wine::wine(hop, &st), Path::new(&b.prefijo), &a);
+    for (k, v) in ENTORNO_STEAM {
+        c.env.insert((*k).into(), (*v).into());
+    }
     c.stdout = Some(hop.home.root().join("steam.log"));
     c.stderr = Some(hop.home.root().join("steam.log"));
     hop.proc.spawn(&c)?;
