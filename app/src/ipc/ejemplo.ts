@@ -111,6 +111,7 @@ export function corrida(runId: string): Run {
     errores: [],
     capturas: [],
     sonda: null,
+    hop_commit: null,
   };
 }
 

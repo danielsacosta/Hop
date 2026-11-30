@@ -26,6 +26,7 @@ function corrida(extra: Record<string, unknown>) {
     errores: [],
     capturas: [],
     sonda: null,
+    hop_commit: null,
     ...extra,
   };
 }
