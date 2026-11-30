@@ -43,7 +43,7 @@ fn stack_install_de_un_id_fuera_del_catalogo_es_error_de_uso() {
 
 #[test]
 fn stack_install_sin_red_es_error_de_runtime() {
-    let (codigo, json) = hop(&["stack", "install", "wine-11.21+dxmt-0.80"]);
+    let (codigo, json) = hop(&["stack", "install", "wine-11.21-hop1+dxmt-0.80"]);
     assert_eq!(codigo, 10);
     assert_eq!(json["error"]["code"], "stack");
 }

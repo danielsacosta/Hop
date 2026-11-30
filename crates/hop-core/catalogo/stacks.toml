@@ -2,8 +2,10 @@
 # Origen mientras no existan los releases propios de P10: los releases oficiales de cada pieza,
 # con el sha256 que publica GitHub para cada archivo.
 # El primero es el stack por defecto de un juego sin perfil (8.3).
-# DXMT 0.80 necesita un Wine con los exports de Metal de winemac (los de CrossOver); con el Wine
-# vanilla de Gcenx su sonda falla y queda registrado así hasta tener un Wine compatible.
+# DXMT 0.80 necesita que winemac exporte `macdrv_functions` (un hack de CrossOver). El stack DXMT
+# usa el Wine de Gcenx con un winemac.so parcheado (tools/parches/winemac-dxmt-11.21.patch),
+# compilado con tools/winemac-dxmt.sh y publicado en los releases de Hop (P10). Es un stack nuevo
+# (`-hop1`) porque cambia el Wine (Regla 4); el wine-11.21+dxmt-0.80 sin parche no corría.
 
 [[stack]]
 id = "wine-11.21+dxvk-1.10.3"
@@ -32,8 +34,8 @@ fusionar = [
 ]
 
 [[stack]]
-id = "wine-11.21+dxmt-0.80"
-wine = "11.21"
+id = "wine-11.21-hop1+dxmt-0.80"
+wine = "11.21-hop1"
 traductor = "dxmt"
 version_traductor = "0.80"
 wine_bin = "wine/Wine Devel.app/Contents/Resources/wine/bin/wine"
@@ -56,4 +58,14 @@ fusionar = [
   ["dxmt/v0.80/x86_64-windows", "wine/Wine Devel.app/Contents/Resources/wine/lib/wine/x86_64-windows"],
   ["dxmt/v0.80/i386-windows", "wine/Wine Devel.app/Contents/Resources/wine/lib/wine/i386-windows"],
   ["dxmt/v0.80/x86_64-unix", "wine/Wine Devel.app/Contents/Resources/wine/lib/wine/x86_64-unix"],
+]
+
+[[stack.componente]]
+nombre = "winemac-dxmt"
+version = "11.21-hop1"
+url = "https://github.com/danielsacosta/Hop/releases/download/winemac-dxmt-11.21-hop1/winemac-dxmt-11.21-hop1.tar.gz"
+sha256 = "32541d28b5c075584d4f73098b6a7bc6ee8086cb3e38fbd20f272ae95f9a3c9a"
+destino = "winemac-dxmt"
+fusionar = [
+  ["winemac-dxmt/x86_64-unix", "wine/Wine Devel.app/Contents/Resources/wine/lib/wine/x86_64-unix"],
 ]

@@ -104,7 +104,7 @@ fn el_motor_grafico_del_usuario_cambia_el_stack() {
     let r = profiles::resolver(&f.hop, &p, 1145360).unwrap();
     assert_eq!(
         (r.translator, r.stack.as_str()),
-        (Traductor::Dxmt, "wine-11.21+dxmt-0.80")
+        (Traductor::Dxmt, "wine-11.21-hop1+dxmt-0.80")
     );
     assert_eq!(r.origen["stack"], Capa::Usuario);
     profiles::restablecer(&f.hop, 1145360).unwrap();
@@ -144,6 +144,11 @@ fn claves_y_valores_invalidos_no_se_escriben() {
 fn el_traductor_sale_del_id_del_stack() {
     assert_eq!(
         profiles::traductor_de("wine-11.21+dxmt-0.80"),
+        Some(Traductor::Dxmt)
+    );
+    // Un Wine parcheado lleva sufijo y sigue siendo el mismo traductor.
+    assert_eq!(
+        profiles::traductor_de("wine-11.21-hop1+dxmt-0.80"),
         Some(Traductor::Dxmt)
     );
     assert_eq!(
