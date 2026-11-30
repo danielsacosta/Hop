@@ -79,11 +79,18 @@ pub trait Capture: Send + Sync {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Home {
     root: PathBuf,
+    launch_agents: PathBuf,
 }
 
 impl Home {
+    /// Con una raíz dada (pruebas, `HOP_HOME`), el LaunchAgent de RF-42 queda dentro de ella y
+    /// nunca toca `~/Library/LaunchAgents`.
     pub fn new(root: impl Into<PathBuf>) -> Self {
-        Self { root: root.into() }
+        let root = root.into();
+        Self {
+            launch_agents: root.join("LaunchAgents"),
+            root,
+        }
     }
 
     /// `HOP_HOME` si está definida; si no, `~/Library/Hop` (8.4).
@@ -93,7 +100,11 @@ impl Home {
         }
         let home = std::env::var_os("HOME")
             .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "HOME no está definida"))?;
-        Ok(Self::new(PathBuf::from(home).join("Library/Hop")))
+        let home = PathBuf::from(home);
+        Ok(Self {
+            root: home.join("Library/Hop"),
+            launch_agents: home.join("Library/LaunchAgents"),
+        })
     }
 
     pub fn root(&self) -> &Path {
@@ -119,6 +130,10 @@ impl Home {
     }
     pub fn db(&self) -> PathBuf {
         self.root.join("hop.db")
+    }
+    /// Carpeta de LaunchAgents del usuario (RF-42).
+    pub fn launch_agents(&self) -> &Path {
+        &self.launch_agents
     }
 }
 

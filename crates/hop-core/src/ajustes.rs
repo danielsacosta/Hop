@@ -43,8 +43,56 @@ pub fn fijar(hop: &Hop, clave: &str, valor: &str) -> Result<Ajustes, ErrorAjuste
         "idioma" => return Err(invalido()),
         _ => return Err(ErrorAjuste::Clave(clave.into())),
     }
+    if clave == "abrir_al_iniciar" {
+        abrir_al_iniciar(hop, valor == "true")?;
+    }
     state::fijar_ajuste(&state::abrir(hop)?, clave, valor)?;
     leer(hop)
+}
+
+/// Identificador de la app (`tauri.conf.json`), que launchd usa para abrirla.
+pub const ID_APP: &str = "com.hop.app";
+
+/// Ruta del LaunchAgent de «Abrir Hop al iniciar la Mac».
+pub fn launch_agent(hop: &Hop) -> std::path::PathBuf {
+    hop.home.launch_agents().join(format!("{ID_APP}.plist"))
+}
+
+/// RF-42: un LaunchAgent con `RunAtLoad` abre Hop al iniciar sesión en la Mac; abre la app por su
+/// identificador, así sirve donde sea que esté instalada. Apagarlo borra el archivo.
+fn abrir_al_iniciar(hop: &Hop, activo: bool) -> std::io::Result<()> {
+    let p = launch_agent(hop);
+    if !activo {
+        return match std::fs::remove_file(&p) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            r => r,
+        };
+    }
+    if let Some(d) = p.parent() {
+        std::fs::create_dir_all(d)?;
+    }
+    std::fs::write(
+        &p,
+        format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>{ID_APP}</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/usr/bin/open</string>
+		<string>-b</string>
+		<string>{ID_APP}</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+</dict>
+</plist>
+"#
+        ),
+    )
 }
 
 fn tamano(p: &std::path::Path) -> u64 {
