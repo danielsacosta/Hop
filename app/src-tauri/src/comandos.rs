@@ -130,6 +130,12 @@ pub fn library_verify(hop: State<'_, Hop>, appid: u32) -> R<AccionSteam> {
     steam::uri(&hop, &format!("steam://validate/{appid}")).map_err(|e| err("steam")(e.to_string()))
 }
 
+/// RF-05: abre las descargas de Steam para pausarlas.
+#[tauri::command]
+pub fn library_downloads(hop: State<'_, Hop>) -> R<AccionSteam> {
+    steam::uri(&hop, steam::URI_DESCARGAS).map_err(|e| err("steam")(e.to_string()))
+}
+
 #[derive(Serialize)]
 pub struct Marcas {
     pub appid: u32,
@@ -305,6 +311,7 @@ pub const REGISTRADOS: &[&str] = &[
     "library_set",
     "library_open",
     "library_reset",
+    "library_downloads",
     "profile_resolve",
     "profile_set",
     "profile_reset",
@@ -335,6 +342,7 @@ macro_rules! manejadores {
             $crate::comandos::library_set,
             $crate::comandos::library_open,
             $crate::comandos::library_reset,
+            $crate::comandos::library_downloads,
             $crate::comandos::profile_resolve,
             $crate::comandos::profile_set,
             $crate::comandos::profile_reset,

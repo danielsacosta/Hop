@@ -16,6 +16,7 @@ pub const COMANDOS: &[(&str, &[&str])] = &[
     ("library_set", &["library", "set"]),
     ("library_open", &["library", "open"]),
     ("library_reset", &["library", "reset"]),
+    ("library_downloads", &["library", "downloads"]),
     ("profile_resolve", &["profile", "resolve"]),
     ("profile_set", &["profile", "set"]),
     ("profile_reset", &["profile", "reset"]),

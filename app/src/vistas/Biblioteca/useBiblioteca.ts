@@ -29,7 +29,8 @@ export type EventoBiblioteca =
   | { tipo: 'abrir'; juego: Juego }
   | { tipo: 'jugarUltimo' }
   | { tipo: 'verNoInstalados' }
-  | { tipo: 'perfil' };
+  | { tipo: 'perfil' }
+  | { tipo: 'pausar' };
 
 export function filtrar(juegos: Juego[], chip: Chip, busqueda: string, ahora: number): Juego[] {
   const q = busqueda.trim().toLowerCase();
@@ -116,6 +117,9 @@ export function useBiblioteca() {
           return navegar('/no-instalados');
         case 'perfil':
           return navegar('/ajustes');
+        case 'pausar':
+          // RF-05: Steam pausa desde su página de descargas.
+          return void ipc.libraryDownloads().catch(() => {});
       }
     },
     [navegar, continuar],

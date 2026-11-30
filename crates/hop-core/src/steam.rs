@@ -160,6 +160,10 @@ pub fn login(hop: &Hop) -> Result<AccionSteam, ErrorSteam> {
 }
 
 /// Pide a Steam una URI (`steam://install/<appid>`, `steam://validate/<appid>`).
+/// RF-05 (decisión del usuario): Steam no ofrece pausar una descarga desde fuera, así que el
+/// botón de pausa abre su página de descargas, donde se pausa con un clic.
+pub const URI_DESCARGAS: &str = "steam://open/downloads";
+
 pub fn uri(hop: &Hop, uri: &str) -> Result<AccionSteam, ErrorSteam> {
     lanzar_steam(hop, &[uri])?;
     Ok(AccionSteam {

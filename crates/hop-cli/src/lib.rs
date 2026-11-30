@@ -119,6 +119,8 @@ enum ComandoBiblioteca {
     Install { appid: u32 },
     /// Pide a Steam verificar los archivos de un juego.
     Verify { appid: u32 },
+    /// Abre las descargas de Steam para pausarlas (RF-05: Steam no pausa desde fuera).
+    Downloads,
     /// Muestra la carpeta del juego en el Finder (RF-32).
     Open { appid: u32 },
     /// Restablece el entorno del juego sin tocar partidas (V6 paso 3).
@@ -477,6 +479,8 @@ fn biblioteca(hop: &Hop, c: ComandoBiblioteca) -> Salida {
                 Err(e) => error_juego(&e),
             }
         }
+        ComandoBiblioteca::Downloads => steam::uri(hop, steam::URI_DESCARGAS)
+            .map_or_else(|e| error_steam(&e), |a| Salida::ok(&a)),
         ComandoBiblioteca::Verify { appid } => {
             steam::uri(hop, &format!("steam://validate/{appid}"))
                 .map_or_else(|e| error_steam(&e), |a| Salida::ok(&a))

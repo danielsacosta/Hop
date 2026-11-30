@@ -28,6 +28,7 @@ export function respuestasDeEjemplo(): Respuestas {
     session_focus: (a) => ej.corrida(a.runId as string),
     session_log: (a) => ({ run_id: a.runId, registro: 'Hop · registro de prueba' }),
     library_reset: () => [],
+    library_downloads: accion('steam://open/downloads'),
     session_kill: (a) => ({ ...ej.corrida(a.runId as string), estado: 'forzado' }),
     bottle_reset: () => ({ bottle_id: 'game-1', version: 2 }),
     settings_get: () => ej.ajustes,

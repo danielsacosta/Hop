@@ -86,3 +86,11 @@ it('Funcionan, Recientes y No compatibles', () => {
   expect(nombres('Todos')).not.toContain('Balatro');
   expect(iniciales('daniel_acosta')).toBe('DA');
 });
+
+it('RF-05: la pausa de una descarga abre las descargas de Steam', async () => {
+  vi.useRealTimers();
+  const llamadas = usarIpcFalso();
+  montar();
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'Pausar Balatro' }));
+  expect(llamadas.some((l) => l.cmd === 'library_downloads')).toBe(true);
+});

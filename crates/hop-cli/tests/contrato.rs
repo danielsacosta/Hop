@@ -146,6 +146,11 @@ fn library_list_sin_steam_es_error_de_uso() {
 }
 
 #[test]
+fn library_downloads_sin_steam_no_esta_instalado() {
+    insta::assert_json_snapshot!(hop(&["library", "downloads"]));
+}
+
+#[test]
 fn library_set_marca_un_favorito() {
     insta::assert_json_snapshot!(hop(&["library", "set", "620", "--favorite", "true"]));
 }

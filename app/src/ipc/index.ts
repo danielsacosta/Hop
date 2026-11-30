@@ -51,6 +51,7 @@ export const ipc = {
   sessionStatus: (runId: string) => invoke<Run>('session_status', { runId }),
   sessionFocus: (runId: string) => invoke<Run>('session_focus', { runId }),
   sessionLog: (runId: string) => invoke<{ run_id: string; registro: string }>('session_log', { runId }),
+  libraryDownloads: () => invoke<AccionSteam>('library_downloads'),
   libraryReset: (appid: number) => invoke<string[]>('library_reset', { appid }),
   sessionKill: (runId: string) => invoke<Run>('session_kill', { runId }),
   bottleReset: (bottleId: string) => invoke<Bottle>('bottle_reset', { bottleId }),

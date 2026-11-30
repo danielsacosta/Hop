@@ -93,8 +93,7 @@ export function BibliotecaVista({ estado, alEvento }: { estado: EstadoBiblioteca
                       <span className={c.descargaNombre}>{j.nombre}</span>
                       <Progreso etiqueta={t.progresoDe(j.nombre)} porcentaje={j.descarga?.porcentaje ?? 0} />
                     </div>
-                    {/* RF-05: Steam no ofrece una forma de pausar una descarga desde fuera (pendiente). */}
-                    <button type="button" aria-label={t.pausar(j.nombre)} className={`glass ${c.pausa}`} disabled>
+                    <button type="button" aria-label={t.pausar(j.nombre)} className={`glass ${c.pausa}`} onClick={() => alEvento({ tipo: 'pausar' })}>
                       {Iconos.pausa}
                     </button>
                   </div>
