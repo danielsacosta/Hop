@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Route, Routes, useNavigate } from 'react-router';
 import { ipc } from './ipc';
+import { AjustesApp } from './vistas/AjustesApp';
 import { AjustesJuego } from './vistas/AjustesJuego';
 import { Biblioteca } from './vistas/Biblioteca';
 import { Detalle } from './vistas/Detalle';
@@ -9,13 +10,19 @@ import { ErrorJuego } from './vistas/Error';
 import { Bienvenida } from './vistas/Bienvenida';
 import { NoInstalados } from './vistas/NoInstalados';
 
-/// «/»: sin Steam o sin sesión va al primer arranque (V1); si no, a la biblioteca (V2).
+/// «/»: sin Steam o sin sesión va al primer arranque (V1); si no, a la biblioteca (V2) y, con
+/// «Actualizar automáticamente», instala el stack del catálogo si falta.
 function Arranque() {
   const navegar = useNavigate();
   useEffect(() => {
     ipc
       .steamStatus()
-      .then((s) => navegar(s.instalado && s.sesion ? '/biblioteca' : '/bienvenida', { replace: true }))
+      .then((s) => {
+        const listo = s.instalado && s.sesion;
+        navegar(listo ? '/biblioteca' : '/bienvenida', { replace: true });
+        // RF-40 «Actualizar automáticamente»: al abrir Hop todavía no hay juego corriendo.
+        if (listo) ipc.settingsGet().then((a) => (a.actualizar_auto ? ipc.stackInstall() : null)).catch(() => {});
+      })
       .catch(() => navegar('/bienvenida', { replace: true }));
   }, [navegar]);
   return <main aria-label="Hop" />;
@@ -33,6 +40,7 @@ export function Rutas() {
       <Route path="/juego/:appid/ajustes" element={<AjustesJuego />} />
       <Route path="/jugar/:appid" element={<Ejecucion />} />
       <Route path="/error/:appid" element={<ErrorJuego />} />
+      <Route path="/ajustes" element={<AjustesApp />} />
       <Route path="*" element={<main aria-label="Hop" />} />
     </Routes>
   );

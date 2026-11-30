@@ -217,8 +217,8 @@ impl From<Tipo> for TipoBottle {
 enum ComandoStack {
     /// Versiones instaladas de Wine y traductores.
     List,
-    /// Descarga e instala un stack inmutable.
-    Install { stack_id: String },
+    /// Descarga e instala un stack inmutable; sin id, el por defecto del catálogo (RF-40).
+    Install { stack_id: Option<String> },
 }
 
 /// Ejecuta `hop` con `args` (sin el nombre del programa).
@@ -245,6 +245,9 @@ pub fn ejecutar(args: &[String], hop: &Hop) -> Salida {
                 if verbose {
                     eprintln!("{c}: {b} de {}", t.map_or("?".into(), |t| t.to_string()));
                 }
+            };
+            let Some(stack_id) = stack_id.or_else(stacks::por_defecto) else {
+                return Salida::error(Codigo::Uso, "stack", "el catálogo no tiene stacks");
             };
             match stacks::instalar(hop, &stack_id, &mut progreso) {
                 Ok((stack, ya_estaba)) => Salida::ok(&StackInstall { stack, ya_estaba }),

@@ -45,14 +45,18 @@ pub fn stack_list(hop: State<'_, Hop>) -> R<StackList> {
         .map_err(|e| err("stack")(e.to_string()))
 }
 
+/// Sin `stack_id` instala el stack por defecto del catálogo (`stacks::por_defecto`).
 #[tauri::command]
 pub async fn stack_install(
     app: AppHandle,
     hop: State<'_, Hop>,
-    stack_id: String,
+    stack_id: Option<String>,
 ) -> R<StackInstall> {
     let hop = hop.inner().clone();
     bloqueante(move || {
+        let stack_id = stack_id
+            .or_else(stacks::por_defecto)
+            .ok_or_else(|| err("stack")("catálogo vacío".into()))?;
         let mut p = |c: &str, bytes, total| {
             let _ = app.emit(
                 "progreso",
@@ -83,13 +87,7 @@ pub async fn steam_install(
 ) -> R<AccionSteam> {
     let hop = hop.inner().clone();
     bloqueante(move || {
-        let stack = stack_id
-            .or_else(|| {
-                stacks::catalogo()
-                    .ok()
-                    .and_then(|c| c.first().map(|s| s.id.clone()))
-            })
-            .unwrap_or_default();
+        let stack = stack_id.or_else(stacks::por_defecto).unwrap_or_default();
         let mut p = |bytes, total| {
             let _ = app.emit(
                 "progreso",

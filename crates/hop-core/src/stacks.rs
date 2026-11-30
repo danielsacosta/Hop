@@ -101,6 +101,14 @@ pub fn listar(hop: &Hop) -> Result<Vec<Stack>, ErrorStack> {
     Ok(v)
 }
 
+/// El stack por defecto: el primero del catálogo. Instalarlo es «Buscar actualizaciones» de V7
+/// (RF-40); supuesto P10: el catálogo viaja con Hop y un stack nuevo es un id nuevo (Regla 4).
+pub fn por_defecto() -> Option<String> {
+    catalogo()
+        .ok()
+        .and_then(|c| c.first().map(|s| s.id.clone()))
+}
+
 /// `hop stack install`: devuelve el stack y si ya estaba.
 /// `progreso(componente, bytes, total)` informa la descarga.
 pub fn instalar(

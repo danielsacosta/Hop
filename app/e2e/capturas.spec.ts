@@ -75,3 +75,11 @@ test('V6 No compatible', async ({ page }) => {
   await lista(page);
   await expect(page).toHaveScreenshot('v6-no-compatible.png');
 });
+
+test('V7 Ajustes de la app', async ({ page }) => {
+  await page.goto('/ajustes');
+  await expect(page.getByText('daniel_acosta')).toBeVisible();
+  await expect(page.getByText('~/Library/Hop/Steam')).toBeVisible();
+  await lista(page);
+  await expect(page).toHaveScreenshot('v7-ajustes-de-la-app.png');
+});

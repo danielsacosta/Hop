@@ -34,7 +34,7 @@ export type Marca = 'favorite' | 'hidden' | 'notify';
 
 export const ipc = {
   stackList: () => invoke<StackList>('stack_list'),
-  stackInstall: (stackId: string) => invoke<StackInstall>('stack_install', { stackId }),
+  stackInstall: (stackId?: string) => invoke<StackInstall>('stack_install', { stackId }),
   steamStatus: () => invoke<SteamStatus>('steam_status'),
   steamInstall: () => invoke<AccionSteam>('steam_install', { stackId: null }),
   steamLogin: () => invoke<AccionSteam>('steam_login'),
