@@ -95,3 +95,26 @@ pub struct Conformance {
     pub stack_id: String,
     pub resultados: Vec<ResultadoPrueba>,
 }
+
+/// Una fila de `hop-results` (F16): una prueba en una corrida.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, TS)]
+pub struct FilaResultado {
+    /// Commit de Hop; vacío si la corrida no lo registró.
+    pub commit: String,
+    /// Segundos Unix del inicio de la corrida.
+    pub fecha: u64,
+    /// `L2`, `L3`, `L4` o `L5`.
+    pub nivel: String,
+    pub prueba: String,
+    pub arch: String,
+    pub stack_id: String,
+    pub estado: EstadoPrueba,
+    pub metricas: std::collections::BTreeMap<String, f64>,
+    pub run_id: String,
+}
+
+/// `hop results`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, TS)]
+pub struct Historial {
+    pub filas: Vec<FilaResultado>,
+}

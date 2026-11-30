@@ -58,6 +58,9 @@ pub struct Run {
     /// Si el exe es una sonda (`hop-probe-*`), su resultado con los oráculos aplicados (10.3).
     #[serde(default)]
     pub sonda: Option<crate::prueba::ResultadoSonda>,
+    /// Commit de Hop que hizo la corrida (F16: historial por commit); las viejas no lo traen.
+    #[serde(default)]
+    pub hop_commit: Option<String>,
 }
 
 /// Una ventana del proceso.

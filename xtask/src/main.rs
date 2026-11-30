@@ -1,11 +1,15 @@
 //! `cargo xtask schemas`: genera `schemas/` y `app/src/ipc/tipos.ts` desde `hop-model` (spec 12.2).
+//! `cargo xtask tablero`: genera el tablero estático desde `hop-results` (spec 6.2, F16).
+
+mod tablero;
 
 use std::path::Path;
 
 fn main() -> anyhow::Result<()> {
     match std::env::args().nth(1).as_deref() {
         Some("schemas") => schemas(),
-        _ => anyhow::bail!("uso: cargo xtask schemas"),
+        Some("tablero") => tablero::generar(),
+        _ => anyhow::bail!("uso: cargo xtask schemas | cargo xtask tablero"),
     }
 }
 

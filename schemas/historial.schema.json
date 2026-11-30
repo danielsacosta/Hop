@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Historial",
+  "description": "`hop results`.",
+  "type": "object",
+  "properties": {
+    "filas": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FilaResultado"
+      }
+    }
+  },
+  "required": [
+    "filas"
+  ],
+  "$defs": {
+    "EstadoPrueba": {
+      "description": "Estado de una prueba o de una feature (7.1).",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "verde",
+            "inestable",
+            "pendiente_runner",
+            "rojo"
+          ]
+        },
+        {
+          "description": "La sonda necesita un traductor que el stack no tiene (D3D12 sin D3DMetal).",
+          "type": "string",
+          "const": "sin_stack"
+        },
+        {
+          "description": "La feature no tiene sonda en una Mac de desarrollo (10.3.4).",
+          "type": "string",
+          "const": "sin_prueba_local"
+        },
+        {
+          "description": "La feature no tiene ninguna prueba, o la prueba nunca corrió.",
+          "type": "string",
+          "const": "sin_prueba"
+        }
+      ]
+    },
+    "FilaResultado": {
+      "description": "Una fila de `hop-results` (F16): una prueba en una corrida.",
+      "type": "object",
+      "properties": {
+        "arch": {
+          "type": "string"
+        },
+        "commit": {
+          "description": "Commit de Hop; vacío si la corrida no lo registró.",
+          "type": "string"
+        },
+        "estado": {
+          "$ref": "#/$defs/EstadoPrueba"
+        },
+        "fecha": {
+          "description": "Segundos Unix del inicio de la corrida.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "metricas": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "nivel": {
+          "description": "`L2`, `L3`, `L4` o `L5`.",
+          "type": "string"
+        },
+        "prueba": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "stack_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "commit",
+        "fecha",
+        "nivel",
+        "prueba",
+        "arch",
+        "stack_id",
+        "estado",
+        "metricas",
+        "run_id"
+      ]
+    }
+  }
+}

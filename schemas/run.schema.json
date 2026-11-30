@@ -49,6 +49,14 @@
       "format": "uint64",
       "minimum": 0
     },
+    "hop_commit": {
+      "description": "Commit de Hop que hizo la corrida (F16: historial por commit); las viejas no lo traen.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
     "inicio": {
       "description": "Segundos Unix.",
       "type": "integer",

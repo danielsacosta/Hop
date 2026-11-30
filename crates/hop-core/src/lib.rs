@@ -11,6 +11,7 @@ pub mod launcher;
 pub mod library;
 pub mod ports;
 pub mod profiles;
+pub mod resultados;
 pub mod scan;
 pub mod sondas;
 pub mod stacks;

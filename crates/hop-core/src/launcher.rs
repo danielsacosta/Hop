@@ -226,6 +226,7 @@ fn correr_en(
         errores: Vec::new(),
         capturas: Vec::new(),
         sonda: None,
+        hop_commit: Some(env!("HOP_COMMIT").to_string()).filter(|c| !c.is_empty()),
     };
 
     let mut h = hop.proc.spawn(&c)?;

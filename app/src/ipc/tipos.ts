@@ -91,7 +91,11 @@ capturas: Array<string>,
 /**
  * Si el exe es una sonda (`hop-probe-*`), su resultado con los oráculos aplicados (10.3).
  */
-sonda: ResultadoSonda | null, };
+sonda: ResultadoSonda | null, 
+/**
+ * Commit de Hop que hizo la corrida (F16: historial por commit); las viejas no lo traen.
+ */
+hop_commit: string | null, };
 
 export type Diagnostico = { run_id: string, appid: number, hop_version: string, 
 /**
@@ -134,6 +138,22 @@ id: string, arch: string, stack_id: string, run_id: string, covers: Array<string
 metricas: { [key in string]?: number }, detalle: string, };
 
 export type Conformance = { stack_id: string, resultados: Array<ResultadoPrueba>, };
+
+export type FilaResultado = { 
+/**
+ * Commit de Hop; vacío si la corrida no lo registró.
+ */
+commit: string, 
+/**
+ * Segundos Unix del inicio de la corrida.
+ */
+fecha: number, 
+/**
+ * `L2`, `L3`, `L4` o `L5`.
+ */
+nivel: string, prueba: string, arch: string, stack_id: string, estado: EstadoPrueba, metricas: { [key in string]?: number }, run_id: string, };
+
+export type Historial = { filas: Array<FilaResultado>, };
 
 export type FinDiagnostico = { estado: FinRun, exit_code: number | null, duracion_s: number, 
 /**

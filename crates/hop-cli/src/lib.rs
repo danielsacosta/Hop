@@ -80,6 +80,13 @@ enum Comando {
         #[arg(long)]
         linea_base: Option<std::path::PathBuf>,
     },
+    /// `hop-results` (F16): historial de pruebas por commit, lo más nuevo primero.
+    Results {
+        #[arg(long)]
+        stack: Option<String>,
+        #[arg(long, default_value_t = 200)]
+        limite: u32,
+    },
     /// Captura de pantalla y estado del proceso de una corrida.
     Capture { run_id: String },
     /// Sesión en curso.
@@ -355,6 +362,12 @@ pub fn ejecutar(args: &[String], hop: &Hop) -> Salida {
                     })
                 }
                 Err(e) => error_run(&e),
+            }
+        }
+        Some(Comando::Results { stack, limite }) => {
+            match hop_core::resultados::listar(hop, stack.as_deref(), limite) {
+                Ok(filas) => Salida::ok(&hop_model::prueba::Historial { filas }),
+                Err(e) => Salida::error(Codigo::Runtime, "results", e.to_string()),
             }
         }
         Some(Comando::Capture { run_id }) => match capture::capturar(hop, &run_id) {

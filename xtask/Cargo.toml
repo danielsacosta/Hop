@@ -1,6 +1,6 @@
 [package]
 name = "xtask"
-description = "Tareas del repo: `cargo xtask schemas` (spec 12.2)"
+description = "Tareas del repo: `cargo xtask schemas` y `cargo xtask tablero` (spec 12.2, F16)"
 edition.workspace = true
 version.workspace = true
 license.workspace = true
@@ -8,6 +8,7 @@ publish.workspace = true
 
 [dependencies]
 hop-model.workspace = true
+hop-core.workspace = true
 anyhow.workspace = true
 serde_json.workspace = true
 

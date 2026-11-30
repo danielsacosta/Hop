@@ -35,6 +35,7 @@ fn guardar(f: &HopFalso, n: u64, probe: &str, arch: &str, stack: &str, estado: E
             fps_p1: None,
             detalle: String::new(),
         }),
+        hop_commit: None,
     };
     launcher::guardar(&f.hop, &r).unwrap();
 }

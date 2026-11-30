@@ -29,6 +29,7 @@ fn corrida(stack: &str, exe: &str, codigo: i32) -> Run {
         errores: vec![],
         capturas: vec![],
         sonda: None,
+        hop_commit: None,
     }
 }
 
