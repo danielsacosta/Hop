@@ -7,7 +7,7 @@
 | O1 | Jugar un juego de Steam de Windows con un clic, sin configurar nada | El juego abre con el perfil recomendado desde «Jugar» (V2, V3) |
 | O2 | Decir la verdad sobre la compatibilidad antes de jugar | Cada juego muestra uno de los cuatro veredictos de 9.4, calculado por código determinista |
 | O3 | Predecir la compatibilidad de juegos nunca corridos | Confianza por features (9.3) para toda la biblioteca |
-| O4 | Detectar regresiones de Hop o de sus dependencias antes del usuario | Pipeline de CI de 11.5 con oráculos de 10.6 |
+| O4 | Detectar regresiones de Hop o de sus dependencias antes del usuario | Pruebas que el agente corre al desarrollar (11) con los oráculos de 10.6 |
 | O5 | Recuperarse de un fallo sin saber de Wine | La vista Error (V6) ofrece pasos ordenados que se pueden aplicar desde la app |
 | O6 | Privacidad | Telemetría solo opt-in y sin datos personales (RNF-05) |
 

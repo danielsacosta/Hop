@@ -11,7 +11,7 @@ Lema de marca: «El control que lleva tus juegos de Windows a tu Mac». Frase de
 - **hop-scan**: analiza el `.exe` sin ejecutarlo y saca el vector de features del juego (API gráfica, arquitectura, audio, input, motor, DRM…).
 - **Perfiles** (`hop-profiles`, repo aparte): un TOML por juego y por traductor, firmados y publicados como un JSON que la app descarga al abrir.
 - **Pruebas de compatibilidad** (L0 a L6): se prueban las *features* que usan los juegos, no los juegos uno por uno. Con eso se predice si un juego funciona sin haberlo corrido.
-- **Agente de pruebas**: hace el trabajo manual alrededor de las pruebas (elegir qué correr, clasificar fallos, bisect, reportar, proponer perfiles). Nunca decide si una prueba pasó.
+- **Agente de pruebas**: el mismo agente que desarrolla Hop prueba en el momento en que desarrolla (elige qué correr, clasifica fallos, hace bisect, arregla o reporta y propone perfiles). No hay CI ni pipelines. Nunca decide si una prueba pasó.
 
 ### 1.2 Usuario
 

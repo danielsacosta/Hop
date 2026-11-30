@@ -16,7 +16,7 @@
 | Oráculo | Regla determinista que decide verde o rojo (10.6) |
 | Inestable | Prueba que pasa en un reintento (10.7) |
 | Corrida (`run`) | Una ejecución de `hop run` con su `run_id`, métricas y evidencia (8.6) |
-| Agente | Orquestador de IA del producto que hace triage de pruebas (11). No confundir con las sesiones de desarrollo |
+| Agente | El agente que desarrolla Hop y corre sus pruebas mientras lo hace (11). No hay otro agente ni CI |
 | Puerta de calidad | `tools/puerta.sh` (13.5); la rápida, `tools/puerta.sh rapida` |
 | Punto de control | Prueba de punta a punta contra el código real que cierra una fase; al pasar deja la etiqueta `fase-<n>-ok` (13.6) |
 | Cobertura | Estado de cada feature de 9.2 según sus pruebas, que da `hop coverage` (7.1) |

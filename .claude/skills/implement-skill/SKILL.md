@@ -1,6 +1,6 @@
 ---
 name: implement-skill
-description: Construye y cambia el código de Hop (launcher de juegos de Steam para Mac, Rust + Tauri 2 + React) siguiendo la spec. Úsala para cualquier tarea que escriba o cambie código (features F01 a F21, correcciones del usuario, errores, pruebas, CI), para continuar una sesión o para retomarla después de una compresión de contexto.
+description: Construye y cambia el código de Hop (launcher de juegos de Steam para Mac, Rust + Tauri 2 + React) siguiendo la spec. Úsala para cualquier tarea que escriba o cambie código (features F01 a F21, correcciones del usuario, errores y pruebas), para continuar una sesión o para retomarla después de una compresión de contexto.
 ---
 
 # implement-skill
@@ -32,7 +32,7 @@ Nunca se edita `spec/` sin que el usuario lo pida. Si el canvas cambia, el usuar
 
 Resumen de 12; ante cualquier duda se lee esa sección, no se improvisa.
 
-- Workspace de Cargo: `hop-model`, `hop-scan`, `hop-oracle`, `hop-core`, `hop-cli` (binario `hop`), `hop-testing`, `hop-test-mcp` (F19) y `app/src-tauri` (`hop-app`). `probes/` es otro workspace (targets `*-pc-windows-gnu`). `agent/` es TypeScript (F19).
+- Workspace de Cargo: `hop-model`, `hop-scan`, `hop-oracle`, `hop-core`, `hop-cli` (binario `hop`), `hop-testing` y `app/src-tauri` (`hop-app`). `probes/` es otro workspace (targets `*-pc-windows-gnu`).
 - Reglas de dependencia de 12.3: `hop-scan` y `hop-oracle` son puros (sin I/O); solo `hop-core` lanza procesos, abre sockets o escribe en `HOP_HOME`; nadie depende de `hop-cli` ni de `hop-app`; `hop-testing` solo en `[dev-dependencies]`.
 - **Paridad CLI ↔ IPC** (7.3): todo comando Tauri tiene su subcomando `hop` con el mismo tipo de salida (de `hop-model`). Nunca se agrega una capacidad solo a la UI. Al agregar un comando se agregan los dos y la fila en la prueba de paridad.
 - Salida del CLI: JSON con `schema_version`; códigos 0, 2, 10, 20, 30 (7.2). Logs solo por stderr con `--verbose`.
@@ -60,7 +60,7 @@ Si no está claro si es corrección o error: si la spec ya lo dice, es error; si
 1. Leer en la spec solo lo que la feature cita (fila de 14, sus RF, las secciones de 7 a 13 que toca). Partirla en tareas de un módulo o una vista cada una y mostrarle la lista al usuario en la respuesta. Se hace la tarea que pida el prompt, o la primera si no dice.
 2. Por tarea: **prueba primero** en el nivel más bajo que la cubra (4.3), implementar lo mínimo, compilar el crate o el paquete, correr sus pruebas.
 3. Cerrar cada tarea con la **puerta rápida** del crate o de `app` (6) y su commit `feat: F<xx> resumen de la tarea`.
-4. Al cerrar la última tarea: **puerta completa**; luego comprobar el «listo cuando» de 14 tal cual y decirle al usuario si se cumple. Si la puerta completa encuentra una regresión de una tarea anterior, se arregla en un commit `fix: … (F<xx>)` antes de seguir. Si el «listo cuando» pide algo que esta Mac no puede (el Mac mini, un PC con Windows, servicios externos), se le dice qué falta y que eso queda en sus manos.
+4. Al cerrar la última tarea: **puerta completa**; luego comprobar el «listo cuando» de 14 tal cual y decirle al usuario si se cumple. Si la puerta completa encuentra una regresión de una tarea anterior, se arregla en un commit `fix: … (F<xx>)` antes de seguir. Si el «listo cuando» pide algo que esta Mac no puede (un PC con Windows, servicios externos), se le dice qué falta y que eso queda en sus manos.
 5. Si la feature es la última de su fase, se corre el **punto de control** de la fase (4.6).
 
 **Corrección o error:**
@@ -91,9 +91,10 @@ Se prueba lo que el cambio toca y la puerta cubre el resto.
 | Evento o navegación de una vista | Prueba del hook con `mockIPC` y recorrido de Playwright que pase por ahí | No |
 | Sonda (`probes/`) | Compilar sus targets; correrla con `hop run` en cada arquitectura; su fila en `probes/catalogo.toml` y la prueba L0 de `covers` (10.3.2) | Solo con mingw-w64 y stack instalados (P9) |
 | `hop coverage` o el catálogo | Snapshot del JSON con corridas falsas en `runs/`; cada estado de 7.1 aparece al menos una vez | No |
-| Workflows de `.github/` | `actionlint` si está instalado; si no, revisión del YAML | Se verifica en el próximo push, si el usuario lo hace |
 
-**Nunca** desde una sesión de desarrollo: L2, L4, L5, L6, juegos reales, la cuenta de Steam del usuario ni su `~/Library/Hop` real. Si el usuario pide probar en la app real, se usa un `HOP_HOME` temporal salvo que diga explícitamente lo contrario.
+**No hay CI, pipelines, cron ni runners** (spec 11): las pruebas las corre este agente en el momento en que desarrolla, según esta tabla y 11.1. L2 y L3 corren en esta Mac cuando el cambio toca un traductor, un stack, una sonda o el launcher, y en los puntos de control. **Solo si el usuario lo pide**: L4, L5, L6, juegos reales, la cuenta de Steam del usuario y su `~/Library/Hop` real. Si el usuario pide probar en la app real, se usa un `HOP_HOME` temporal salvo que diga explícitamente lo contrario.
+
+Ante un rojo se sigue el ciclo de 11.2: clasificar el fallo (11.4), `git bisect run` si es regresión, y arreglar o reportar con la plantilla de 11.5.
 
 Si el usuario dice «no pruebes todo» o algo parecido, vale para ese cambio: se queda la prueba que demuestra el cambio y la puerta.
 
@@ -133,7 +134,7 @@ Lo que el usuario no apruebe se salta: la feature que lo necesita se construye c
 - el mismo error sigue después de 3 intentos (4.4);
 - una pregunta de `spec/16-preguntas-abiertas.md` no se puede resolver con su supuesto sin rehacer mucho (P1 en F04 es la más probable);
 - hace falta un permiso que no se pidió al inicio;
-- lo que sigue necesita algo que esta Mac no tiene (F15 en adelante).
+- lo que sigue necesita algo que esta Mac no tiene (referencias de Windows para trazas, cuenta de Steam de pruebas, servidor de telemetría).
 
 **Cobertura de juegos.** Las sondas de F08 se construyen en el orden de 10.3.3. Desde F09, si el usuario lo aprueba, se corre `hop coverage --library` (solo lectura) y las features sin sonda se le reportan ordenadas por cuántos juegos de su biblioteca las usan. Una sonda nueva fuera de 10.3 no se escribe sin que el usuario lo pida (2).
 
@@ -197,7 +198,7 @@ Hasta que F01 cree `tools/puerta.sh` y las herramientas, la puerta de cada tarea
 - Ediciones pequeñas con `Edit`; `Write` solo para archivos nuevos o reescritos por completo.
 - Respuestas al usuario cortas: qué cambió, cómo se probó, qué no se probó.
 - Sin navegador. La app en vivo solo si el usuario la pide.
-- **Sin subagentes, workflows ni sesiones paralelas**: están bloqueados en `.claude/settings.json`. Todo el trabajo ocurre en la sesión actual. (El agente de pruebas de la sección 11 es código del producto que se construye en F19; no tiene nada que ver con esto.)
+- **Sin subagentes, workflows ni sesiones paralelas**: están bloqueados en `.claude/settings.json`. Todo el trabajo ocurre en la sesión actual. El agente de pruebas de la sección 11 es esta misma sesión: no se construye otro agente ni CI.
 
 ## 8. Convenciones de código y pruebas
 

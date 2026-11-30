@@ -23,7 +23,7 @@ Nov 29, 2026 · @Santiago Acosta
 8. [Modelo de datos: stacks, bottles, perfiles y estado local](08-modelo-de-datos.md)
 9. [hop-scan, mapa de features y compatibilidad](09-hop-scan-y-compatibilidad.md)
 10. [Metodología de pruebas de compatibilidad (L0 a L6)](10-metodologia-de-pruebas.md)
-11. [Agente de pruebas y CI](11-agente-de-pruebas-y-ci.md)
+11. [Agente de pruebas](11-agente-de-pruebas.md)
 12. [Arquitectura de código](12-arquitectura-de-codigo.md)
 13. [Estrategia de pruebas del código](13-estrategia-de-pruebas-del-codigo.md)
 14. [Fases y features](14-fases.md)

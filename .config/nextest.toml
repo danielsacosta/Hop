@@ -4,11 +4,11 @@ slow-timeout = { period = "30s", terminate-after = 4 }
 # L1 se corre aparte con --profile l1.
 default-filter = "not test(/^l1_/)"
 
-[profile.ci]
+[profile.puerta]
 fail-fast = false
 default-filter = "not test(/^l1_/)"
 
-[profile.ci.junit]
+[profile.puerta.junit]
 path = "junit.xml"
 
 [profile.l1]

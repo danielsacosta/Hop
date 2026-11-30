@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Resume las pruebas fallidas desde los reportes JUnit: origen, suite, prueba y las primeras líneas útiles
 # del error. Evita leer logs completos (implement-skill, sección 6).
-# Lee target/nextest/*/junit.xml (perfil ci de nextest) y app/test-results/**/*.xml (Vitest y Playwright
+# Lee target/nextest/*/junit.xml (perfil puerta de nextest) y app/test-results/**/*.xml (Vitest y Playwright
 # con reporter junit). Uso: tools/fallas.sh [rust|ui]   (LINEAS=6 por defecto)
 set -euo pipefail
 

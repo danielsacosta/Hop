@@ -18,10 +18,10 @@ hop-core también incluye, **(decisión de la spec)**, los módulos `steam` (ins
 
 | Servicio | Qué es |
 | --- | --- |
-| `hop-profiles` | Repo de GitHub con un perfil TOML por juego y por traductor. Su CI lo valida contra un JSON Schema, lo firma y lo publica como un solo JSON en GitHub Pages. La app lo descarga al abrir. El agente solo propone cambios por PR |
-| `hop-results` | Postgres (Supabase o Neon) con cada corrida de prueba: commit, stack, prueba, veredicto, métricas y enlaces a evidencia. Capturas y logs en almacenamiento S3-compatible (Cloudflare R2) |
+| `hop-profiles` | Repo de GitHub con un perfil TOML por juego y por traductor. Al cambiarlo, el agente lo valida contra el JSON Schema y lo firma con `cargo xtask perfiles`; publicarlo como un solo JSON en GitHub Pages es un push del usuario. La app lo descarga al abrir. El agente propone cambios como commits que el usuario revisa |
+| `hop-results` | SQLite local (`results.db` junto a `runs/`) con cada corrida de prueba: commit, stack, prueba, veredicto, métricas y ruta a la evidencia. Capturas y logs quedan en `runs/` |
 | `hop-telemetry` | API pequeña que recibe reportes opt-in: juego, perfil, versión del stack, veredicto del oráculo y FPS. Nunca guarda nombre de usuario de Steam ni rutas personales |
-| Tablero | Sitio estático en GitHub Pages con compatibilidad y FPS por commit |
+| Tablero | Página estática que genera `cargo xtask tablero` desde `hop-results`, con compatibilidad y FPS por commit |
 
 ### 6.3 Tecnologías
 
@@ -41,7 +41,6 @@ hop-core también incluye, **(decisión de la spec)**, los módulos `steam` (ins
 | Comparar imágenes | dssim (SSIM) | Tolera pequeñas diferencias entre traductores |
 | Capturas | ScreenCaptureKit | Captura la ventana del juego sin enfocarla |
 | Pruebas de UI | Playwright + `mockIPC` de Tauri | `tauri-driver` no funciona en macOS |
-| CI | GitHub Actions: runners macOS arm64 + Mac mini M4 self-hosted | Lo rápido en la nube; lo gráfico en GPU real |
-| Resultados | Postgres (Supabase o Neon), Cloudflare R2 | Historial por commit y evidencia consultable |
-| Tablero | Sitio estático en GitHub Pages | Sin servidor |
-| Agente | Claude Agent SDK + servidor MCP `hop-test` | Orquesta, diagnostica y reporta (11) |
+| Resultados | SQLite local | Historial por commit sin servicios ni servidores |
+| Tablero | HTML estático generado en local | Sin servidor ni despliegue |
+| Agente | El agente que desarrolla Hop, con la skill `implement-skill` | Prueba mientras desarrolla, sin CI (11) |

@@ -6,7 +6,7 @@ Decisiones tomadas:
 
 | Tema | Decisión |
 | --- | --- |
-| Repositorio | Un repo `hop` con un workspace de Cargo, la app Tauri, las sondas y el agente. `hop-profiles` es otro repo |
+| Repositorio | Un repo `hop` con un workspace de Cargo, la app Tauri y las sondas. `hop-profiles` es otro repo |
 | Núcleo | Toda la lógica en crates de biblioteca; el CLI y la app Tauri son adaptadores finos sobre `hop-core` |
 | Efectos | Puertos (traits) para procesos, sistema de archivos, reloj, red, captura y Steam; implementaciones reales en `hop-core`, fakes en `hop-testing` |
 | Dobles de prueba | Fakes escritos a mano; sin librerías de mocks |
@@ -35,16 +35,15 @@ Decisiones tomadas:
 hop/
 ├── Cargo.toml                    workspace (crates/* y app/src-tauri)
 ├── rust-toolchain.toml
-├── .config/nextest.toml          perfiles default, ci (JUnit) y l1
+├── .config/nextest.toml          perfiles default, puerta (JUnit) y l1
 ├── crates/
 │   ├── hop-model/                tipos compartidos: ids, Stack, Bottle, Profile, Feature, Verdict, Run, salidas del CLI; JSON Schema (schemars)
 │   ├── hop-scan/                 pe, engine, drm, features (9.1); puro: sin tokio, sin red, sin escribir disco
 │   ├── hop-oracle/               oráculos de 10.6 (SSIM con dssim, entropía, frames, memoria, patrones err:) + oracles.toml; puro
 │   ├── hop-core/                 library, steam, stacks, bottles, profiles, launcher, metrics, capture, state, telemetry
 │   ├── hop-cli/                  binario `hop` (clap): parsea, llama a hop-core, imprime JSON, sale con 7.2
-│   ├── hop-testing/              fakes de los puertos, constructores de datos y fixtures compartidos
-│   └── hop-test-mcp/             (F19) servidor MCP hop-test sobre el CLI
-├── xtask/                        `cargo xtask schemas`: genera schemas/ y app/src/ipc/tipos.ts desde hop-model
+│   └── hop-testing/              fakes de los puertos, constructores de datos y fixtures compartidos
+├── xtask/                        `cargo xtask schemas` (schemas/ y app/src/ipc/tipos.ts), `perfiles` (valida y firma) y `tablero` (F16)
 ├── app/
 │   ├── src-tauri/                crate hop-app: comandos Tauri = adaptador fino sobre hop-core (7.3)
 │   ├── src/
@@ -58,24 +57,22 @@ hop/
 │   ├── e2e/                      Playwright con mockIPC (13.3)
 │   └── package.json
 ├── probes/                       workspace aparte: sondas hop-probe (crate windows), targets windows-gnu; catalogo.toml (10.3.2)
-├── agent/                        (F19) orquestador con Claude Agent SDK
 ├── schemas/                      JSON Schema generados (perfil, run, probe-result, salidas del CLI)
-├── traces/                       manifiestos de trazas (los binarios van a R2)
-├── scripts/                      solo scripts de juego de L5: <appid>.toml (11.5); el agente escribe aquí
-├── tools/                        puerta.sh, fallas.sh y utilidades de desarrollo; el agente no las toca
+├── traces/                       manifiestos de trazas (los binarios quedan fuera del repo)
+├── scripts/                      solo scripts de juego de L5: <appid>.toml (11.6)
+├── tools/                        puerta.sh, fallas.sh, control-fase<n>.sh y utilidades de desarrollo
 ├── fixtures/                     corpus de exe, VDF/ACF de ejemplo, profiles.json de prueba
-├── dashboard/                    (F16) sitio estático del tablero
-└── .github/workflows/            11.8
+└── dashboard/                    (F16) plantilla del tablero estático
 ```
 
-`scripts/` es del canvas (11.4: el agente puede abrir PR ahí), por eso las utilidades viven en `tools/` y no se mezclan.
+`scripts/` guarda solo scripts de juego (11.6); las utilidades viven en `tools/` y no se mezclan. No hay `.github/workflows/`: no hay CI (11).
 
 ### 12.3 Reglas de dependencia
 
 ```
 hop-model ← hop-scan, hop-oracle
 hop-model, hop-scan, hop-oracle ← hop-core
-hop-core ← hop-cli, hop-app (src-tauri), hop-test-mcp (vía CLI, no como crate)
+hop-core ← hop-cli, hop-app (src-tauri)
 hop-testing → solo en [dev-dependencies]
 ```
 
@@ -83,7 +80,7 @@ hop-testing → solo en [dev-dependencies]
 - `hop-scan` y `hop-oracle` no hacen I/O: reciben bytes o rutas ya leídas por `hop-core`.
 - La UI (`app/src`) solo habla con `app/src/ipc/`; ninguna vista llama a `invoke` directo.
 - `hop-core` es la única pieza que lanza procesos, abre sockets o escribe en `HOP_HOME` (6.1, RNF-02).
-- El agente nunca enlaza `hop-core`: usa el CLI (11.3).
+- El agente de pruebas nunca enlaza `hop-core`: usa el CLI y `tools/` (11.2).
 
 ### 12.4 hop-core por dentro
 
@@ -115,7 +112,6 @@ Puertos (`hop_core::ports`): `Proc` (lanzar y vigilar procesos), `Fs` (raíz en 
 - Sin gestor de estado global: cada hook consulta `ipc/` y se suscribe a eventos.
 - Textos solo desde `textos/es.ts`; nada de cadenas visibles sueltas en los componentes.
 
-### 12.6 Sondas y agente
+### 12.6 Sondas
 
 - `probes/` es otro workspace de Cargo (no se compila en la puerta normal). Cada sonda es un binario `hop-probe-<id>` que implementa 10.3 con el crate `windows`. Se compila con `cargo build --target {x86_64,i686}-pc-windows-gnu` y necesita mingw-w64 (P9).
-- `agent/` es un paquete TypeScript con el Claude Agent SDK. El servidor MCP `hop-test` vive en `crates/hop-test-mcp` y solo expone las herramientas de 11.3; el agente no recibe herramientas de shell ni de archivos.

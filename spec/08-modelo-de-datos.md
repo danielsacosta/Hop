@@ -53,7 +53,7 @@ vsync = true
 paths = ["%APPDATA%/Supergiant Games/Hades"]
 ```
 
-- Esquema: `schemas/profile.schema.json`, generado desde los tipos de `hop-model`. `hop-profiles` lo usa en su CI.
+- Esquema: `schemas/profile.schema.json`, generado desde los tipos de `hop-model`. `cargo xtask perfiles` lo usa para validar los perfiles antes de firmarlos.
 - Distribución: `hop-profiles` publica `profiles.json` (todas las capas base y de juego) más su firma en GitHub Pages. La app lo descarga al abrir, verifica la firma con la clave pública incluida en el binario y lo guarda en caché (RF-50, RNF-07).
 - Capa de usuario: `~/Library/Hop/profiles/user/<appid>.toml`. «Restablecer ajustes» la borra.
 - `hop profile resolve` devuelve el resultado y, por cada clave, de qué capa vino.
@@ -88,4 +88,4 @@ Migraciones versionadas y nunca destructivas.
 
 ### 8.6 Corrida (`run.json`)
 
-`run_id`, comando, `appid` o sonda, `stack_id`, `bottle_id`, perfil resuelto, inicio, fin, `exit_code`, frametimes (o ruta), memoria muestreada, eventos del log, capturas, y el veredicto de cada oráculo aplicado (10.6). Es lo que se sube a `hop-results`.
+`run_id`, comando, `appid` o sonda, `stack_id`, `bottle_id`, perfil resuelto, inicio, fin, `exit_code`, frametimes (o ruta), memoria muestreada, eventos del log, capturas, y el veredicto de cada oráculo aplicado (10.6). Es lo que se guarda en `hop-results`.

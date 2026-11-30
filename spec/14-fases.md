@@ -6,7 +6,7 @@ Las Fases 1 y 3 a 7 son el «orden de construcción» del canvas (F1 a F6 de la 
 
 | Id | Feature | Listo cuando |
 | --- | --- | --- |
-| F01 | Workspace, app Tauri vacía, puerta y CI de push | `tools/puerta.sh` sale 0 en local; la app abre una ventana negra de 1280 × 800; workflow de push corre L0 en GitHub Actions macOS arm64 |
+| F01 | Workspace, app Tauri vacía y puerta | `tools/puerta.sh` sale 0 en local; la app abre una ventana negra de 1280 × 800 |
 
 ### Fase 1 · Base del harness (canvas F1)
 
@@ -35,14 +35,14 @@ Las Fases 1 y 3 a 7 son el «orden de construcción» del canvas (F1 a F6 de la 
 
 | Id | Feature | Listo cuando |
 | --- | --- | --- |
-| F15 | L2: suites de Wine contra DXVK y DXMT | Corren en el Mac mini con resultados por prueba |
-| F16 | `hop-results` y tablero | El tablero en GitHub Pages muestra resultados por commit |
+| F15 | L2: suites de Wine contra DXVK y DXMT | Corren en esta Mac con resultados por prueba |
+| F16 | `hop-results` local y tablero | `cargo xtask tablero` genera la página estática con resultados por commit |
 
 ### Fase 4 · Trazas (canvas F3)
 
 | Id | Feature | Listo cuando |
 | --- | --- | --- |
-| F17 | L4 con apitrace | 5 trazas de motores distintos con referencia de Windows; L4 corre en cada merge |
+| F17 | L4 con apitrace | 5 trazas de motores distintos con referencia de Windows; L4 corre en esta Mac cuando el usuario lo pide |
 
 ### Fase 5 · hop-scan y mapa (canvas F4)
 
@@ -54,15 +54,15 @@ Las Fases 1 y 3 a 7 son el «orden de construcción» del canvas (F1 a F6 de la 
 
 | Id | Feature | Listo cuando |
 | --- | --- | --- |
-| F19 | `hop-test` MCP, agente y CI de PR, merge y nightly | El nightly termina con un resumen del agente y cada regresión trae su bisect |
+| F19 | Triage del agente: `tools/impacto.sh` (pruebas que cubren lo tocado) y `tools/bisect.sh` | Ante un rojo, el agente lo clasifica (11.4) y cada regresión trae su primer commit malo |
 
 ### Fase 7 · Exploración y telemetría (canvas F6)
 
 | Id | Feature | Listo cuando |
 | --- | --- | --- |
-| F20 | `explore_game` y scripts de L5 | 15 juegos tienen script grabado por el agente |
+| F20 | Scripts de L5 (11.6) | 15 juegos tienen script grabado por el agente, con permiso del usuario |
 | F21 | Telemetría opt-in (RF-53) y `hop-telemetry` | La telemetría alimenta el mapa |
 
 Cada fase cierra con su **punto de control** (13.6): una prueba de punta a punta contra el código real. Una fase no está cerrada hasta que su punto de control da verde, y la siguiente no empieza antes.
 
-Requisitos fuera de esta Mac (Mac mini M4 self-hosted, PC con Windows para trazas, Supabase o Neon, R2, cuenta de Steam de pruebas) los consigue el usuario; al llegar a una feature que los necesita, la sesión le dice qué falta.
+Requisitos fuera de esta Mac (PC con Windows para las referencias de trazas, cuenta de Steam de pruebas, servidor de `hop-telemetry`) los consigue el usuario; al llegar a una feature que los necesita, la sesión le dice qué falta.

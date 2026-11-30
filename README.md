@@ -111,7 +111,7 @@ Después Hop lee `libraryfolders.vdf` y los `appmanifest_*.acf`, y muestra tus j
 
 ```mermaid
 flowchart LR
-    PR["PR en hop-profiles<br/>(persona o agente)"] --> CI["CI: valida contra<br/>JSON Schema"] --> SIGN["firma y publica<br/>profiles.json"] --> PAGES["GitHub Pages"]
+    CAMBIO["cambio en hop-profiles<br/>(persona o agente)"] --> VAL["cargo xtask perfiles:<br/>valida y firma"] --> PAGES["push a GitHub Pages"]
     PAGES -->|al abrir la app| APP["Hop verifica la firma<br/>y guarda en caché"]
 ```
 
@@ -161,12 +161,12 @@ Cuatro reglas: **(1)** pasa o falla lo decide código determinista, nunca una pe
 
 | Nivel | Qué prueba | Dónde | Cuándo |
 | --- | --- | --- | --- |
-| **L0** Unitarias | Lógica de Rust, parsers de Steam, perfiles, hop-scan contra un corpus de exe; interfaz con `mockIPC` | GitHub Actions macOS arm64 | Cada push |
-| **L1** Integración | Crear un bottle, lanzar un exe de consola, logs, exit code, limpieza | GitHub Actions macOS arm64 | Cada push |
-| **L2** Conformance | Suites de Wine para d3d8, d3d9, d3d10core, d3d11 y dxgi contra cada traductor | Mac mini M4 | Cada PR |
-| **L3** Sondas | Exe de Windows propios y deterministas (gráficos, audio, input, video, CPU y runtime de Visual C++) en 32 y 64 bits | Mac mini M4 | Cada PR |
-| **L4** Trazas | Replay con apitrace de escenas de juegos reales contra referencias de Windows | Mac mini M4 | Cada merge |
-| **L5** Juegos reales | Oráculo genérico sobre 15 a 20 juegos representativos | Mac mini M4 | Cada noche |
+| **L0** Unitarias | Lógica de Rust, parsers de Steam, perfiles, hop-scan contra un corpus de exe; interfaz con `mockIPC` | Esta Mac | Cada tarea (puerta) |
+| **L1** Integración | Crear un bottle, lanzar un exe de consola, logs, exit code, limpieza | Esta Mac, con stack | Al tocar Wine, bottles o launcher |
+| **L2** Conformance | Suites de Wine para d3d8, d3d9, d3d10core, d3d11 y dxgi contra cada traductor | Esta Mac | Al tocar un traductor o un stack |
+| **L3** Sondas | Exe de Windows propios y deterministas (gráficos, audio, input, video, CPU y runtime de Visual C++) en 32 y 64 bits | Esta Mac | Al tocar una sonda, un stack o el launcher |
+| **L4** Trazas | Replay con apitrace de escenas de juegos reales contra referencias de Windows | Esta Mac | Cuando el usuario lo pide |
+| **L5** Juegos reales | Oráculo genérico sobre 15 a 20 juegos representativos | Esta Mac, con cuenta de pruebas | Cuando el usuario lo pide |
 | **L6** Telemetría | Reportes opt-in de usuarios con el mismo oráculo | Equipos de usuarios | Continuo |
 
 Las **sondas** (`hop-probe`) renderizan 300 frames de calentamiento y 600 medidos de una escena fija con semilla fija. Luego leen el frame 600, calculan su hash y escriben un `probe-result.json` con FPS p50, 1 % low y frametimes.
@@ -188,16 +188,18 @@ Una prueba que pasa en un reintento queda marcada como **inestable**. Si sale in
 
 ## Agente de pruebas
 
-Un agente de IA (Claude Agent SDK) hace el trabajo manual alrededor de las pruebas: **elige** qué correr según lo que cambió, **clasifica** cada fallo (regresión, inestable, infraestructura o del juego), **aísla** el commit culpable con `git bisect` y **reporta** con evidencia (`run_id`, capturas, diferencia de frames, líneas del log). También propone arreglos de perfil por PR.
+No hay CI, pipelines, cron ni servidores de pruebas. Las pruebas las corre el mismo agente que desarrolla Hop, en el momento en que desarrolla: **elige** solo las pruebas que cubren lo que cambió (`hop coverage` y los `covers` de cada prueba), las **corre** con `hop` y los scripts de `tools/`, **clasifica** cada fallo (regresión, inestable, entorno, del juego o límite del stack), **aísla** el commit culpable con `git bisect` y **arregla** o reporta con evidencia (`run_id`, capturas, diferencia de frames, líneas del log).
 
-Sus límites están en el diseño, no en la buena voluntad:
+| Momento | Qué corre |
+| --- | --- |
+| Cada tarea | Las pruebas de lo tocado y la puerta rápida |
+| Cada feature | La puerta completa |
+| Cada fase | Su punto de control de punta a punta |
+| Cuando lo pides | Trazas, juegos reales, una versión nueva de Wine o de macOS |
 
-- No tiene shell. Solo usa las 12 herramientas del servidor MCP `hop-test`, que por dentro llaman al CLI `hop`.
-- **Nunca decide si una prueba pasó**, nunca hace merge y nunca toca oráculos, umbrales ni pruebas existentes.
-- Solo puede abrir PR en `hop-profiles` y en `scripts/` (los scripts de juego que repite L5).
-- Tiene un presupuesto fijo por corrida (45 min y un tope de tokens). Si no encuentra la causa, lo dice.
-
-Un cambio se puede mergear cuando L0 a L4 están en verde y ningún oráculo de rendimiento reporta una caída de más del 10 %.
+- **Nunca decide si una prueba pasó**: lo deciden los oráculos. Nunca toca oráculos, umbrales ni pruebas existentes para que algo pase.
+- Trabaja en un `HOP_HOME` temporal; tu cuenta de Steam y los juegos reales solo se usan si lo pides.
+- Prueba solo lo que el cambio toca para no gastar de más. Si no encuentra la causa, lo dice.
 
 ## CLI `hop`
 
@@ -224,11 +226,9 @@ hop/
 │   ├── hop-oracle/     oráculos deterministas + oracles.toml (sin I/O)
 │   ├── hop-core/       núcleo: Steam, stacks, bottles, perfiles, launcher, métricas
 │   ├── hop-cli/        binario `hop`
-│   ├── hop-testing/    fakes de procesos, disco, reloj, red y captura
-│   └── hop-test-mcp/   servidor MCP del agente
+│   └── hop-testing/    fakes de procesos, disco, reloj, red y captura
 ├── app/                Tauri 2 (src-tauri) + React (src) + Playwright (e2e)
 ├── probes/             sondas de Windows (x86_64 e i686-pc-windows-gnu)
-├── agent/              orquestador del agente de pruebas
 ├── schemas/ fixtures/ traces/ scripts/ tools/ dashboard/
 └── spec/               especificación completa y diseño exportado
 ```
@@ -245,13 +245,13 @@ hop/
 
 | Fase | Contenido | Features |
 | --- | --- | --- |
-| 0 · Base | Workspace, app vacía, puerta de calidad, CI de push | F01 |
+| 0 · Base | Workspace, app vacía, puerta de calidad | F01 |
 | 1 · Harness | CLI, stacks, bottles, launcher, hop-scan, perfiles, las 9 sondas iniciales y `hop coverage` | F02–F08 |
 | 2 · App usable | Steam integrado y las 8 vistas de la interfaz | F09–F14 |
-| 3 · Conformance | Suites de Wine en L2, `hop-results` y tablero | F15–F16 |
+| 3 · Conformance | Suites de Wine en L2, `hop-results` local y tablero | F15–F16 |
 | 4 · Trazas | L4 con apitrace | F17 |
 | 5 · Mapa | Confianza y veredictos calculados en la interfaz | F18 |
-| 6 · Agente | Triage automático en PR, merge y nightly | F19 |
+| 6 · Agente | Triage del agente: pruebas por impacto, clasificación y bisect | F19 |
 | 7 · Exploración | Scripts de juego grabados por el agente y telemetría | F20–F21 |
 
 Riesgos que hay que resolver antes de la v1: la licencia de D3DMetal (mientras tanto, Hop solo lo detecta si ya lo instalaste), el cumplimiento de las licencias LGPL, zlib y Apache 2.0 en un bundle firmado, y las preguntas abiertas de [spec/16-preguntas-abiertas.md](spec/16-preguntas-abiertas.md).
@@ -286,7 +286,7 @@ Cada tarea cierra con la puerta rápida de su crate (`tools/puerta.sh rapida <cr
 | Datos y perfiles | [spec/08-modelo-de-datos.md](spec/08-modelo-de-datos.md) |
 | Compatibilidad | [spec/09-hop-scan-y-compatibilidad.md](spec/09-hop-scan-y-compatibilidad.md) |
 | Pruebas | [spec/10-metodologia-de-pruebas.md](spec/10-metodologia-de-pruebas.md) · [spec/13-estrategia-de-pruebas-del-codigo.md](spec/13-estrategia-de-pruebas-del-codigo.md) |
-| Agente y CI | [spec/11-agente-de-pruebas-y-ci.md](spec/11-agente-de-pruebas-y-ci.md) |
+| Agente de pruebas | [spec/11-agente-de-pruebas.md](spec/11-agente-de-pruebas.md) |
 
 ## Licencia
 

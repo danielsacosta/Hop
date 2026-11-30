@@ -26,7 +26,7 @@ Fuente de las secciones 6, 7, 9, 10 y 11. Ya están pasadas a la spec; se leen s
 | --- | --- | --- |
 | A · Arquitectura y tecnologías | [ingenieria/A-arquitectura.html](ingenieria/A-arquitectura.html) | 6, 7, 15 |
 | B · Metodología de pruebas | [ingenieria/B-pruebas.html](ingenieria/B-pruebas.html) | 9, 10 |
-| C · Agente de pruebas y CI | [ingenieria/C-agente.html](ingenieria/C-agente.html) | 11, 14 |
+| C · Agente de pruebas (sus disparadores, CI y servidor MCP no aplican: ver 11) | [ingenieria/C-agente.html](ingenieria/C-agente.html) | 11, 14 |
 
 Los archivos son el código Design Component del canvas: marcado con estilos inline, una `<helmet>` con fuentes y la clase `.glass`, y al final un `<script data-dc-script>` con los datos de ejemplo y la lógica de estados (chips, interruptores). `{{valor}}` son huecos que llena ese script; `<sc-for>` repite filas. No se abren en el navegador: se leen como texto (4 a 21 KB cada uno).
 

@@ -20,7 +20,7 @@ if [[ "${1:-}" == "rapida" ]]; then
   else
     paso "cargo fmt";     cargo fmt -p "$objetivo" --check
     paso "cargo clippy";  cargo clippy -p "$objetivo" --all-targets --quiet -- -D warnings
-    paso "cargo nextest"; cargo nextest run -p "$objetivo" --profile ci --no-fail-fast --status-level fail --final-status-level fail
+    paso "cargo nextest"; cargo nextest run -p "$objetivo" --profile puerta --no-fail-fast --status-level fail --final-status-level fail
   fi
   printf '\n✓ Puerta rápida en verde (%s)\n' "$objetivo"
   exit 0
@@ -28,7 +28,7 @@ fi
 
 paso "cargo fmt";      cargo fmt --all --check
 paso "cargo clippy";   cargo clippy --workspace --all-targets --quiet -- -D warnings
-paso "cargo nextest";  cargo nextest run --workspace --profile ci --no-fail-fast --status-level fail --final-status-level fail
+paso "cargo nextest";  cargo nextest run --workspace --profile puerta --no-fail-fast --status-level fail --final-status-level fail
 paso "typecheck";      npm --prefix app run --silent typecheck
 paso "lint";           npm --prefix app run --silent lint
 paso "vitest";         npm --prefix app test --silent -- --run

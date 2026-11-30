@@ -11,14 +11,14 @@ Fuente: hoja B del canvas. Esta sección define cómo Hop prueba la compatibilid
 
 ### 10.2 Niveles
 
-| Nivel | Nombre | Qué prueba | Dónde corre | Cuándo | Tiempo máximo |
+| Nivel | Nombre | Qué prueba | Dónde corre | Cuándo (11.1) | Tiempo máximo |
 | --- | --- | --- | --- | --- | --- |
-| L0 | Unitarias | Lógica de Rust: perfiles, VDF y ACF de Steam, elección de traductor, hop-scan contra un corpus de exe. UI con `mockIPC` | GitHub Actions, macOS arm64 | Cada push | 3 min |
-| L1 | Integración | Crear un bottle, lanzar un exe de consola, leer logs, exit code y limpieza | GitHub Actions, macOS arm64 | Cada push | 10 min |
-| L2 | Conformance | Suites de Wine para d3d8, d3d9, d3d10core, d3d11 y dxgi, contra cada traductor del stack | Mac mini M4 | Cada PR | 30 min |
-| L3 | Sondas | hop-probe: gráficos, audio, input, video y CPU, en 32 y 64 bits | Mac mini M4 | Cada PR | 20 min |
-| L4 | Trazas | Replay con apitrace de juegos reales; frames contra referencia de Windows | Mac mini M4 | Cada merge a main | 45 min |
-| L5 | Juegos reales | Oráculo genérico sobre 15 a 20 juegos representativos; una vez por semana, toda la biblioteca de pruebas | Mac mini M4 | Cada noche | 3 h |
+| L0 | Unitarias | Lógica de Rust: perfiles, VDF y ACF de Steam, elección de traductor, hop-scan contra un corpus de exe. UI con `mockIPC` | Esta Mac | Cada tarea (puerta) | 3 min |
+| L1 | Integración | Crear un bottle, lanzar un exe de consola, leer logs, exit code y limpieza | Esta Mac, con stack instalado | Al tocar Wine, bottles o launcher, y en los puntos de control | 10 min |
+| L2 | Conformance | Suites de Wine para d3d8, d3d9, d3d10core, d3d11 y dxgi, contra cada traductor del stack | Esta Mac | Al tocar un traductor o un stack, y en los puntos de control | 30 min |
+| L3 | Sondas | hop-probe: gráficos, audio, input, video y CPU, en 32 y 64 bits | Esta Mac | Al tocar una sonda, un stack o el launcher, y en los puntos de control | 20 min |
+| L4 | Trazas | Replay con apitrace de juegos reales; frames contra referencia de Windows | Esta Mac | Cuando el usuario lo pide y en el punto de control de la Fase 4 | 45 min |
+| L5 | Juegos reales | Oráculo genérico sobre 15 a 20 juegos representativos; una vez por semana, toda la biblioteca de pruebas | Esta Mac, con la cuenta de Steam de pruebas | Solo cuando el usuario lo pide | 3 h |
 | L6 | Telemetría | Reportes opt-in de usuarios con el mismo oráculo genérico | Equipos de usuarios | Continuo | — |
 
 ### 10.3 Sondas sintéticas: hop-probe
@@ -68,7 +68,7 @@ Cada sonda se compila para x86_64 e i686 y se corre en las dos (salvo `gfx.d3d12
 
 #### 10.3.2 Catálogo de pruebas
 
-`probes/catalogo.toml` lista cada sonda con su id, nivel (`L3`), arquitecturas y `covers`. Es la fuente de `hop coverage` (7.1) y de `select_tests` del agente (11.3). Una prueba L0 verifica que el `covers` que escribe cada sonda en su `probe-result.json` coincide con el del catálogo; si no coincide, falla.
+`probes/catalogo.toml` lista cada sonda con su id, nivel (`L3`), arquitecturas y `covers`. Es la fuente de `hop coverage` (7.1) y de lo que el agente elige correr (11.2). Una prueba L0 verifica que el `covers` que escribe cada sonda en su `probe-result.json` coincide con el del catálogo; si no coincide, falla.
 
 #### 10.3.3 Orden de construcción por frecuencia
 
@@ -102,10 +102,10 @@ Las sondas de gráficos, `cpu.avx2`, `runtime.vcrun` y `video.mf` se validan com
 | --- | --- | --- |
 | 1 · Grabar en Windows | Una vez | Se juegan 60 a 120 s con apitrace en un PC con Windows y GPU real |
 | 2 · Referencia | Una vez | Se repite la traza en Windows y se guardan los frames de control |
-| 3 · Replay en Hop | Cada merge | `d3dretrace.exe` corre dentro de un bottle con el stack que se prueba |
-| 4 · Comparar | Cada merge | Cada frame de control contra su referencia, más los frametimes |
+| 3 · Replay en Hop | Al correr L4 | `d3dretrace.exe` corre dentro de un bottle con el stack que se prueba |
+| 4 · Comparar | Al correr L4 | Cada frame de control contra su referencia, más los frametimes |
 
-Cada traza se guarda con un manifiesto: juego, motor, API, frames de control y features que cubre. Una traza de más de 2 GB se recorta a una escena de 60 s. Los binarios de trazas no van en git (R2); el repo guarda solo manifiestos en `traces/`.
+Cada traza se guarda con un manifiesto: juego, motor, API, frames de control y features que cubre. Una traza de más de 2 GB se recorta a una escena de 60 s. Los binarios de trazas no van en git (quedan en una carpeta local fuera del repo); el repo guarda solo manifiestos en `traces/`.
 
 ### 10.5 Juegos representativos (L5)
 
@@ -124,7 +124,7 @@ Uno o dos por cada combinación de motor y API, para que cada feature del mapa t
 
 ### 10.6 Oráculos y umbrales
 
-Valores iniciales. Se calibran con las primeras 4 semanas de datos y desde entonces **solo los cambia una persona en un PR**.
+Valores iniciales. Se calibran con las primeras 4 semanas de datos y desde entonces **solo los cambia el usuario, o el agente cuando el usuario lo pide**.
 
 | Oráculo | Verde si… | Aplica a |
 | --- | --- | --- |
@@ -142,4 +142,4 @@ Los umbrales viven en un solo archivo versionado (`oracles.toml`, 12.2), nunca r
 
 ### 10.7 Pruebas inestables
 
-Si una prueba falla, se repite 2 veces. Si pasa en un reintento, queda marcada como **inestable**, no bloquea el merge y se reporta. Si sale inestable 3 veces en 7 días, entra en **cuarentena** hasta que alguien la arregle.
+Si una prueba falla, se repite 2 veces. Si pasa en un reintento, queda marcada como **inestable**, no bloquea el cambio y se reporta. Si sale inestable 3 veces en 7 días, entra en **cuarentena** hasta que alguien la arregle.

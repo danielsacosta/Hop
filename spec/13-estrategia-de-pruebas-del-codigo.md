@@ -1,12 +1,12 @@
 ## 13. Estrategia de pruebas del código
 
-Esta sección dice cómo se automatizan, en el código, los niveles L0 y L1 de 10.2 y las pruebas de interfaz, que son las que corren en una sesión de desarrollo. L2 a L6 se definen en 10 y corren en el Mac mini y en CI (11.8).
+Esta sección dice cómo se automatizan, en el código, los niveles L0 y L1 de 10.2 y las pruebas de interfaz, que son las que corren en una sesión de desarrollo. L2 a L6 se definen en 10 y los corre el agente según 11.1. No hay CI.
 
 Stack:
 
 | Herramienta | Para qué |
 | --- | --- |
-| cargo-nextest | Runner de todas las pruebas de Rust; perfil `ci` escribe JUnit en `target/nextest/ci/junit.xml` |
+| cargo-nextest | Runner de todas las pruebas de Rust; perfil `puerta` escribe JUnit en `target/nextest/puerta/junit.xml` |
 | insta | Snapshots de salidas JSON del CLI, perfiles resueltos y salida de hop-scan |
 | proptest | Parsers (VDF, ACF, TOML), resolución de capas y cálculo de confianza |
 | Vitest + Testing Library + jsdom | Vistas y hooks de la UI con `mockIPC` |
@@ -46,11 +46,11 @@ Corre solo si hay un stack instalado en la máquina (`HOP_L1_STACK=<stack_id>`);
 
 ### 13.5 Puerta de calidad
 
-`tools/puerta.sh`, local y en CI, en este orden, y falla en el primero que falle:
+`tools/puerta.sh`, en local, en este orden, y falla en el primero que falle:
 
 1. `cargo fmt --all --check`
 2. `cargo clippy --workspace --all-targets -- -D warnings`
-3. `cargo nextest run --workspace --profile ci`
+3. `cargo nextest run --workspace --profile puerta`
 4. `npm --prefix app run typecheck`
 5. `npm --prefix app run lint`
 6. `npm --prefix app test -- --run`
@@ -70,6 +70,6 @@ Cada fase cierra con un script de `tools/` que prueba de punta a punta contra el
 | 1 | `tools/control-fase1.sh <stack_id>` | Con un stack real en un `HOP_HOME` temporal: `hop stack list` lo muestra; `hop bottle create` + `hop run` del exe de consola sale 0; `reset` conserva un archivo de partida; `hop scan` sobre `fixtures/exe/` da los vectores esperados; las 9 sondas corren en sus arquitecturas y ninguna da rojo (10.3.5); `hop coverage` sale 0 y su JSON se guarda como evidencia; L1 completo (`--profile l1`) |
 | 2 | `tools/control-fase2.sh <stack_id>` | El recorrido completo de Playwright (13.3); la prueba de humo `app/src-tauri/tests/humo.rs`, que llama a los comandos Tauri reales (sin webview) sobre `hop-core` real en un `HOP_HOME` temporal: instalar el stack, `steam install` y `steam status` (sin iniciar sesión), `library list` vacía sin error, y lanzar la sonda `gfx.d3d11.basic_scene` desde el comando de «Jugar» con métricas en vivo hasta el cierre |
 
-Las fases 3 a 7 tienen su punto de control en su «listo cuando» (14), porque necesitan el Mac mini o servicios externos.
+Las fases 3 a 7 escriben su `tools/control-fase<n>.sh` en su primera feature y prueban su «listo cuando» (14) en esta Mac; lo que necesite algo de afuera (referencias de Windows, cuenta de Steam de pruebas) lo pide el agente al usuario al llegar.
 
 Cada punto de control imprime al final un resumen corto: pasos en verde, pasos en rojo y, desde la Fase 1, el porcentaje de features de 9.2 en verde según `hop coverage`.

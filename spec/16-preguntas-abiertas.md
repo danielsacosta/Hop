@@ -12,7 +12,7 @@ Cada pregunta trae el supuesto que se usa mientras no se responda. Al responders
 | P6 | V7 ofrece «English». ¿Se traduce en v1? | Solo español; el selector existe y «English» se habilita cuando haya `en.ts` | 5.6, 12.1 |
 | P7 | ScreenCaptureKit desde Rust: ¿crate o puente Swift? | Se decide en F05 | 12.4 |
 | P8 | Identificador del bundle y nombre del desarrollador para firmar y notarizar | `com.hop.app`, sin firma hasta tenerlo | 12.1, RNF-11 |
-| P9 | ¿Las sondas se compilan en la Mac (mingw-w64 con Homebrew) o solo en CI? | En la Mac si el usuario instala mingw-w64; si no, solo en CI | 12.6, F08 |
+| P9 | ¿Las sondas se compilan en la Mac (mingw-w64 con Homebrew)? | En la Mac si el usuario instala mingw-w64; si no, L3 queda pendiente | 12.6, F08 |
 | P10 | ¿De dónde se descargan los stacks («Componentes de Hop»)? El canvas no nombra un servicio | GitHub Releases del repo `hop`, con manifiesto y sha256 | 8.1, F03, RF-40 |
 | P11 | V4 solo ofrece «D3DMetal» y «DXVK + MoltenVK»; el canvas también usa DXMT. ¿DXMT aparece en el selector? | El selector muestra los traductores del perfil del juego que estén instalados; el texto de DXMT es «DXMT» | 5.6 V4 |
 | P12 | V3 «Configuración» dice «Automática». ¿Qué dice con overrides de usuario? | «Personalizada» | 5.6 V3 |

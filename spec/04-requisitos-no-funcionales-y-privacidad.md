@@ -29,5 +29,4 @@
 ### 4.3 Credenciales
 
 - Hop no maneja credenciales de Steam (RF-02). La sesión vive dentro del bottle de Steam.
-- En el runner de CI la sesión de Steam ya está iniciada en la máquina; el agente nunca ve contraseñas ni tokens (11.4).
-- Los tokens de GitHub del agente tienen permisos limitados a lo de 11.3.
+- El agente de pruebas trabaja en un `HOP_HOME` temporal, no usa la cuenta de Steam del usuario salvo que este lo pida y nunca ve contraseñas ni tokens (11.3).
