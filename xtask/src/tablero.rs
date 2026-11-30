@@ -61,6 +61,9 @@ fn valor(f: &FilaResultado) -> String {
     }
 }
 
+/// Celdas de un commit: (prueba, arquitectura) → su última corrida.
+type Celdas<'a> = BTreeMap<(&'a str, &'a str), &'a FilaResultado>;
+
 /// Una tabla por stack: filas = commits (lo más nuevo arriba), columnas = pruebas; en cada celda,
 /// la última corrida de esa prueba en ese commit.
 pub fn html(filas: &[FilaResultado]) -> String {
@@ -78,8 +81,7 @@ pub fn html(filas: &[FilaResultado]) -> String {
             .map(|f| (f.nivel.clone(), f.prueba.as_str(), f.arch.as_str()))
             .collect();
         // commit → (fecha más nueva, celdas)
-        let mut commits: BTreeMap<&str, (u64, BTreeMap<(&str, &str), &FilaResultado>)> =
-            BTreeMap::new();
+        let mut commits: BTreeMap<&str, (u64, Celdas)> = BTreeMap::new();
         for f in fs {
             let c = commits
                 .entry(f.commit.as_str())
