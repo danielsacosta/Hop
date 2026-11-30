@@ -177,3 +177,8 @@ fn cada_comando_ipc_tiene_su_subcomando() {
         );
     }
 }
+
+#[test]
+fn run_de_un_appid_sin_steam_no_esta_instalado() {
+    insta::assert_json_snapshot!(hop(&["run", "1145360"]));
+}

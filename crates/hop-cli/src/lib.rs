@@ -38,9 +38,10 @@ enum Comando {
     /// Prefijos de Wine (8.2).
     #[command(subcommand)]
     Bottle(ComandoBottle),
-    /// Lanza un exe en un bottle y graba métricas (8.6).
+    /// Lanza un juego por appid o un exe en un bottle, y graba métricas (8.6).
     Run {
-        exe: std::path::PathBuf,
+        /// appid de Steam o ruta de un .exe.
+        objetivo: String,
         /// Bottle existente.
         #[arg(long, conflicts_with = "stack")]
         bottle: Option<String>,
@@ -120,6 +121,8 @@ enum ComandoBiblioteca {
     Verify { appid: u32 },
     /// Muestra la carpeta del juego en el Finder (RF-32).
     Open { appid: u32 },
+    /// Restablece el entorno del juego sin tocar partidas (V6 paso 3).
+    Reset { appid: u32 },
     /// Marcas locales.
     Set {
         appid: u32,
@@ -152,6 +155,10 @@ enum ComandoPerfiles {
 enum ComandoSession {
     /// Estado y métricas de una corrida.
     Status { run_id: String },
+    /// Trae la ventana del juego al frente («Volver al juego»).
+    Focus { run_id: String },
+    /// Últimas líneas del log de Wine («Copiar registro técnico»).
+    Log { run_id: String },
     /// Fuerza el cierre de una corrida.
     Kill { run_id: String },
 }
@@ -245,13 +252,25 @@ pub fn ejecutar(args: &[String], hop: &Hop) -> Salida {
             }
         }
         Some(Comando::Run {
-            exe,
+            objetivo,
             bottle,
             stack,
             duration,
             timeout,
             args,
         }) => {
+            let duracion = match duration.as_deref().map(launcher::parsear_duracion) {
+                Some(None) => return Salida::error(Codigo::Uso, "uso", "duration inválida"),
+                Some(d) => d,
+                None => None,
+            };
+            let exe = std::path::PathBuf::from(&objetivo);
+            if let (Ok(appid), false) = (objetivo.parse::<u32>(), exe.exists()) {
+                return match hop_core::juegos::jugar(hop, appid, duracion, &mut |_| {}) {
+                    Ok(r) => Salida::con(launcher::codigo(&r), &r),
+                    Err(e) => error_juego(&e),
+                };
+            }
             let destino = match (bottle, stack) {
                 (Some(b), _) => Destino::Bottle(b),
                 (None, Some(s)) => Destino::StackEfimero(s),
@@ -261,11 +280,6 @@ pub fn ejecutar(args: &[String], hop: &Hop) -> Salida {
             };
             let Some(timeout) = launcher::parsear_duracion(&timeout) else {
                 return Salida::error(Codigo::Uso, "uso", format!("timeout inválido: {timeout}"));
-            };
-            let duracion = match duration.as_deref().map(launcher::parsear_duracion) {
-                Some(None) => return Salida::error(Codigo::Uso, "uso", "duration inválida"),
-                Some(d) => d,
-                None => None,
             };
             let l = Lanzamiento {
                 exe,
@@ -310,6 +324,20 @@ pub fn ejecutar(args: &[String], hop: &Hop) -> Salida {
         Some(Comando::Session(ComandoSession::Status { run_id })) => {
             match launcher::leer(hop, &run_id) {
                 Ok(r) => Salida::ok(&r),
+                Err(e) => error_run(&e),
+            }
+        }
+        Some(Comando::Session(ComandoSession::Focus { run_id })) => {
+            match launcher::al_frente(hop, &run_id) {
+                Ok(r) => Salida::ok(&r),
+                Err(e) => error_run(&e),
+            }
+        }
+        Some(Comando::Session(ComandoSession::Log { run_id })) => {
+            match launcher::leer(hop, &run_id) {
+                Ok(r) => Salida::ok(
+                    &serde_json::json!({ "run_id": run_id, "registro": hop_core::juegos::registro(&r) }),
+                ),
                 Err(e) => error_run(&e),
             }
         }
@@ -440,6 +468,12 @@ fn biblioteca(hop: &Hop, c: ComandoBiblioteca) -> Salida {
             }),
             Err(e) => error(e),
         },
+        ComandoBiblioteca::Reset { appid } => {
+            match hop_core::juegos::restablecer_entorno(hop, appid) {
+                Ok(b) => Salida::ok(&serde_json::json!({ "appid": appid, "borrados": b })),
+                Err(e) => error_juego(&e),
+            }
+        }
         ComandoBiblioteca::Verify { appid } => {
             steam::uri(hop, &format!("steam://validate/{appid}"))
                 .map_or_else(|e| error_steam(&e), |a| Salida::ok(&a))
@@ -503,6 +537,16 @@ fn error_perfil(e: &ErrorPerfil) -> Salida {
         ErrorPerfil::Firma => Salida::error(Codigo::Runtime, "firma", e.to_string()),
         ErrorPerfil::SinClave => Salida::error(Codigo::Runtime, "sin_clave", e.to_string()),
         _ => Salida::error(Codigo::Runtime, "perfil", e.to_string()),
+    }
+}
+
+fn error_juego(e: &hop_core::juegos::ErrorJuego) -> Salida {
+    use hop_core::juegos::ErrorJuego;
+    match e {
+        ErrorJuego::NoInstalado(_) => Salida::error(Codigo::Uso, "no_instalado", e.to_string()),
+        ErrorJuego::NoCompatible(_) => Salida::error(Codigo::Uso, "no_compatible", e.to_string()),
+        ErrorJuego::Run(r) => error_run(r),
+        _ => Salida::error(Codigo::Runtime, "juego", e.to_string()),
     }
 }
 

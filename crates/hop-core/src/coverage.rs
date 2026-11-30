@@ -163,43 +163,11 @@ fn escanear_juegos(dir: &Path) -> std::io::Result<Vec<Vec<String>>> {
         if !d.is_dir() {
             continue;
         }
-        let mut exes = Vec::new();
-        buscar_exes(&d, 0, &mut exes)?;
-        let principal = exes.into_iter().max_by_key(|(_, t)| *t).map(|(p, _)| p);
-        if let Some(exe) = principal
+        if let Some(exe) = crate::scan::exe_principal(&d)?
             && let Ok(s) = crate::scan::escanear(&exe)
         {
             v.push(s.features);
         }
     }
     Ok(v)
-}
-
-fn buscar_exes(
-    d: &Path,
-    prof: usize,
-    v: &mut Vec<(std::path::PathBuf, u64)>,
-) -> std::io::Result<()> {
-    if prof > 3 {
-        return Ok(());
-    }
-    for e in std::fs::read_dir(d)? {
-        let p = e?.path();
-        if p.is_dir() && !p.is_symlink() {
-            buscar_exes(&p, prof + 1, v)?;
-        } else if p.extension().is_some_and(|x| x.eq_ignore_ascii_case("exe")) {
-            let n = p
-                .file_name()
-                .map(|n| n.to_string_lossy().to_lowercase())
-                .unwrap_or_default();
-            if ["unins", "crash", "setup", "redist", "vc_redist", "dxsetup"]
-                .iter()
-                .any(|x| n.contains(x))
-            {
-                continue;
-            }
-            v.push((p.clone(), std::fs::metadata(&p)?.len()));
-        }
-    }
-    Ok(())
 }

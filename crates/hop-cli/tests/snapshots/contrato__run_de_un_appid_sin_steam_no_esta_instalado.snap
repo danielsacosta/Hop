@@ -1,0 +1,14 @@
+---
+source: crates/hop-cli/tests/contrato.rs
+expression: "hop(&[\"run\", \"1145360\"])"
+---
+[
+  2,
+  {
+    "error": {
+      "code": "no_instalado",
+      "message": "el juego 1145360 no está instalado"
+    },
+    "schema_version": 1
+  }
+]

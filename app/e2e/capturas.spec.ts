@@ -53,3 +53,25 @@ test('V4 Ajustes del juego', async ({ page }) => {
   await lista(page);
   await expect(page).toHaveScreenshot('v4-ajustes-del-juego.png');
 });
+
+test('V5 Juego en ejecución', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(1796040000 * 1000));
+  await page.goto('/jugar/1145360');
+  await expect(page.getByText('Sesión de 00:42:13')).toBeVisible();
+  await lista(page);
+  await expect(page).toHaveScreenshot('v5-ejecucion.png');
+});
+
+test('V6 Error al abrir un juego', async ({ page }) => {
+  await page.goto('/error/1245620?run=run-1');
+  await expect(page.getByText('Probar con DXVK + MoltenVK')).toBeVisible();
+  await lista(page);
+  await expect(page).toHaveScreenshot('v6-error.png');
+});
+
+test('V6 No compatible', async ({ page }) => {
+  await page.goto('/error/2000001?tipo=no_compatible');
+  await expect(page.getByRole('heading', { name: 'Valorant' })).toBeVisible();
+  await lista(page);
+  await expect(page).toHaveScreenshot('v6-no-compatible.png');
+});

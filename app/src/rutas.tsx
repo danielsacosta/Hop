@@ -4,6 +4,8 @@ import { ipc } from './ipc';
 import { AjustesJuego } from './vistas/AjustesJuego';
 import { Biblioteca } from './vistas/Biblioteca';
 import { Detalle } from './vistas/Detalle';
+import { Ejecucion } from './vistas/Ejecucion';
+import { ErrorJuego } from './vistas/Error';
 import { Bienvenida } from './vistas/Bienvenida';
 import { NoInstalados } from './vistas/NoInstalados';
 
@@ -29,6 +31,8 @@ export function Rutas() {
       <Route path="/no-instalados" element={<NoInstalados />} />
       <Route path="/juego/:appid" element={<Detalle />} />
       <Route path="/juego/:appid/ajustes" element={<AjustesJuego />} />
+      <Route path="/jugar/:appid" element={<Ejecucion />} />
+      <Route path="/error/:appid" element={<ErrorJuego />} />
       <Route path="*" element={<main aria-label="Hop" />} />
     </Routes>
   );

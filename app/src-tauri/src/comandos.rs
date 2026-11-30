@@ -1,7 +1,7 @@
 //! Comandos Tauri (spec 7.3): uno por fila de `hop_model::ipc::COMANDOS`, cada uno un adaptador
 //! fino sobre `hop-core` con el mismo tipo de salida que su subcomando de `hop`.
 
-use hop_core::{Hop, ajustes, bottles, launcher, library, profiles, stacks, state, steam};
+use hop_core::{Hop, ajustes, bottles, juegos, launcher, library, profiles, stacks, state, steam};
 use hop_model::ErrorSalida;
 use hop_model::ajustes::{Ajustes, Almacenamiento};
 use hop_model::bottle::Bottle;
@@ -229,6 +229,70 @@ pub async fn storage(hop: State<'_, Hop>) -> R<Almacenamiento> {
         .await
 }
 
+#[tauri::command]
+pub async fn library_reset(hop: State<'_, Hop>, appid: u32) -> R<Vec<String>> {
+    let hop = hop.inner().clone();
+    bloqueante(move || juegos::restablecer_entorno(&hop, appid).map_err(|e| error_juego(&e))).await
+}
+
+fn error_juego(e: &juegos::ErrorJuego) -> ErrorSalida {
+    let code = match e {
+        juegos::ErrorJuego::NoInstalado(_) => "no_instalado",
+        juegos::ErrorJuego::NoCompatible(_) => "no_compatible",
+        _ => "juego",
+    };
+    ErrorSalida {
+        code: code.into(),
+        message: e.to_string(),
+    }
+}
+
+/// «Jugar» (RF-20): lanza el juego en un hilo y devuelve la corrida en cuanto existe; V5 la sigue
+/// con `session_status`.
+#[tauri::command]
+pub async fn game_run(hop: State<'_, Hop>, appid: u32) -> R<Run> {
+    let hop = hop.inner().clone();
+    let (tx, rx) = std::sync::mpsc::channel::<R<Run>>();
+    std::thread::spawn(move || {
+        let tx2 = tx.clone();
+        let r = juegos::jugar(&hop, appid, None, &mut |run| {
+            let _ = tx2.send(Ok(run.clone()));
+        });
+        if let Err(e) = r {
+            let _ = tx.send(Err(error_juego(&e)));
+        }
+    });
+    bloqueante(move || {
+        rx.recv().unwrap_or_else(|e| {
+            Err(ErrorSalida {
+                code: "juego".into(),
+                message: e.to_string(),
+            })
+        })
+    })
+    .await
+}
+
+#[tauri::command]
+pub fn session_focus(hop: State<'_, Hop>, run_id: String) -> R<Run> {
+    launcher::al_frente(&hop, &run_id).map_err(|e| err("run")(e.to_string()))
+}
+
+#[derive(Serialize)]
+pub struct Registro {
+    pub run_id: String,
+    pub registro: String,
+}
+
+#[tauri::command]
+pub fn session_log(hop: State<'_, Hop>, run_id: String) -> R<Registro> {
+    let r = launcher::leer(&hop, &run_id).map_err(|e| err("run")(e.to_string()))?;
+    Ok(Registro {
+        registro: juegos::registro(&r),
+        run_id,
+    })
+}
+
 /// Nombres registrados en `generate_handler!`, en el mismo orden (prueba de paridad).
 pub const REGISTRADOS: &[&str] = &[
     "stack_list",
@@ -242,10 +306,14 @@ pub const REGISTRADOS: &[&str] = &[
     "library_verify",
     "library_set",
     "library_open",
+    "library_reset",
     "profile_resolve",
     "profile_set",
     "profile_reset",
+    "game_run",
     "session_status",
+    "session_focus",
+    "session_log",
     "session_kill",
     "bottle_reset",
     "settings_get",
@@ -268,10 +336,14 @@ macro_rules! manejadores {
             $crate::comandos::library_verify,
             $crate::comandos::library_set,
             $crate::comandos::library_open,
+            $crate::comandos::library_reset,
             $crate::comandos::profile_resolve,
             $crate::comandos::profile_set,
             $crate::comandos::profile_reset,
+            $crate::comandos::game_run,
             $crate::comandos::session_status,
+            $crate::comandos::session_focus,
+            $crate::comandos::session_log,
             $crate::comandos::session_kill,
             $crate::comandos::bottle_reset,
             $crate::comandos::settings_get,

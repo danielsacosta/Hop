@@ -1,0 +1,32 @@
+/* 6-error.html */
+.vista { position: relative; min-height: 100vh; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 56px; box-sizing: border-box; }
+.panel { position: relative; width: 560px; max-width: 100%; border-radius: 36px; padding: 36px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px; }
+.arriba { display: flex; align-items: center; justify-content: space-between; }
+.etiqueta { font-size: 12px; color: var(--texto-2); }
+.cabeza { display: flex; align-items: center; gap: 18px; }
+.mascota { flex-shrink: 0; }
+.textos { display: flex; flex-direction: column; gap: 6px; }
+.titulo { margin: 0; font-family: var(--titulos); font-weight: 600; font-size: 32px; line-height: 1.05; letter-spacing: -0.03em; }
+.subtitulo { margin: 0; font-size: 14px; line-height: 1.5; color: var(--texto-2); }
+.pasos { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.paso { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 18px; background: rgba(255, 255, 255, 0.05); }
+.numero { width: 26px; height: 26px; border-radius: 13px; border: 1.5px solid rgba(255, 255, 255, 0.4); box-sizing: border-box; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex: none; }
+.primero { background: var(--texto); color: var(--fondo); border: 0; }
+.pasoTexto { flex: 1; }
+.pasoTitulo { font-size: 14px; font-weight: 500; }
+.pasoAyuda { font-size: 12px; color: var(--texto-2); margin-top: 2px; }
+.pasoBoton { height: 44px; padding: 0 18px; border-radius: 22px; font-size: 13px; font-weight: 500; }
+.acciones { display: flex; gap: 10px; }
+.reintentar { flex: 1; height: 52px; border-radius: 26px; font-size: 15px; }
+.copiar { height: 52px; padding: 0 20px; border-radius: 26px; font-size: 14px; }
+.variante { position: relative; width: 420px; max-width: 100%; border-radius: 36px; padding: 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px; }
+.juego { display: flex; align-items: center; gap: 14px; }
+.miniatura { width: 56px; height: 74px; border-radius: 12px; background: #18181a; border: 1px solid rgba(255, 255, 255, 0.1); flex: none; }
+.nombre { margin: 0; font-family: var(--titulos); font-weight: 600; font-size: 24px; letter-spacing: -0.02em; }
+.marca { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; color: var(--texto-3); }
+.anillo { width: 7px; height: 7px; border-radius: 4px; border: 1px solid var(--texto-3); box-sizing: border-box; }
+.texto { margin: 0; font-size: 14px; line-height: 1.6; color: var(--texto-2); }
+.botones { display: flex; flex-direction: column; gap: 8px; }
+.ocultar { height: 48px; border-radius: 24px; font-size: 14px; font-weight: 500; width: 100%; }
+.avisar { height: 44px; border-radius: 22px; border: 0; background: transparent; color: var(--texto-2); font-size: 13px; cursor: pointer; }
+.avisar[aria-pressed='true'] { color: var(--texto); }

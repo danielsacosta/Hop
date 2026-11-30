@@ -40,6 +40,9 @@ pub enum Destino {
     Bottle(String),
     /// Un bottle de sonda nuevo con este stack, que se borra al terminar (8.2 `probe`).
     StackEfimero(String),
+    /// Un bottle compartido con procesos que siguen después del juego (el de Steam, P1): al
+    /// terminar no se cierra su wineserver.
+    Compartido(String),
 }
 
 /// Qué lanzar.
@@ -116,6 +119,16 @@ pub fn guardar(hop: &Hop, r: &Run) -> Result<(), ErrorRun> {
 
 /// `hop run`: lanza, vigila hasta el final y devuelve la corrida ya guardada.
 pub fn correr(hop: &Hop, l: &Lanzamiento) -> Result<Run, ErrorRun> {
+    correr_avisando(hop, l, &mut |_| {})
+}
+
+/// Como [`correr`], y llama a `aviso` en cuanto la corrida existe (con su `run_id` y `pid`), antes
+/// de esperar: la app lo usa para mostrar V5 mientras el juego corre.
+pub fn correr_avisando(
+    hop: &Hop,
+    l: &Lanzamiento,
+    aviso: &mut dyn FnMut(&Run),
+) -> Result<Run, ErrorRun> {
     if !l.exe.exists() {
         return Err(ErrorRun::NoExiste(l.exe.display().to_string()));
     }
@@ -124,18 +137,28 @@ pub fn correr(hop: &Hop, l: &Lanzamiento) -> Result<Run, ErrorRun> {
         exe: std::fs::canonicalize(&l.exe)?,
         ..l.clone()
     };
-    let (bottle, efimero) = match &l.destino {
-        Destino::Bottle(id) => (bottles::leer(hop, id)?, false),
-        Destino::StackEfimero(stack) => {
-            (bottles::crear(hop, stack, TipoBottle::Probe, None)?, true)
-        }
+    let (bottle, efimero, compartido) = match &l.destino {
+        Destino::Bottle(id) => (bottles::leer(hop, id)?, false, false),
+        Destino::Compartido(id) => (bottles::leer(hop, id)?, false, true),
+        Destino::StackEfimero(stack) => (
+            bottles::crear(hop, stack, TipoBottle::Probe, None)?,
+            true,
+            false,
+        ),
     };
-    let r = correr_en(hop, l, &bottle);
-    limpiar(hop, &bottle, efimero);
+    let r = correr_en(hop, l, &bottle, aviso);
+    if !compartido {
+        limpiar(hop, &bottle, efimero);
+    }
     r
 }
 
-fn correr_en(hop: &Hop, l: &Lanzamiento, b: &Bottle) -> Result<Run, ErrorRun> {
+fn correr_en(
+    hop: &Hop,
+    l: &Lanzamiento,
+    b: &Bottle,
+    aviso: &mut dyn FnMut(&Run),
+) -> Result<Run, ErrorRun> {
     let stack = bottles::stack_de(hop, b)?;
     let run_id = id_libre(hop);
     let dir = carpeta(hop, &run_id);
@@ -183,6 +206,7 @@ fn correr_en(hop: &Hop, l: &Lanzamiento, b: &Bottle) -> Result<Run, ErrorRun> {
     let mut h = hop.proc.spawn(&c)?;
     run.pid = Some(h.pid());
     guardar(hop, &run)?;
+    aviso(&run);
     let t0 = hop.clock.elapsed();
     let limite = l.duracion.unwrap_or(l.timeout);
     loop {
@@ -292,4 +316,21 @@ pub fn parsear_duracion(s: &str) -> Option<Duration> {
         _ => (s, 1),
     };
     n.parse::<u64>().ok().map(|n| Duration::from_secs(n * mult))
+}
+
+/// «Volver al juego» (V5): trae la ventana del proceso al frente con System Events.
+pub fn al_frente(hop: &Hop, run_id: &str) -> Result<Run, ErrorRun> {
+    let r = leer(hop, run_id)?;
+    if let Some(pid) = r.pid {
+        let script = format!(
+            "tell application \"System Events\" to set frontmost of (first process whose unix id is {pid}) to true"
+        );
+        let c = crate::ports::CommandSpec {
+            program: "/usr/bin/osascript".into(),
+            args: vec!["-e".into(), script],
+            ..Default::default()
+        };
+        hop.proc.spawn(&c)?;
+    }
+    Ok(r)
 }
