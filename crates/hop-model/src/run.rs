@@ -102,6 +102,10 @@ pub struct Diagnostico {
     pub scan: Option<crate::scan::Scan>,
     /// Si el cliente de Steam ya corría al pulsar «Jugar».
     pub steam_corriendo: bool,
+    /// Pedido del usuario: el juego se abre por Steam (`steam://rungameid`), que instala lo que
+    /// falte y abre su launcher (EA app, Ubisoft Connect, Rockstar…). Falso en diagnósticos viejos.
+    #[serde(default)]
+    pub por_steam: bool,
     /// Logs para leer: el de Wine de esta corrida y los del cliente de Steam.
     pub logs: Vec<String>,
     /// Lo que pasó al terminar (vacío mientras corre).
@@ -122,4 +126,10 @@ pub struct FinDiagnostico {
     pub dll_faltantes: Vec<String>,
     /// Reportes de fallo de macOS de Wine creados durante la corrida.
     pub reportes_de_fallo: Vec<String>,
+    /// Launchers de terceros que corrieron durante la partida (`EADesktop.exe`, `upc.exe`…).
+    #[serde(default)]
+    pub launchers: Vec<String>,
+    /// Por qué no arrancó, si el juego nunca apareció.
+    #[serde(default)]
+    pub motivo: Option<String>,
 }

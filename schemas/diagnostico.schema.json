@@ -57,6 +57,11 @@
     "perfil": {
       "$ref": "#/$defs/PerfilResuelto"
     },
+    "por_steam": {
+      "description": "Pedido del usuario: el juego se abre por Steam (`steam://rungameid`), que instala lo que\nfalte y abre su launcher (EA app, Ubisoft Connect, Rockstar…). Falso en diagnósticos viejos.",
+      "type": "boolean",
+      "default": false
+    },
     "run_id": {
       "type": "string"
     },
@@ -151,6 +156,22 @@
             "null"
           ],
           "format": "float"
+        },
+        "launchers": {
+          "description": "Launchers de terceros que corrieron durante la partida (`EADesktop.exe`, `upc.exe`…).",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "motivo": {
+          "description": "Por qué no arrancó, si el juego nunca apareció.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
         },
         "reportes_de_fallo": {
           "description": "Reportes de fallo de macOS de Wine creados durante la corrida.",

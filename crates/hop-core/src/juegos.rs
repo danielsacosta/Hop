@@ -1,6 +1,7 @@
-//! Jugar (RF-20 a RF-24, P1 resuelta por el usuario: un solo bottle de Steam). Hop lanza el exe del
-//! juego dentro del bottle `steam`, con el cliente de Steam corriendo en el mismo prefijo para que
-//! funcione el DRM, con el entorno del perfil resuelto, y registra la sesión.
+//! Jugar (RF-20 a RF-24, P1 resuelta por el usuario: un solo bottle de Steam). Pedido del usuario
+//! (que funcione sea cual sea el launcher del juego): Hop le pide a Steam que abra el juego
+//! (`steam://rungameid`), como en Windows, con el entorno del perfil resuelto; Steam instala lo que
+//! falte y abre su launcher. Hop sigue el juego por los procesos de su carpeta y registra la sesión.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -11,11 +12,15 @@ use hop_model::run::{Diagnostico, FinDiagnostico, FinRun, Run};
 use hop_model::stack::Traductor;
 
 use crate::Hop;
-use crate::launcher::{self, Destino, ErrorRun, Lanzamiento};
+use crate::launcher::{self, ErrorRun};
 use crate::{library, profiles, scan, state, steam};
 
-/// Cuánto se espera a que arranque el cliente de Steam antes de lanzar el juego.
-const ESPERA_STEAM: Duration = Duration::from_secs(90);
+/// Cuánto se espera a que Steam abra el juego: la primera vez instala lo que necesita (la EA app,
+/// por ejemplo, tarda varios minutos).
+pub const ESPERA_JUEGO: Duration = Duration::from_secs(15 * 60);
+/// Sin procesos del juego durante este tiempo, terminó (su launcher puede cerrar el exe y abrirlo
+/// de nuevo).
+pub const GRACIA_JUEGO: Duration = Duration::from_secs(30);
 /// Un juego que termina con error antes de este tiempo «se cerró al iniciar» (V6).
 pub const CIERRE_AL_INICIAR: u64 = 60;
 
@@ -28,8 +33,8 @@ pub enum ErrorJuego {
     /// RF-21: tiene una feature bloqueante (anticheat de kernel).
     #[error("no compatible: {0:?}")]
     NoCompatible(Vec<String>),
-    #[error("Steam no arrancó a tiempo")]
-    SteamNoArranca,
+    #[error("{0}")]
+    Steam(#[from] steam::ErrorSteam),
     #[error(transparent)]
     Run(#[from] ErrorRun),
     #[error("{0}")]
@@ -93,22 +98,6 @@ pub fn exe(hop: &Hop, appid: u32) -> Result<(PathBuf, Vec<String>), ErrorJuego> 
     Ok((exe, bloqueantes))
 }
 
-/// Arranca Steam en su bottle si no corre, y espera a que aparezca.
-fn asegurar_steam(hop: &Hop) -> Result<(), ErrorJuego> {
-    if steam::corriendo(hop)? {
-        return Ok(());
-    }
-    steam::uri(hop, "-silent").map_err(otro)?;
-    let inicio = hop.clock.elapsed();
-    while hop.clock.elapsed() - inicio < ESPERA_STEAM {
-        if steam::corriendo(hop)? {
-            return Ok(());
-        }
-        hop.clock.sleep(Duration::from_secs(1));
-    }
-    Err(ErrorJuego::SteamNoArranca)
-}
-
 fn ahora(hop: &Hop) -> u64 {
     hop.clock
         .now()
@@ -132,12 +121,10 @@ pub fn jugar(
     let perfiles = profiles::cargar(hop, profiles::CLAVE_PUBLICA).map_err(otro)?;
     let perfil = profiles::resolver(hop, &perfiles, appid).map_err(otro)?;
     let steam_corriendo = steam::corriendo(hop)?;
-    asegurar_steam(hop)?;
-    // steam_api encuentra el juego sin pedirle a Steam que lo relance.
-    let carpeta = exe.parent().unwrap_or(Path::new("."));
-    if !carpeta.join("steam_appid.txt").exists() {
-        std::fs::write(carpeta.join("steam_appid.txt"), appid.to_string())?;
-    }
+    let dir = exe.parent().unwrap_or(Path::new(".")).to_path_buf();
+    let carpeta = library::carpeta_de(hop, appid)
+        .map_err(otro)?
+        .unwrap_or_else(|| dir.clone());
     let c = state::abrir(hop).map_err(otro)?;
     let mut env = entorno(&perfil);
     // Pedido del usuario: cada partida deja un log de Wine útil para corregir (qué DLL cargó,
@@ -156,26 +143,54 @@ pub fn jugar(
         exe: exe.display().to_string(),
         scan: scan::escanear(&exe).ok(),
         steam_corriendo,
+        por_steam: true,
         logs: Vec::new(),
         fin: None,
     };
-    let l = Lanzamiento {
+    let bottle = crate::bottles::leer(hop, "steam").map_err(otro)?;
+    // Lo que el juego escriba en el log de Steam desde ahora; si Steam se reinicia, su log empieza
+    // de nuevo.
+    let antes = std::fs::metadata(steam::log(hop)).map_or(0, |m| m.len());
+    let log_desde = if steam::abrir_juego(hop, appid, &env)? {
+        0
+    } else {
+        antes
+    };
+    let s = launcher::Seguimiento {
+        bottle_id: bottle.bottle_id.clone(),
+        stack_id: bottle.stack_id.clone(),
         exe,
-        args: Vec::new(),
-        destino: Destino::Compartido("steam".into()),
+        carpeta_windows: library::ruta_windows(hop, &carpeta),
+        carpeta,
+        log_fuente: steam::log(hop),
+        log_desde,
+        espera: ESPERA_JUEGO,
+        gracia: GRACIA_JUEGO,
         duracion,
-        timeout: Duration::from_secs(u64::from(u32::MAX)),
-        env,
     };
     let mut sesion = None;
-    let r = launcher::correr_avisando(hop, &l, &mut |r| {
+    let seguido = launcher::seguir_avisando(hop, &s, &mut |r| {
         sesion = state::abrir_sesion(&c, appid, r.inicio, &r.run_id).ok();
         diag.run_id = r.run_id.clone();
         diag.logs = logs_de(hop, r);
         let _ = guardar_diagnostico(hop, &diag);
         aviso(r);
     })?;
-    diag.fin = Some(fin_de(hop, &r));
+    let r = seguido.run;
+    let mut fin = fin_de(hop, &r);
+    fin.launchers = seguido.launchers;
+    if !seguido.aparecio {
+        fin.motivo = Some(format!(
+            "Steam no abrió el juego en {} min{}",
+            ESPERA_JUEGO.as_secs() / 60,
+            if fin.launchers.is_empty() {
+                String::new()
+            } else {
+                format!("; corrió su launcher: {}", fin.launchers.join(", "))
+            }
+        ));
+    }
+    diag.fin = Some(fin);
     let _ = guardar_diagnostico(hop, &diag);
     if let Some(id) = sesion {
         let salida = match r.estado {
@@ -288,13 +303,16 @@ fn fin_de(hop: &Hop, r: &Run) -> FinDiagnostico {
         errores: r.errores.clone(),
         dll_faltantes,
         reportes_de_fallo,
+        launchers: Vec::new(),
+        motivo: None,
     }
 }
 
 /// Si la corrida terminó con error al poco de arrancar (V6 «El juego se cerró al iniciar»).
+/// Un juego que abrió Steam no tiene código de salida: si terminó tan pronto, también cuenta.
 pub fn cerro_al_iniciar(r: &Run) -> bool {
     r.estado == FinRun::Salio
-        && r.exit_code.is_some_and(|c| c != 0)
+        && r.exit_code.is_none_or(|c| c != 0)
         && r.fin.unwrap_or(r.inicio).saturating_sub(r.inicio) < CIERRE_AL_INICIAR
 }
 
@@ -351,13 +369,14 @@ pub fn registro(hop: &Hop, r: &Run) -> String {
     );
     if let Some(d) = diagnostico(hop, &r.run_id) {
         s.push_str(&format!(
-            "Hop {} ({}) · macOS {} · appid {} · traductor {:?} · Steam ya corría: {}\n",
+            "Hop {} ({}) · macOS {} · appid {} · traductor {:?} · Steam ya corría: {} · abierto por Steam: {}\n",
             d.hop_version,
             d.hop_commit.as_deref().unwrap_or("?"),
             d.macos.as_deref().unwrap_or("?"),
             d.appid,
             d.perfil.translator,
-            d.steam_corriendo
+            d.steam_corriendo,
+            d.por_steam
         ));
         if let Some(sc) = &d.scan {
             s.push_str(&format!(
@@ -377,6 +396,12 @@ pub fn registro(hop: &Hop, r: &Run) -> String {
                     "DLL que faltaron: {}\n",
                     f.dll_faltantes.join(", ")
                 ));
+            }
+            if let Some(m) = &f.motivo {
+                s.push_str(&format!("No arrancó: {m}\n"));
+            }
+            if !f.launchers.is_empty() {
+                s.push_str(&format!("Launchers: {}\n", f.launchers.join(", ")));
             }
             for p in &f.reportes_de_fallo {
                 s.push_str(&format!("Reporte de fallo de macOS: {p}\n"));

@@ -281,6 +281,214 @@ fn correr_en(
     Ok(run)
 }
 
+/// Un proceso que lanzó otro (un juego que abrió Steam) y que Hop sigue por su carpeta.
+#[derive(Debug, Clone)]
+pub struct Seguimiento {
+    pub bottle_id: String,
+    pub stack_id: String,
+    /// El exe principal, para la corrida y el diagnóstico.
+    pub exe: PathBuf,
+    /// La carpeta del juego: cuenta como suyo todo proceso que corra un exe de ahí.
+    pub carpeta: PathBuf,
+    /// La misma carpeta como la ve Wine (`C:\…`), que es como la muestran sus procesos.
+    pub carpeta_windows: String,
+    /// Log donde el juego escribe (el de Steam): se copia a la corrida lo que escriba desde
+    /// `log_desde` (su tamaño al pedir el juego).
+    pub log_fuente: PathBuf,
+    pub log_desde: u64,
+    /// Cuánto se espera a que aparezca (la primera vez Steam instala lo que el juego necesita).
+    pub espera: Duration,
+    /// Sin procesos del juego durante este tiempo, terminó (un launcher cierra el exe y lo vuelve
+    /// a abrir).
+    pub gracia: Duration,
+    pub duracion: Option<Duration>,
+}
+
+/// Lo que pasó con un juego seguido.
+#[derive(Debug)]
+pub struct Seguido {
+    pub run: Run,
+    /// Si llegó a aparecer algún proceso del juego.
+    pub aparecio: bool,
+    /// Launchers de terceros que corrieron mientras tanto.
+    pub launchers: Vec<String>,
+}
+
+/// Exes de launchers de terceros (en minúsculas) que se anotan en el diagnóstico.
+pub const LAUNCHERS: &[&str] = &[
+    "eadesktop.exe",
+    "ealauncher.exe",
+    "origin.exe",
+    "upc.exe",
+    "ubisoftconnect.exe",
+    "uplaywebcore.exe",
+    "rockstar games\\launcher\\launcher.exe",
+    "rockstarservice.exe",
+    "battle.net.exe",
+    "epicgameslauncher.exe",
+    "bethesdanetlauncher.exe",
+];
+
+/// Pids de los procesos que corren un exe de la carpeta del juego.
+fn procesos_del_juego(hop: &Hop, s: &Seguimiento) -> std::io::Result<Vec<u32>> {
+    let mut win = s.carpeta_windows.to_lowercase();
+    if !win.ends_with('\\') {
+        win.push('\\');
+    }
+    let unix = format!("{}/", s.carpeta.display()).to_lowercase();
+    Ok(hop
+        .proc
+        .listar()?
+        .into_iter()
+        .filter(|(_, c)| {
+            let c = c.to_lowercase();
+            c.contains(&win) || c.contains(&unix)
+        })
+        .map(|(p, _)| p)
+        .collect())
+}
+
+/// Agrega a `destino` lo que `fuente` creció desde `desde`; devuelve hasta dónde leyó. Si la
+/// fuente se achicó (Steam la volvió a crear), sigue desde el principio.
+fn copiar_cola(fuente: &Path, destino: &Path, desde: u64) -> u64 {
+    use std::io::{Read, Seek, SeekFrom, Write};
+    let Ok(mut f) = std::fs::File::open(fuente) else {
+        return desde;
+    };
+    let largo = f.metadata().map(|m| m.len()).unwrap_or(0);
+    let desde = if largo < desde { 0 } else { desde };
+    let mut nuevo = Vec::new();
+    if f.seek(SeekFrom::Start(desde)).is_err() || f.read_to_end(&mut nuevo).is_err() {
+        return desde;
+    }
+    if !nuevo.is_empty()
+        && let Ok(mut d) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(destino)
+    {
+        let _ = d.write_all(&nuevo);
+    }
+    desde + nuevo.len() as u64
+}
+
+/// Sigue un juego que abrió otro proceso (Steam): crea la corrida, espera a que aparezca un
+/// proceso de su carpeta, lo muestrea como [`correr`] y la cierra cuando no queda ninguno durante
+/// `gracia`. Un `hop session kill` termina todos sus procesos. Sin código de salida: Steam no lo
+/// pasa.
+pub fn seguir_avisando(
+    hop: &Hop,
+    s: &Seguimiento,
+    aviso: &mut dyn FnMut(&Run),
+) -> Result<Seguido, ErrorRun> {
+    let run_id = id_libre(hop);
+    let dir = carpeta(hop, &run_id);
+    std::fs::create_dir_all(&dir)?;
+    let log = dir.join("stdout.log");
+    let wine_log = dir.join("wine.log");
+    std::fs::write(&log, b"")?;
+    std::fs::write(&wine_log, b"")?;
+    let mut leido = s.log_desde;
+    let mut run = Run {
+        run_id,
+        exe: s.exe.display().to_string(),
+        args: Vec::new(),
+        stack_id: s.stack_id.clone(),
+        bottle_id: s.bottle_id.clone(),
+        inicio: ahora(hop),
+        fin: None,
+        estado: FinRun::Corriendo,
+        pid: None,
+        exit_code: None,
+        log: log.display().to_string(),
+        wine_log: wine_log.display().to_string(),
+        muestras: Vec::new(),
+        errores: Vec::new(),
+        capturas: Vec::new(),
+        sonda: None,
+        hop_commit: Some(env!("HOP_COMMIT").to_string()).filter(|c| !c.is_empty()),
+    };
+    guardar(hop, &run)?;
+    aviso(&run);
+    let mut launchers: Vec<String> = Vec::new();
+    let mut aparecio = false;
+    let mut sin_juego = Duration::ZERO;
+    let t0 = hop.clock.elapsed();
+    loop {
+        leido = copiar_cola(&s.log_fuente, &wine_log, leido);
+        let t = hop.clock.elapsed() - t0;
+        let lista = hop.proc.listar()?;
+        for (_, c) in &lista {
+            let c = c.to_lowercase();
+            if let Some(l) = LAUNCHERS.iter().find(|l| c.contains(*l)) {
+                let nombre = l.rsplit('\\').next().unwrap_or(l).to_string();
+                if !launchers.contains(&nombre) {
+                    launchers.push(nombre);
+                }
+            }
+        }
+        let pids = procesos_del_juego(hop, s)?;
+        if leer(hop, &run.run_id).is_ok_and(|r| r.estado == FinRun::Forzado) {
+            for p in &pids {
+                hop.proc.matar(*p)?;
+            }
+            run.estado = FinRun::Forzado;
+            break;
+        }
+        if pids.is_empty() {
+            if !aparecio && t >= s.espera {
+                run.estado = FinRun::Timeout;
+                break;
+            }
+            if aparecio {
+                sin_juego += MUESTREO;
+                if sin_juego >= s.gracia {
+                    run.estado = FinRun::Salio;
+                    break;
+                }
+            }
+        } else {
+            aparecio = true;
+            sin_juego = Duration::ZERO;
+            run.pid = pids.first().copied();
+            if s.duracion.is_some_and(|d| t >= d) {
+                for p in &pids {
+                    hop.proc.matar(*p)?;
+                }
+                run.estado = FinRun::VivoAlFinal;
+                break;
+            }
+            let usos: Vec<(u64, f32)> = pids.iter().filter_map(|p| hop.proc.uso_de(*p)).collect();
+            if !usos.is_empty() {
+                run.muestras.push(Muestra {
+                    t_s: t.as_secs_f64(),
+                    rss_kb: usos.iter().map(|u| u.0).sum(),
+                    cpu: usos.iter().map(|u| u.1).sum(),
+                    fps: fps_del_log(&wine_log),
+                });
+            }
+        }
+        run.capturas = leer(hop, &run.run_id)
+            .map(|r| r.capturas)
+            .unwrap_or_default();
+        guardar(hop, &run)?;
+        hop.clock.sleep(MUESTREO);
+    }
+    copiar_cola(&s.log_fuente, &wine_log, leido);
+    // Terminó cuando dejó de verse, no al cumplirse la gracia.
+    run.fin = Some(ahora(hop).saturating_sub(sin_juego.as_secs()));
+    run.capturas = leer(hop, &run.run_id)
+        .map(|r| r.capturas)
+        .unwrap_or(run.capturas);
+    run.errores = errores_de_wine(&wine_log);
+    guardar(hop, &run)?;
+    Ok(Seguido {
+        run,
+        aparecio,
+        launchers,
+    })
+}
+
 /// Líneas del canal `err:` de Wine.
 fn errores_de_wine(p: &Path) -> Vec<String> {
     std::fs::read_to_string(p)
@@ -360,4 +568,26 @@ pub fn al_frente(hop: &Hop, run_id: &str) -> Result<Run, ErrorRun> {
         hop.proc.spawn(&c)?;
     }
     Ok(r)
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests_cola {
+    use super::*;
+
+    #[test]
+    fn copia_lo_nuevo_y_sigue_si_la_fuente_se_achica() {
+        let d = tempfile::tempdir().unwrap();
+        let (f, t) = (d.path().join("f.log"), d.path().join("t.log"));
+        std::fs::write(&f, "uno\n").unwrap();
+        std::fs::write(&t, "").unwrap();
+        let n = copiar_cola(&f, &t, 0);
+        assert_eq!(std::fs::read_to_string(&t).unwrap(), "uno\n");
+        std::fs::write(&f, "uno\ndos\n").unwrap();
+        let n = copiar_cola(&f, &t, n);
+        assert_eq!(std::fs::read_to_string(&t).unwrap(), "uno\ndos\n");
+        std::fs::write(&f, "x\n").unwrap();
+        copiar_cola(&f, &t, n);
+        assert_eq!(std::fs::read_to_string(&t).unwrap(), "uno\ndos\nx\n");
+    }
 }

@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use hop_core::{l5, steam};
 use hop_model::prueba::EstadoPrueba;
-use hop_testing::{FakeHttp, FakeProc, HopFalso, ProcesoFalso, stack_falso};
+use hop_testing::{FakeHttp, FakeProc, HopFalso, stack_falso};
 
 #[test]
 fn lee_el_script_de_ejemplo_de_11_6() {
@@ -74,20 +74,11 @@ fn copiar(src: &Path, dst: &Path) {
     }
 }
 
-/// Hades instalado con Steam corriendo; el juego vive `dura` y escribe `log` en el de Wine.
+/// Hades instalado con Steam corriendo; Steam lo abre, vive `dura` y escribe `log` en el log de
+/// Steam, que llega al de la partida (pedido del usuario: los juegos los abre Steam).
 fn con_juego(dura: Duration, log: &str) -> HopFalso {
-    let log = log.to_string();
     let f = HopFalso::con(
-        move |p: FakeProc| {
-            p.con_procesos(&[(9, r"C:\Program Files (x86)\Steam\steam.exe")])
-                .luego(ProcesoFalso::sale(0, Duration::ZERO))
-                .luego(ProcesoFalso::sale(0, Duration::ZERO))
-                .luego(
-                    ProcesoFalso::sale(0, dura)
-                        .usa(2_000_000, 40.0)
-                        .con_stderr(&log),
-                )
-        },
+        |p: FakeProc| p.con_procesos(&[(9, r"C:\Program Files (x86)\Steam\steam.exe")]),
         FakeHttp::default(),
     )
     .unwrap();
@@ -108,6 +99,7 @@ fn con_juego(dura: Duration, log: &str) -> HopFalso {
         &dir,
     );
     std::fs::rename(dir.join("juego.exe"), dir.join("Hades.exe")).unwrap();
+    f.juego_por_steam(hop_testing::EXE_HADES, 70, dura.as_secs(), log);
     f
 }
 

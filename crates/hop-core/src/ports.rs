@@ -42,6 +42,11 @@ pub trait Proc: Send + Sync {
     fn spawn(&self, cmd: &CommandSpec) -> io::Result<Box<dyn ProcHandle>>;
     /// Procesos del sistema: (pid, línea de comando).
     fn listar(&self) -> io::Result<Vec<(u32, String)>>;
+    /// Memoria residente en KB y % de CPU de un proceso que Hop no lanzó (un juego que abrió
+    /// Steam); `None` si ya no existe.
+    fn uso_de(&self, pid: u32) -> Option<(u64, f32)>;
+    /// Termina un proceso que Hop no lanzó.
+    fn matar(&self, pid: u32) -> io::Result<()>;
 }
 
 /// Red. Solo `hop-core` abre sockets (12.3).
@@ -195,20 +200,37 @@ impl ProcHandle for SystemHandle {
         }
     }
     fn uso(&mut self) -> Option<(u64, f32)> {
-        let o = std::process::Command::new("/bin/ps")
-            .args(["-o", "rss=,%cpu=", "-p", &self.0.id().to_string()])
-            .output()
-            .ok()?;
-        let t = String::from_utf8_lossy(&o.stdout);
-        let mut it = t.split_whitespace();
-        Some((
-            it.next()?.parse().ok()?,
-            it.next()?.replace(',', ".").parse().ok()?,
-        ))
+        uso_ps(self.0.id())
     }
 }
 
+/// Memoria y CPU de un pid según `ps`.
+fn uso_ps(pid: u32) -> Option<(u64, f32)> {
+    let o = std::process::Command::new("/bin/ps")
+        .args(["-o", "rss=,%cpu=", "-p", &pid.to_string()])
+        .output()
+        .ok()?;
+    let t = String::from_utf8_lossy(&o.stdout);
+    let mut it = t.split_whitespace();
+    Some((
+        it.next()?.parse().ok()?,
+        it.next()?.replace(',', ".").parse().ok()?,
+    ))
+}
+
 impl Proc for SystemProc {
+    fn uso_de(&self, pid: u32) -> Option<(u64, f32)> {
+        uso_ps(pid)
+    }
+
+    fn matar(&self, pid: u32) -> io::Result<()> {
+        // SIGTERM primero; si el proceso de Wine no responde, el launcher vuelve a pedirlo.
+        std::process::Command::new("/bin/kill")
+            .args(["-TERM", &pid.to_string()])
+            .status()?;
+        Ok(())
+    }
+
     fn listar(&self) -> io::Result<Vec<(u32, String)>> {
         let o = std::process::Command::new("/bin/ps")
             .args(["-axo", "pid=,command="])

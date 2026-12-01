@@ -2,6 +2,7 @@
 //! la sesión y las descargas, abre la ventana de login y cierra la sesión. Hop nunca maneja
 //! credenciales: el login ocurre en la ventana de Steam (RF-02).
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -311,7 +312,32 @@ pub fn asegurar_webhelper(hop: &Hop) -> std::io::Result<usize> {
 }
 
 /// Lanza `Steam.exe` con `args` sin esperar (la ventana de Steam sigue abierta).
-fn lanzar_steam(hop: &Hop, args: &[&str]) -> Result<(), ErrorSteam> {
+/// Log del cliente de Steam que Hop abrió (también lleva la salida de Wine de los juegos que Steam
+/// abre, porque heredan su stderr).
+pub fn log(hop: &Hop) -> PathBuf {
+    hop.home.root().join("steam.log")
+}
+
+/// Con qué entorno arrancó el Steam que corre (`HOP_HOME/steam-sesion.json`).
+fn archivo_sesion(hop: &Hop) -> PathBuf {
+    hop.home.root().join("steam-sesion.json")
+}
+
+fn entorno_de_sesion(hop: &Hop) -> Option<BTreeMap<String, String>> {
+    serde_json::from_slice(&std::fs::read(archivo_sesion(hop)).ok()?).ok()
+}
+
+/// Lanza `Steam.exe` con `args` sin esperar (la ventana de Steam sigue abierta). Si Steam no corre
+/// (o `nuevo`: Hop acaba de cerrarlo para abrirlo con otro entorno),
+/// arranca con [`ENTORNO_STEAM`] más `extra` y escribe en [`log`]; si ya corre, el proceso solo le
+/// pasa los argumentos al que está abierto y su salida va a otro archivo (truncar el log que
+/// Steam tiene abierto lo dejaría con huecos).
+fn lanzar_steam(
+    hop: &Hop,
+    args: &[&str],
+    extra: &BTreeMap<String, String>,
+    nuevo: bool,
+) -> Result<(), ErrorSteam> {
     if !instalado(hop) {
         return Err(ErrorSteam::NoInstalado);
     }
@@ -321,23 +347,63 @@ fn lanzar_steam(hop: &Hop, args: &[&str]) -> Result<(), ErrorSteam> {
     if asegurar_webhelper(hop)? > 0 && corriendo(hop)? {
         cerrar_y_esperar(hop)?;
     }
+    let ya_corre = corriendo(hop)? && !nuevo;
     let mut a = vec![exe(hop).display().to_string()];
     a.extend(ARGS_STEAM.iter().map(|s| s.to_string()));
     a.extend(args.iter().map(|s| s.to_string()));
     let a: Vec<&str> = a.iter().map(String::as_str).collect();
     let mut c = wine::comando(wine::wine(hop, &st), Path::new(&b.prefijo), &a);
-    for (k, v) in ENTORNO_STEAM {
-        c.env.insert((*k).into(), (*v).into());
-    }
-    c.stdout = Some(hop.home.root().join("steam.log"));
-    c.stderr = Some(hop.home.root().join("steam.log"));
+    let entorno = entorno_steam(extra);
+    c.env.extend(entorno.clone());
+    let salida = if ya_corre {
+        hop.home.root().join("steam-uri.log")
+    } else {
+        std::fs::write(
+            archivo_sesion(hop),
+            serde_json::to_vec_pretty(&entorno).map_err(std::io::Error::other)?,
+        )?;
+        log(hop)
+    };
+    c.stdout = Some(salida.clone());
+    c.stderr = Some(salida);
     hop.proc.spawn(&c)?;
     Ok(())
 }
 
+/// [`ENTORNO_STEAM`] con `extra` encima.
+fn entorno_steam(extra: &BTreeMap<String, String>) -> BTreeMap<String, String> {
+    let mut e: BTreeMap<String, String> = ENTORNO_STEAM
+        .iter()
+        .map(|(k, v)| ((*k).to_string(), (*v).to_string()))
+        .collect();
+    e.extend(extra.clone());
+    e
+}
+
+/// Pedido del usuario (cualquier juego, sea cual sea su launcher): pide a Steam que abra el juego
+/// (`steam://rungameid/<appid>`), como en Windows. Steam corre antes lo que el juego instala la
+/// primera vez (EA app, Ubisoft Connect, Visual C++, DirectX…), abre su launcher y le pasa sus
+/// parámetros. El juego hereda el entorno de Steam: si el Steam abierto no tiene `entorno` (el
+/// del perfil, el log de la partida, los FPS), se cierra y se abre con él. Devuelve si hubo que
+/// reiniciarlo.
+pub fn abrir_juego(
+    hop: &Hop,
+    appid: u32,
+    entorno: &BTreeMap<String, String>,
+) -> Result<bool, ErrorSteam> {
+    let uri = format!("steam://rungameid/{appid}");
+    let reiniciar =
+        corriendo(hop)? && entorno_de_sesion(hop).as_ref() != Some(&entorno_steam(entorno));
+    if reiniciar {
+        cerrar_y_esperar(hop)?;
+    }
+    lanzar_steam(hop, &[&uri], entorno, reiniciar)?;
+    Ok(reiniciar)
+}
+
 /// `hop steam login`: abre la ventana de Steam; el usuario inicia sesión ahí (RF-02).
 pub fn login(hop: &Hop) -> Result<AccionSteam, ErrorSteam> {
-    lanzar_steam(hop, &[])?;
+    lanzar_steam(hop, &[], &BTreeMap::new(), false)?;
     Ok(AccionSteam {
         accion: "login".into(),
         detalle: "ventana de Steam abierta".into(),
@@ -350,7 +416,7 @@ pub fn login(hop: &Hop) -> Result<AccionSteam, ErrorSteam> {
 pub const URI_DESCARGAS: &str = "steam://open/downloads";
 
 pub fn uri(hop: &Hop, uri: &str) -> Result<AccionSteam, ErrorSteam> {
-    lanzar_steam(hop, &[uri])?;
+    lanzar_steam(hop, &[uri], &BTreeMap::new(), false)?;
     Ok(AccionSteam {
         accion: uri.into(),
         detalle: "pedido enviado a Steam".into(),

@@ -7,7 +7,7 @@ use std::time::Duration;
 use hop_core::{ajustes, juegos, library, steam, telemetria};
 use hop_model::prueba::EstadoPrueba;
 use hop_model::steam::VeredictoJuego;
-use hop_testing::{FakeHttp, FakeProc, HopFalso, ProcesoFalso, stack_falso};
+use hop_testing::{FakeHttp, FakeProc, HopFalso, stack_falso};
 
 const BASE: &str = "https://telemetria.ejemplo/";
 
@@ -24,15 +24,10 @@ fn copiar(src: &Path, dst: &Path) {
     }
 }
 
-/// Hades instalado; el juego vive `dura`.
+/// Hades instalado; Steam lo abre y vive `dura` (pedido del usuario: los juegos los abre Steam).
 fn con_juego(dura: Duration, http: FakeHttp) -> HopFalso {
     let f = HopFalso::con(
-        move |p: FakeProc| {
-            p.con_procesos(&[(9, r"C:\Program Files (x86)\Steam\steam.exe")])
-                .luego(ProcesoFalso::sale(0, Duration::ZERO))
-                .luego(ProcesoFalso::sale(0, Duration::ZERO))
-                .luego(ProcesoFalso::sale(0, dura))
-        },
+        move |p: FakeProc| p.con_procesos(&[(9, r"C:\Program Files (x86)\Steam\steam.exe")]),
         http,
     )
     .unwrap();
@@ -53,6 +48,7 @@ fn con_juego(dura: Duration, http: FakeHttp) -> HopFalso {
         &dir,
     );
     std::fs::rename(dir.join("juego.exe"), dir.join("Hades.exe")).unwrap();
+    f.juego_por_steam(hop_testing::EXE_HADES, 70, dura.as_secs(), "");
     f
 }
 
@@ -72,40 +68,21 @@ fn el_reporte_de_una_partida_no_lleva_rutas_ni_usuario() {
 }
 
 #[test]
-fn una_partida_corta_sin_error_no_tiene_veredicto() {
-    let f = con_juego(Duration::from_secs(3), FakeHttp::default());
+fn una_partida_que_termina_antes_de_90_s_sin_cerrarse_al_iniciar_no_tiene_veredicto() {
+    let f = con_juego(Duration::from_secs(75), FakeHttp::default());
     let r = juegos::jugar(&f.hop, 1145360, None, &mut |_| {}).unwrap();
     let rep = telemetria::armar(&f.hop, &r.run_id).unwrap();
     assert_eq!(
         rep.veredicto,
         EstadoPrueba::SinPrueba,
-        "salió con 0 antes de 90 s"
+        "vivió más de 60 s y menos de 90 s"
     );
 }
 
 #[test]
-fn una_partida_que_se_cierra_con_error_al_iniciar_reporta_rojo() {
-    let f = HopFalso::con(
-        |p: FakeProc| {
-            p.con_procesos(&[(9, r"C:\Program Files (x86)\Steam\steam.exe")])
-                .luego(ProcesoFalso::sale(0, Duration::ZERO))
-                .luego(ProcesoFalso::sale(0, Duration::ZERO))
-                .luego(ProcesoFalso::sale(53, Duration::from_secs(3)))
-        },
-        FakeHttp::default(),
-    )
-    .unwrap();
-    let base = con_juego(Duration::ZERO, FakeHttp::default());
-    // Mismo Steam de ejemplo que `con_juego`, en este Hop.
-    stack_falso(&f.hop.home, "wine-1.0+dxvk-2.0").unwrap();
-    hop_core::bottles::crear(
-        &f.hop,
-        "wine-1.0+dxvk-2.0",
-        hop_model::bottle::TipoBottle::Steam,
-        None,
-    )
-    .unwrap();
-    copiar(&steam::carpeta(&base.hop), &steam::carpeta(&f.hop));
+fn una_partida_que_se_cierra_al_iniciar_reporta_rojo() {
+    // Steam no pasa el código de salida: un juego que se cierra antes de 60 s cuenta como caído.
+    let f = con_juego(Duration::from_secs(3), FakeHttp::default());
     let r = juegos::jugar(&f.hop, 1145360, None, &mut |_| {}).unwrap();
     let rep = telemetria::armar(&f.hop, &r.run_id).unwrap();
     assert_eq!(rep.veredicto, EstadoPrueba::Rojo);

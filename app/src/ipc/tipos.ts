@@ -115,6 +115,11 @@ entorno: { [key in string]?: string }, exe: string, scan: Scan | null,
  */
 steam_corriendo: boolean, 
 /**
+ * Pedido del usuario: el juego se abre por Steam (`steam://rungameid`), que instala lo que
+ * falte y abre su launcher (EA app, Ubisoft Connect, Rockstar…). Falso en diagnósticos viejos.
+ */
+por_steam: boolean, 
+/**
  * Logs para leer: el de Wine de esta corrida y los del cliente de Steam.
  */
 logs: Array<string>, 
@@ -187,7 +192,15 @@ dll_faltantes: Array<string>,
 /**
  * Reportes de fallo de macOS de Wine creados durante la corrida.
  */
-reportes_de_fallo: Array<string>, };
+reportes_de_fallo: Array<string>, 
+/**
+ * Launchers de terceros que corrieron durante la partida (`EADesktop.exe`, `upc.exe`…).
+ */
+launchers: Array<string>, 
+/**
+ * Por qué no arrancó, si el juego nunca apareció.
+ */
+motivo: string | null, };
 
 export type Ventana = { id: number, titulo: string, };
 

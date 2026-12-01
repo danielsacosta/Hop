@@ -118,6 +118,9 @@ impl ProcesoFalso {
     }
 }
 
+/// (pid, línea de comando, desde, hasta) de un proceso que se ve solo un rato.
+type ConHorario = (u32, String, Duration, Duration);
+
 /// Procesos falsos guiados por un guion: cada `spawn` toma el siguiente `ProcesoFalso` de la cola
 /// (o el de reserva) y anota el `CommandSpec` recibido.
 #[derive(Clone)]
@@ -128,9 +131,17 @@ pub struct FakeProc {
     lanzados: Arc<Mutex<Vec<CommandSpec>>>,
     matados: Arc<Mutex<Vec<u32>>>,
     procesos: Arc<Mutex<Vec<(u32, String)>>>,
+    /// Procesos que `listar` muestra solo entre dos instantes del reloj falso (un juego que abre
+    /// Steam al rato y que luego termina).
+    con_horario: Arc<Mutex<Vec<ConHorario>>>,
 }
 
 impl FakeProc {
+    /// `listar` muestra este proceso entre `desde` y `hasta` del reloj falso.
+    pub fn con_proceso_entre(self, pid: u32, cmd: &str, desde: Duration, hasta: Duration) -> Self {
+        lock(&self.con_horario).push((pid, cmd.to_string(), desde, hasta));
+        self
+    }
     /// Procesos que devuelve `listar`.
     pub fn con_procesos(self, p: &[(u32, &str)]) -> Self {
         *lock(&self.procesos) = p.iter().map(|(i, c)| (*i, c.to_string())).collect();
@@ -144,6 +155,7 @@ impl FakeProc {
             lanzados: Arc::default(),
             matados: Arc::default(),
             procesos: Arc::default(),
+            con_horario: Arc::default(),
         }
     }
     /// El proceso que se usa cuando la cola está vacía.
@@ -200,7 +212,31 @@ impl ProcHandle for HandleFalso {
 
 impl Proc for FakeProc {
     fn listar(&self) -> io::Result<Vec<(u32, String)>> {
-        Ok(lock(&self.procesos).clone())
+        let t = self.reloj.elapsed();
+        let matados = lock(&self.matados).clone();
+        let mut v = lock(&self.procesos).clone();
+        v.extend(
+            lock(&self.con_horario)
+                .iter()
+                .filter(|(pid, _, desde, hasta)| {
+                    t >= *desde && t < *hasta && !matados.contains(pid)
+                })
+                .map(|(pid, c, _, _)| (*pid, c.clone())),
+        );
+        Ok(v)
+    }
+
+    fn uso_de(&self, pid: u32) -> Option<(u64, f32)> {
+        self.listar()
+            .ok()?
+            .iter()
+            .any(|(p, _)| *p == pid)
+            .then_some((512_000, 40.0))
+    }
+
+    fn matar(&self, pid: u32) -> io::Result<()> {
+        lock(&self.matados).push(pid);
+        Ok(())
     }
 
     fn spawn(&self, cmd: &CommandSpec) -> io::Result<Box<dyn ProcHandle>> {
@@ -379,6 +415,34 @@ impl HopFalso {
             http,
             hop,
         })
+    }
+}
+
+/// Exe de Hades en el Steam de ejemplo, como lo muestran los procesos de Wine.
+pub const EXE_HADES: &str = r"C:\Program Files (x86)\Steam\steamapps\common\Hades\Hades.exe";
+
+impl HopFalso {
+    /// Pedido del usuario (el juego lo abre Steam): encola `Steam.exe -shutdown` (Steam corre sin
+    /// el entorno de la partida y se reinicia) y `Steam.exe steam://rungameid/…`, que deja `log`
+    /// en el log de Steam; y muestra el proceso `exe` entre `desde` y `desde + dura` segundos de
+    /// ahora. Steam tarda 60 s (del reloj falso) en dejar de verse al cerrarlo, porque el Steam de
+    /// ejemplo sigue en la lista: el juego conviene que aparezca después.
+    pub fn juego_por_steam(&self, exe: &str, desde: u64, dura: u64, log: &str) {
+        let t = self.reloj.elapsed();
+        let _ = self
+            .proc
+            .clone()
+            .luego(ProcesoFalso::sale(0, Duration::ZERO))
+            .luego(
+                ProcesoFalso::sale(0, Duration::ZERO)
+                    .escribe(self.hop.home.root().join("steam.log"), log.to_string()),
+            )
+            .con_proceso_entre(
+                4242,
+                exe,
+                t + Duration::from_secs(desde),
+                t + Duration::from_secs(desde + dura),
+            );
     }
 }
 
