@@ -43,6 +43,7 @@ impl App {
 enum Kv {
     Texto(String),
     Seccion(BTreeMap<String, Kv>),
+    Entero(i32),
     Otro,
 }
 
@@ -67,7 +68,7 @@ impl Kv {
                 .get("english")
                 .and_then(Kv::texto)
                 .or_else(|| m.values().find_map(Kv::texto)),
-            Kv::Otro => None,
+            Kv::Entero(_) | Kv::Otro => None,
         }
     }
 }
@@ -121,7 +122,11 @@ impl Lector<'_> {
             let v = match t {
                 0 => Kv::Seccion(self.seccion(profundidad + 1)?),
                 1 => Kv::Texto(self.cadena()?),
-                2..=4 | 6 => {
+                2 => Kv::Entero(
+                    self.bytes(4)
+                        .map(|b| i32::from_le_bytes([b[0], b[1], b[2], b[3]]))?,
+                ),
+                3 | 4 | 6 => {
                     self.bytes(4)?;
                     Kv::Otro
                 }
@@ -206,6 +211,61 @@ fn app(appid: u32, raiz: &Kv) -> App {
         tipo: c.get("type").and_then(Kv::texto).map(str::to_lowercase),
         portada: ruta.map(|r| format!("{CDN}/{appid}/{r}")),
     }
+}
+
+/// `appcache/packageinfo.vdf` (versiones 27 y 28): los paquetes (licencias) que Steam cargó para
+/// la cuenta, cada uno con sus apps. El paquete 0 es el contenido gratuito de Steam que tiene
+/// cualquier cuenta; los demás son lo que la cuenta tiene (supuesto: `licensecache`, la lista
+/// exacta, va cifrado). Por paquete: `id u32` (`u32::MAX` termina), `sha1[20]`, `cambio u32`,
+/// (`token u64` en la 28) y un KeyValues binario con claves en texto.
+pub fn apps_de_la_cuenta(archivo: &Path) -> Vec<u32> {
+    std::fs::read(archivo)
+        .map(|d| apps_de_paquetes(&d))
+        .unwrap_or_default()
+}
+
+const P27: u32 = 0x0656_5527;
+const P28: u32 = 0x0656_5528;
+
+pub fn apps_de_paquetes(d: &[u8]) -> Vec<u32> {
+    let mut l = Lector {
+        d,
+        p: 0,
+        cadenas: None,
+    };
+    let Some(magic) = l.u32() else {
+        return Vec::new();
+    };
+    let token = match magic {
+        P27 => 0,
+        P28 => 8,
+        _ => return Vec::new(),
+    };
+    l.p = 8;
+    let mut apps = Vec::new();
+    while let Some(id) = l.u32() {
+        if id == u32::MAX {
+            break;
+        }
+        if l.bytes(20 + 4 + token).is_none() {
+            break;
+        }
+        let Some(raiz) = l.seccion(0) else { break };
+        if id == 0 {
+            continue;
+        }
+        for paquete in raiz.values() {
+            if let Some(Kv::Seccion(ids)) = paquete.get("appids") {
+                apps.extend(ids.values().filter_map(|v| match v {
+                    Kv::Entero(n) => u32::try_from(*n).ok(),
+                    _ => None,
+                }));
+            }
+        }
+    }
+    apps.sort_unstable();
+    apps.dedup();
+    apps
 }
 
 #[cfg(test)]
@@ -376,5 +436,45 @@ mod tests {
         let mut d = archivo(true, vec![(10, vec![("name", V::T("x"))])]);
         d.truncate(40);
         assert!(parsear(&d).is_empty());
+    }
+
+    /// `packageinfo.vdf` v28 con (paquete, appids).
+    fn paquetes(lista: &[(u32, &[u32])]) -> Vec<u8> {
+        let mut d = Vec::new();
+        d.extend(P28.to_le_bytes());
+        d.extend(1u32.to_le_bytes());
+        for (id, apps) in lista {
+            d.extend(id.to_le_bytes());
+            d.extend([0u8; 20 + 4 + 8]);
+            d.push(0);
+            d.extend(id.to_string().as_bytes());
+            d.push(0);
+            d.push(2);
+            d.extend(b"packageid\0");
+            d.extend(id.to_le_bytes());
+            d.push(0);
+            d.extend(b"appids\0");
+            for (i, a) in apps.iter().enumerate() {
+                d.push(2);
+                d.extend(i.to_string().as_bytes());
+                d.push(0);
+                d.extend(a.to_le_bytes());
+            }
+            d.extend([8, 8, 8]);
+        }
+        d.extend(u32::MAX.to_le_bytes());
+        d
+    }
+
+    #[test]
+    fn las_apps_de_la_cuenta_salen_de_sus_paquetes_sin_el_gratuito() {
+        let d = paquetes(&[
+            (0, &[7, 440, 570]),
+            (438992, &[1262560, 1271370]),
+            (736589, &[268910]),
+        ]);
+        assert_eq!(apps_de_paquetes(&d), vec![268910, 1262560, 1271370]);
+        assert!(apps_de_paquetes(b"").is_empty());
+        assert!(apps_de_paquetes(&d[..30]).is_empty());
     }
 }

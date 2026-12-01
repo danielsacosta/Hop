@@ -203,6 +203,69 @@ fn nombre_tipo_y_portada_salen_de_appinfo_de_steam() {
     assert_eq!(hades.nombre, "Hades");
 }
 
+/// `packageinfo.vdf` v28 mínimo con (paquete, appids).
+fn packageinfo_v28(lista: &[(u32, &[u32])]) -> Vec<u8> {
+    let mut d = Vec::new();
+    d.extend(0x0656_5528u32.to_le_bytes());
+    d.extend(1u32.to_le_bytes());
+    for (id, apps) in lista {
+        d.extend(id.to_le_bytes());
+        d.extend([0u8; 32]);
+        d.push(0);
+        d.extend(id.to_string().as_bytes());
+        d.push(0);
+        d.push(0);
+        d.extend(b"appids\0");
+        for (i, a) in apps.iter().enumerate() {
+            d.push(2);
+            d.extend(i.to_string().as_bytes());
+            d.push(0);
+            d.extend(a.to_le_bytes());
+        }
+        d.extend([8, 8, 8]);
+    }
+    d.extend(u32::MAX.to_le_bytes());
+    d
+}
+
+#[test]
+fn los_juegos_de_la_cuenta_salen_de_sus_paquetes_aunque_nunca_se_jugaran() {
+    // Pedido del usuario: Need for Speed estaba en su Steam y no en No instalados.
+    let f = con_steam(FakeHttp::default(), &[]);
+    let s = steam::carpeta(&f.hop);
+    std::fs::create_dir_all(s.join("appcache")).unwrap();
+    std::fs::write(
+        s.join("appcache/appinfo.vdf"),
+        appinfo_v28(&[
+            (
+                1262560,
+                &[("name", "Need for Speed™ Most Wanted"), ("type", "Game")],
+            ),
+            (1271370, &[("name", "Paquete de autos"), ("type", "DLC")]),
+            (440, &[("name", "Team Fortress 2"), ("type", "Game")]),
+        ]),
+    )
+    .unwrap();
+    // El paquete 0 (gratuito de Steam) no cuenta; 999 no está en appinfo: tipo desconocido.
+    std::fs::write(
+        s.join("appcache/packageinfo.vdf"),
+        packageinfo_v28(&[(0, &[440]), (438992, &[1262560, 1271370, 999])]),
+    )
+    .unwrap();
+    let b = library::listar(&f.hop).unwrap();
+    let nfs = b.juegos.iter().find(|j| j.appid == 1262560).unwrap();
+    assert!(!nfs.instalado);
+    assert_eq!(nfs.nombre, "Need for Speed™ Most Wanted");
+    for (id, por) in [
+        (1271370, "un DLC"),
+        (999, "de tipo desconocido"),
+        (440, "del paquete gratuito"),
+    ] {
+        assert!(b.juegos.iter().all(|j| j.appid != id), "no lista uno {por}");
+    }
+    assert_eq!(b.juegos.len(), 4, "los 3 del ejemplo y Need for Speed");
+}
+
 #[test]
 fn sin_red_los_juegos_sin_nombre_quedan_con_su_appid() {
     let f = con_steam(FakeHttp::default(), &[]);

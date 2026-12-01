@@ -5,8 +5,10 @@
 //! Nombre, tipo y portada de cada app salen también de `appcache/appinfo.vdf` ([`appinfo`]): lo
 //! que no es un juego (herramientas, configuración, DLC) no se lista.
 //!
-//! Juegos no instalados (supuesto): los que Steam conoce en `localconfig.vdf` y no tienen
-//! manifiesto. La lista completa de compras necesita la API web de Steam con una clave; no se usa.
+//! Juegos no instalados (supuesto): los de la cuenta sin manifiesto, es decir los jugados
+//! (`localconfig.vdf`) y los de los paquetes que Steam cargó para la cuenta
+//! (`appcache/packageinfo.vdf`, [`appinfo::apps_de_la_cuenta`]). La lista exacta de compras
+//! (`licensecache`) va cifrada y la API web de Steam pide una clave; no se usan.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -240,25 +242,76 @@ fn metadatos(
     if let Some(m) = state::metadatos(c, appid)? {
         return Ok(m);
     }
-    let url = format!("https://store.steampowered.com/api/appdetails?appids={appid}&l=spanish");
-    let Ok(b) = hop.http.get(&url) else {
+    let Ok(b) = hop.http.get(&url_tienda(appid)) else {
         return Ok((None, None, None));
     };
-    let Ok(j) = serde_json::from_slice::<serde_json::Value>(&b) else {
-        return Ok((None, None, None));
+    Ok(guardar_de_tienda(c, appid, &b)?.unwrap_or((None, None, None)))
+}
+
+fn url_tienda(appid: u32) -> String {
+    format!("https://store.steampowered.com/api/appdetails?appids={appid}&l=spanish")
+}
+
+/// Guarda los metadatos de una respuesta de `appdetails`; `None` si no trae el juego.
+fn guardar_de_tienda(
+    c: &rusqlite::Connection,
+    appid: u32,
+    b: &[u8],
+) -> Result<Option<state::Metadatos>, ErrorBiblioteca> {
+    let Ok(j) = serde_json::from_slice::<serde_json::Value>(b) else {
+        return Ok(None);
     };
     let d = &j[appid.to_string()]["data"];
     let Some(nombre) = d["name"].as_str() else {
-        return Ok((None, None, None));
+        return Ok(None);
     };
     let dev = d["developers"][0].as_str();
     let genero = d["genres"][0]["description"].as_str();
     state::guardar_metadatos(c, appid, nombre, dev, genero)?;
-    Ok((
+    Ok(Some((
         Some(nombre.into()),
         dev.map(str::to_string),
         genero.map(str::to_string),
-    ))
+    )))
+}
+
+/// Pide a la tienda en paralelo los metadatos que faltan en `hop.db`: con toda la biblioteca de la
+/// cuenta, de a uno el primer listado tardaría minutos. Sin red no guarda nada.
+fn precargar_metadatos(
+    hop: &Hop,
+    c: &rusqlite::Connection,
+    ids: &[u32],
+) -> Result<(), ErrorBiblioteca> {
+    let mut faltan = Vec::new();
+    for &id in ids {
+        if state::metadatos(c, id)?.is_none() {
+            faltan.push(id);
+        }
+    }
+    if faltan.is_empty() {
+        return Ok(());
+    }
+    let trozo = faltan.len().div_ceil(8);
+    let datos: Vec<(u32, Vec<u8>)> = std::thread::scope(|s| {
+        let hilos: Vec<_> = faltan
+            .chunks(trozo)
+            .map(|ids| {
+                s.spawn(move || {
+                    ids.iter()
+                        .filter_map(|&id| hop.http.get(&url_tienda(id)).ok().map(|b| (id, b)))
+                        .collect::<Vec<_>>()
+                })
+            })
+            .collect();
+        hilos
+            .into_iter()
+            .flat_map(|h| h.join().unwrap_or_default())
+            .collect()
+    });
+    for (id, b) in datos {
+        guardar_de_tienda(c, id, &b)?;
+    }
+    Ok(())
 }
 
 /// `hop library list`.
@@ -295,10 +348,27 @@ pub fn listar(hop: &Hop) -> Result<Biblioteca, ErrorBiblioteca> {
         }
         juegos.push(j);
     }
-    for (&id, &u) in &uso {
-        if !vistos.contains(&id) && es_juego(id) {
-            juegos.push(juego(hop, &c, id, None, Some(u), info.get(&id))?);
-        }
+    // RF-03: los de la cuenta que no están instalados: los jugados (`localconfig.vdf`) y los de
+    // sus paquetes, de los que solo se listan los que `appinfo.vdf` dice que son juegos.
+    let cuenta = appinfo::apps_de_la_cuenta(&steam::carpeta(hop).join("appcache/packageinfo.vdf"));
+    let mut otros: Vec<u32> = uso.keys().copied().collect();
+    otros.extend(cuenta.into_iter().filter(|id| {
+        info.get(id)
+            .is_some_and(|i| i.tipo.is_some() && i.es_juego())
+    }));
+    otros.sort_unstable();
+    otros.dedup();
+    otros.retain(|&id| !vistos.contains(&id) && es_juego(id));
+    precargar_metadatos(hop, &c, &otros)?;
+    for id in otros {
+        juegos.push(juego(
+            hop,
+            &c,
+            id,
+            None,
+            uso.get(&id).copied(),
+            info.get(&id),
+        )?);
     }
     Ok(Biblioteca { juegos })
 }
