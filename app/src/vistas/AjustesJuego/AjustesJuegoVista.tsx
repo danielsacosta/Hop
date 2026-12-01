@@ -1,4 +1,4 @@
-import { BotonIcono, BotonSecundario, Cristal, FilaAjuste, Iconos, Interruptor, Mancha, Selector } from '../../componentes';
+import { AlCargar, BotonIcono, BotonSecundario, Cristal, FilaAjuste, Iconos, Interruptor, Mancha, Selector } from '../../componentes';
 import { textoVeredicto } from '../../componentes/formato';
 import type { CanalWine, Traductor } from '../../ipc';
 import { es } from '../../textos/es';
@@ -21,7 +21,9 @@ export function AjustesJuegoVista({ estado, alEvento }: { estado: EstadoAjustesJ
             {Iconos.volver}
           </BotonIcono>
           <div>
-            <h1 className={c.titulo}>{juego ? t.titulo(juego.nombre) : ''}</h1>
+            <h1 className={c.titulo}>
+              <AlCargar listo={juego !== null || Boolean(estado.error)} ancho={340} alto={36}>{juego ? t.titulo(juego.nombre) : ''}</AlCargar>
+            </h1>
             <p className={c.subtitulo}>{t.subtitulo}</p>
           </div>
         </div>

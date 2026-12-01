@@ -1,4 +1,4 @@
-import { BotonIcono, BotonSecundario, Cristal, FilaAjuste, Iconos, Interruptor, Mancha, Selector } from '../../componentes';
+import { AlCargar, BotonIcono, BotonSecundario, Cristal, FilaAjuste, Iconos, Interruptor, Mancha, Selector } from '../../componentes';
 import { gb } from '../../componentes/formato';
 import { es } from '../../textos/es';
 import c from './AjustesApp.module.css';
@@ -42,7 +42,9 @@ export function AjustesAppVista({ estado, alEvento }: { estado: EstadoAjustesApp
             <Cristal className={c.cuenta}>
               <span aria-hidden="true" className={c.avatar}>{cuenta ? iniciales(cuenta.usuario) : ''}</span>
               <div className={c.usuario}>
-                <div className={c.nombre}>{cuenta?.usuario ?? ''}</div>
+                <div className={c.nombre}>
+                  <AlCargar listo={estado.steam !== null || Boolean(estado.error)} ancho={120} alto={18}>{cuenta?.usuario ?? ''}</AlCargar>
+                </div>
                 {cuenta && (
                   <div className={c.conectado}>
                     <span aria-hidden="true" className={c.punto} />
@@ -74,7 +76,9 @@ export function AjustesAppVista({ estado, alEvento }: { estado: EstadoAjustesApp
             <h2 id="aj-disco" className={c.subtitulo}>{t.almacenamiento}</h2>
             <Cristal className={c.disco}>
               <div className={c.total}>
-                <span className={c.cifra}>{d ? t.gb(gb(d.juegos_bytes)) : '—'}</span>
+                <span className={c.cifra}>
+                  <AlCargar listo={d !== null || Boolean(estado.error)} ancho={110} alto={30}>{d ? t.gb(gb(d.juegos_bytes)) : '—'}</AlCargar>
+                </span>
                 <span className={c.nota}>{t.usados}</span>
               </div>
               <div role="img" aria-label={t.uso} className={c.barra}>

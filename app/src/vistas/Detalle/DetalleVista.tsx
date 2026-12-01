@@ -1,4 +1,4 @@
-import { BotonIcono, BotonPrimario, BotonSecundario, Cristal, Iconos, Mancha, Metrica } from '../../componentes';
+import { BotonIcono, BotonPrimario, BotonSecundario, Cristal, Esqueleto, Iconos, Mancha, Metrica } from '../../componentes';
 import { cuando, gb, horas, textoVeredicto } from '../../componentes/formato';
 import { es } from '../../textos/es';
 import c from './Detalle.module.css';
@@ -24,9 +24,19 @@ export function DetalleVista({ estado, alEvento }: { estado: EstadoDetalle; alEv
           </BotonIcono>
         </div>
         {estado.error && <p className={c.error} role="alert">{estado.error}</p>}
+        {!juego && !estado.error && (
+          <div className={c.cabeza} aria-busy="true">
+            <Esqueleto ancho={160} alto={30} redondeo={15} />
+            <Esqueleto ancho="min(520px, 80%)" alto={64} redondeo={16} />
+            <div className={c.botones}>
+              <Esqueleto ancho={150} alto={54} redondeo={27} />
+              <Esqueleto ancho={190} alto={54} redondeo={27} />
+            </div>
+          </div>
+        )}
         {juego && (
           <>
-            <div className={c.cabeza}>
+            <div className={`${c.cabeza} aparecer`}>
               {etiqueta && <span className={`glass ${c.etiqueta}`}>{etiqueta}</span>}
               <h1 className={c.titulo}>{juego.nombre}</h1>
               <div className={c.botones}>
@@ -40,7 +50,7 @@ export function DetalleVista({ estado, alEvento }: { estado: EstadoDetalle; alEv
                 </BotonSecundario>
               </div>
             </div>
-            <div className={c.datos}>
+            <div className={`${c.datos} aparecer`}>
               <div className={c.metricas}>
                 <Metrica etiqueta={t.tiempo} valor={`${horas(juego.minutos_jugados)} h`} />
                 <Metrica etiqueta={t.ultima} valor={cuando(juego.ultima_vez, estado.ahora) || '—'} />

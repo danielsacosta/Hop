@@ -37,3 +37,14 @@ it('el chip No compatibles deja solo Apex Legends', async () => {
   expect(screen.queryByText('Cuphead')).not.toBeInTheDocument();
   expect(screen.getByText('Apex Legends')).toBeInTheDocument();
 });
+
+it('mientras carga muestra tarjetas esqueleto', () => {
+  // Pedido del usuario: skeleton mientras carga.
+  usarIpcFalso({ library_list: () => new Promise(() => {}) });
+  render(
+    <MemoryRouter>
+      <NoInstalados />
+    </MemoryRouter>,
+  );
+  expect(document.querySelectorAll('[aria-busy="true"] .esqueleto')).toHaveLength(6);
+});

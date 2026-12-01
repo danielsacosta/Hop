@@ -1,4 +1,4 @@
-import { BarraInferior, BotonPrimario, BotonSecundario, Chips, Cristal, Iconos, Logo, Mancha, Progreso, TarjetaJuego } from '../../componentes';
+import { BarraInferior, BotonPrimario, BotonSecundario, Chips, Cristal, Iconos, Logo, Mancha, Progreso, TarjetaEsqueleto, TarjetaJuego } from '../../componentes';
 import { cuando, horas, textoVeredicto } from '../../componentes/formato';
 import { es } from '../../textos/es';
 import c from './Biblioteca.module.css';
@@ -48,7 +48,7 @@ export function BibliotecaVista({ estado, alEvento }: { estado: EstadoBiblioteca
         </header>
 
         {continuar && (
-          <Cristal como="section" className={c.hero}>
+          <Cristal como="section" className={`${c.hero} aparecer`}>
             <div aria-hidden="true" className={c.heroFondo} />
             <div aria-hidden="true" className={c.heroLuz} />
             <div className={c.heroCuerpo}>
@@ -79,13 +79,14 @@ export function BibliotecaVista({ estado, alEvento }: { estado: EstadoBiblioteca
               </button>
             </div>
             {!estado.cargando && !estado.error && estado.instalados === 0 && (
-              <Cristal como="section" aria-label={t.vacioTitulo} className={c.vacio}>
+              <Cristal como="section" aria-label={t.vacioTitulo} className={`${c.vacio} aparecer`}>
                 <h3 className={c.vacioTitulo}>{t.vacioTitulo}</h3>
                 <p className={c.vacioTexto}>{t.vacioTexto}</p>
                 <BotonPrimario onClick={() => alEvento({ tipo: 'verNoInstalados' })}>{t.verNoInstalados}</BotonPrimario>
               </Cristal>
             )}
-            <div className={c.rejilla}>
+            <div className={`${c.rejilla} ${estado.cargando ? '' : 'aparecer'}`} aria-busy={estado.cargando}>
+              {estado.cargando && Array.from({ length: 8 }, (_, i) => <TarjetaEsqueleto key={i} />)}
               {estado.juegos.map((j) => (
                 <TarjetaJuego key={j.appid} appid={j.appid} nombre={j.nombre} portada={j.portada} estado={textoVeredicto(j)} veredicto={j.veredicto} alAbrir={() => alEvento({ tipo: 'abrir', juego: j })} />
               ))}

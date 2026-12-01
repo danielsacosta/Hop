@@ -1,4 +1,4 @@
-import { BotonIcono, Chips, Iconos, Mancha, TarjetaJuego } from '../../componentes';
+import { BotonIcono, Chips, Iconos, Mancha, TarjetaEsqueleto, TarjetaJuego } from '../../componentes';
 import { textoVeredicto } from '../../componentes/formato';
 import { es } from '../../textos/es';
 import c from './NoInstalados.module.css';
@@ -23,7 +23,8 @@ export function NoInstaladosVista({ estado, alEvento }: { estado: EstadoNoInstal
         </div>
         <Chips opciones={t.chips} activo={estado.chip} alElegir={(chip) => alEvento({ tipo: 'chip', chip })} />
         {estado.error && <p className={c.error} role="alert">{estado.error}</p>}
-        <div className={c.rejilla}>
+        <div className={`${c.rejilla} ${estado.cargando ? '' : 'aparecer'}`} aria-busy={estado.cargando}>
+          {estado.cargando && Array.from({ length: 6 }, (_, i) => <TarjetaEsqueleto key={i} />)}
           {estado.juegos.map((j) => (
             <TarjetaJuego
               key={j.appid}

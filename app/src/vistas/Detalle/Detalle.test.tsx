@@ -62,3 +62,12 @@ it('Jugar en un juego no compatible lleva a V6 sin lanzar (RF-21)', async () => 
   await user.click(await screen.findByRole('button', { name: 'Jugar' }));
   expect(screen.getByRole('main', { name: 'ruta /error/2000001?tipo=no_compatible' })).toBeInTheDocument();
 });
+
+it('mientras carga el juego muestra su esqueleto y luego el título', async () => {
+  // Pedido del usuario: skeleton mientras carga y aparición suave.
+  usarIpcFalso();
+  montar();
+  expect(document.querySelector('[aria-busy="true"] .esqueleto')).not.toBeNull();
+  expect(await screen.findByRole('heading', { name: 'Hades' })).toBeInTheDocument();
+  expect(document.querySelector('[aria-busy="true"]')).toBeNull();
+});

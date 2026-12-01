@@ -32,7 +32,10 @@
   display: flex; flex-direction: column; justify-content: flex-end; padding: 8px; box-sizing: border-box;
   background: #2b2b2e; color: var(--blanco); text-align: left;
 }
-.portada { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.portada { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 320ms ease-out; }
+.portadaLista { opacity: 1; }
+.portadaEsqueleto { position: absolute; inset: 0; border-radius: 0; }
+
 .placa { position: relative; border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
 .placaNombre { font-size: 14px; font-weight: 600; color: var(--blanco); }
 .placaEstado { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--texto-3); }

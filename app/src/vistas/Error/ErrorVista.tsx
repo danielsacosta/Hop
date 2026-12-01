@@ -1,4 +1,4 @@
-import { BotonIcono, BotonPrimario, BotonSecundario, Cristal, Iconos, Mancha } from '../../componentes';
+import { AlCargar, BotonIcono, BotonPrimario, BotonSecundario, Cristal, Iconos, Mancha } from '../../componentes';
 import { es } from '../../textos/es';
 import c from './Error.module.css';
 import type { EstadoError, EventoError, Paso } from './useError';
@@ -44,7 +44,9 @@ export function ErrorVista({ estado, alEvento }: { estado: EstadoError; alEvento
           <div className={c.juego}>
             <div aria-hidden="true" className={c.miniatura} />
             <div>
-              <h1 className={c.nombre}>{nombre}</h1>
+              <h1 className={c.nombre}>
+                <AlCargar listo={estado.juego !== null} ancho={180} alto={22}>{nombre}</AlCargar>
+              </h1>
               <span className={c.marca}>
                 <span aria-hidden="true" className={c.anillo} />
                 {t.noCompatible}
@@ -83,7 +85,9 @@ export function ErrorVista({ estado, alEvento }: { estado: EstadoError; alEvento
         <div className={c.cabeza}>
           <Confundido />
           <div className={c.textos}>
-            <h1 className={c.titulo}>{t.titulo(nombre)}</h1>
+            <h1 className={c.titulo}>
+              <AlCargar listo={estado.juego !== null} ancho="min(420px, 80%)" alto={40}>{t.titulo(nombre)}</AlCargar>
+            </h1>
             <p className={c.subtitulo}>{t.subtitulo}</p>
           </div>
         </div>

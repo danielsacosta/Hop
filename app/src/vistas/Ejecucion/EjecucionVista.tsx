@@ -1,4 +1,4 @@
-import { BotonPrimario, BotonSecundario, Cristal, Mancha } from '../../componentes';
+import { AlCargar, BotonPrimario, BotonSecundario, Cristal, Mancha } from '../../componentes';
 import { duracion } from '../../componentes/formato';
 import { es } from '../../textos/es';
 import c from './Ejecucion.module.css';
@@ -36,7 +36,9 @@ export function EjecucionVista({ estado, alEvento }: { estado: EstadoEjecucion; 
               <span aria-hidden="true" className={c.punto} />
               {t.jugando}
             </span>
-            <h1 className={c.titulo}>{estado.juego?.nombre ?? ''}</h1>
+            <h1 className={c.titulo}>
+              <AlCargar listo={estado.juego !== null || Boolean(estado.error)} ancho={300} alto={44}>{estado.juego?.nombre ?? ''}</AlCargar>
+            </h1>
             <span className={c.sesion}>{t.sesion(duracion(r ? estado.ahora - r.inicio : 0))}</span>
           </div>
         </div>

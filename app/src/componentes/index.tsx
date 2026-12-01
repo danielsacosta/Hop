@@ -1,5 +1,6 @@
 // 5.4: componentes compartidos. Sin estado propio salvo lo visual; los textos llegan por props.
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode, SyntheticEvent } from 'react';
+import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import type { VeredictoJuego } from '../ipc';
 import { es } from '../textos/es';
@@ -82,17 +83,53 @@ export function portadaPorAppid(appid: number): string {
 /// Pedido del usuario (imagen precisa): primero la de `appinfo.vdf` de Steam, que en los juegos
 /// recientes lleva un hash en la ruta; si falla, la del appid; si también falla, el gris de 5.5.
 function siFalla(e: SyntheticEvent<HTMLImageElement>, appid: number) {
-  const img = e.currentTarget;
-  const otra = portadaPorAppid(appid);
-  if (img.src !== otra) img.src = otra;
-  else img.style.display = 'none';
+  e.currentTarget.src = portadaPorAppid(appid);
+}
+
+/// Pedido del usuario: un bloque con brillo mientras algo carga.
+export function Esqueleto({ ancho, alto, redondeo, className = '' }: { ancho?: number | string; alto: number | string; redondeo?: number; className?: string }) {
+  return <span aria-hidden="true" className={`esqueleto ${className}`} style={{ width: ancho, height: alto, borderRadius: redondeo }} />;
+}
+
+/// Lo que está cargando: `children` con aparición suave cuando `listo`, si no su esqueleto.
+export function AlCargar({ listo, ancho, alto, redondeo, children }: { listo: boolean; ancho?: number | string; alto: number | string; redondeo?: number; children: ReactNode }) {
+  return listo ? <span className="aparecer">{children}</span> : <Esqueleto ancho={ancho} alto={alto} redondeo={redondeo} />;
+}
+
+/// Tarjeta de juego mientras carga la lista.
+export function TarjetaEsqueleto() {
+  return (
+    <div aria-hidden="true" className={c.tarjeta}>
+      <Esqueleto alto="100%" className={c.portadaEsqueleto} />
+    </div>
+  );
+}
+
+/// Portada con su esqueleto hasta que la imagen llega, y aparición suave.
+function Portada({ appid, portada }: { appid: number; portada?: string | null }) {
+  const [lista, setLista] = useState(false);
+  const [falla, setFalla] = useState(false);
+  if (falla) return null;
+  return (
+    <>
+      {!lista && <Esqueleto alto="100%" className={c.portadaEsqueleto} />}
+      <img
+        className={`${c.portada} ${lista ? c.portadaLista : ''}`}
+        src={portada ?? portadaPorAppid(appid)}
+        alt=""
+        loading="lazy"
+        onLoad={() => setLista(true)}
+        onError={(e) => (e.currentTarget.src !== portadaPorAppid(appid) ? siFalla(e, appid) : setFalla(true))}
+      />
+    </>
+  );
 }
 
 export function TarjetaJuego({ appid, nombre, portada, estado, veredicto, alAbrir, alInstalar, conPortada = true }: { appid: number; nombre: string; portada?: string | null; estado: string | null; veredicto: VeredictoJuego | null; alAbrir?: () => void; alInstalar?: () => void; conPortada?: boolean }) {
   conPortada = conPortada && PORTADAS;
   const contenido = (
     <>
-      {conPortada && <img className={c.portada} src={portada ?? portadaPorAppid(appid)} alt="" loading="lazy" onError={(e) => siFalla(e, appid)} />}
+      {conPortada && <Portada appid={appid} portada={portada} />}
       <div className={`glass ${c.placa}`}>
         <span className={c.placaNombre}>{nombre}</span>
         {estado && (

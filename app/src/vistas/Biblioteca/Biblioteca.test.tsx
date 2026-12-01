@@ -122,3 +122,13 @@ it('Abrir Steam abre la ventana de Steam', async () => {
   await user.click(screen.getByRole('button', { name: 'Abrir Steam' }));
   expect(llamadas.some((l) => l.cmd === 'steam_login')).toBe(true);
 });
+
+it('mientras carga muestra tarjetas esqueleto y no el aviso de vacía', async () => {
+  // Pedido del usuario: skeleton mientras carga.
+  usarIpcFalso({ library_list: () => new Promise(() => {}) });
+  montar();
+  const rejilla = await screen.findByText('Tus juegos').then(() => document.querySelector('[aria-busy="true"]'));
+  expect(rejilla).not.toBeNull();
+  expect(rejilla?.querySelectorAll('.esqueleto')).toHaveLength(8);
+  expect(screen.queryByRole('region', { name: 'Aún no tienes juegos instalados en esta Mac' })).not.toBeInTheDocument();
+});

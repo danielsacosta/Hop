@@ -67,3 +67,37 @@ button {
     transition: none !important;
   }
 }
+
+/* Pedido del usuario: skeleton mientras algo carga y aparición suave al llegar. La aparición es
+   solo de opacidad y sin «fill»: un transform deja capas que confunden el desenfoque de .glass en
+   WebKit. Sin animaciones si el sistema pide reducir el movimiento. */
+.esqueleto {
+  display: block;
+  border-radius: 10px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.05) 25%, rgba(255, 255, 255, 0.1) 50%, rgba(255, 255, 255, 0.05) 75%);
+  background-size: 200% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .esqueleto {
+    animation: brillo 1.4s ease-in-out infinite;
+  }
+  .aparecer {
+    animation: aparecer 320ms ease-out;
+  }
+}
+
+@keyframes brillo {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}

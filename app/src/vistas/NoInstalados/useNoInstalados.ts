@@ -11,6 +11,7 @@ export interface EstadoNoInstalados {
   chip: ChipNi;
   pedidos: number[];
   error: string | null;
+  cargando: boolean;
 }
 
 export type EventoNoInstalados = { tipo: 'chip'; chip: ChipNi } | { tipo: 'instalar'; appid: number } | { tipo: 'volver' };
@@ -27,9 +28,14 @@ export function useNoInstalados() {
   const [chip, setChip] = useState<ChipNi>('Todos');
   const [pedidos, setPedidos] = useState<number[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [cargando, setCargando] = useState(true);
 
   useEffect(() => {
-    ipc.libraryList().then((b) => setTodos(b.juegos)).catch((e) => setError(String(e?.message ?? e)));
+    ipc
+      .libraryList()
+      .then((b) => setTodos(b.juegos))
+      .catch((e) => setError(String(e?.message ?? e)))
+      .finally(() => setCargando(false));
   }, []);
 
   const alEvento = useCallback(
@@ -46,5 +52,5 @@ export function useNoInstalados() {
     [navegar],
   );
 
-  return { estado: { juegos: filtrarNi(todos, chip), chip, pedidos, error } satisfies EstadoNoInstalados, alEvento };
+  return { estado: { juegos: filtrarNi(todos, chip), chip, pedidos, error, cargando } satisfies EstadoNoInstalados, alEvento };
 }
