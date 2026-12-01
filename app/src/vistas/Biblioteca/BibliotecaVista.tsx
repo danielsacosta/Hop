@@ -87,7 +87,7 @@ export function BibliotecaVista({ estado, alEvento }: { estado: EstadoBiblioteca
             )}
             <div className={c.rejilla}>
               {estado.juegos.map((j) => (
-                <TarjetaJuego key={j.appid} appid={j.appid} nombre={j.nombre} estado={textoVeredicto(j)} veredicto={j.veredicto} alAbrir={() => alEvento({ tipo: 'abrir', juego: j })} />
+                <TarjetaJuego key={j.appid} appid={j.appid} nombre={j.nombre} portada={j.portada} estado={textoVeredicto(j)} veredicto={j.veredicto} alAbrir={() => alEvento({ tipo: 'abrir', juego: j })} />
               ))}
             </div>
           </section>

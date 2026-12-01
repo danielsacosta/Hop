@@ -1,5 +1,5 @@
 // 5.4: componentes compartidos. Sin estado propio salvo lo visual; los textos llegan por props.
-import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, CSSProperties, ReactNode, SyntheticEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 import type { VeredictoJuego } from '../ipc';
 import { es } from '../textos/es';
@@ -74,16 +74,25 @@ export function PuntoVeredicto({ veredicto }: { veredicto: VeredictoJuego | null
 /// Las carátulas vienen de la CDN de Steam; en pruebas y capturas no se piden (resultado fijo).
 const PORTADAS = import.meta.env.MODE !== 'e2e' && import.meta.env.MODE !== 'test';
 
-/// Carátula de Steam del juego (biblioteca 600 × 900); el gris de 5.5 queda de reserva.
-function portada(appid: number): string {
+/// Carátula de Steam de un juego que no la trae en `portada` (biblioteca 600 × 900).
+export function portadaPorAppid(appid: number): string {
   return `https://cdn.cloudflare.steamstatic.com/steam/apps/${appid}/library_600x900.jpg`;
 }
 
-export function TarjetaJuego({ appid, nombre, estado, veredicto, alAbrir, alInstalar, conPortada = true }: { appid: number; nombre: string; estado: string | null; veredicto: VeredictoJuego | null; alAbrir?: () => void; alInstalar?: () => void; conPortada?: boolean }) {
+/// Pedido del usuario (imagen precisa): primero la de `appinfo.vdf` de Steam, que en los juegos
+/// recientes lleva un hash en la ruta; si falla, la del appid; si también falla, el gris de 5.5.
+function siFalla(e: SyntheticEvent<HTMLImageElement>, appid: number) {
+  const img = e.currentTarget;
+  const otra = portadaPorAppid(appid);
+  if (img.src !== otra) img.src = otra;
+  else img.style.display = 'none';
+}
+
+export function TarjetaJuego({ appid, nombre, portada, estado, veredicto, alAbrir, alInstalar, conPortada = true }: { appid: number; nombre: string; portada?: string | null; estado: string | null; veredicto: VeredictoJuego | null; alAbrir?: () => void; alInstalar?: () => void; conPortada?: boolean }) {
   conPortada = conPortada && PORTADAS;
   const contenido = (
     <>
-      {conPortada && <img className={c.portada} src={portada(appid)} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.display = 'none')} />}
+      {conPortada && <img className={c.portada} src={portada ?? portadaPorAppid(appid)} alt="" loading="lazy" onError={(e) => siFalla(e, appid)} />}
       <div className={`glass ${c.placa}`}>
         <span className={c.placaNombre}>{nombre}</span>
         {estado && (

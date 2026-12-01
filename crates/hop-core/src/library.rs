@@ -2,6 +2,9 @@
 //! `appmanifest_*.acf` y el `localconfig.vdf` del usuario, y los mezcla con las marcas y los
 //! metadatos guardados en `hop.db`.
 //!
+//! Nombre, tipo y portada de cada app salen también de `appcache/appinfo.vdf` ([`appinfo`]): lo
+//! que no es un juego (herramientas, configuración, DLC) no se lista.
+//!
 //! Juegos no instalados (supuesto): los que Steam conoce en `localconfig.vdf` y no tienen
 //! manifiesto. La lista completa de compras necesita la API web de Steam con una clave; no se usa.
 
@@ -11,6 +14,7 @@ use std::path::{Path, PathBuf};
 use hop_model::steam::{Biblioteca, Descarga, Juego};
 
 use crate::Hop;
+use crate::appinfo;
 use crate::state;
 use crate::steam;
 use crate::vdf::{self, Valor};
@@ -266,11 +270,24 @@ pub fn listar(hop: &Hop) -> Result<Biblioteca, ErrorBiblioteca> {
     let uso = uso_steam(hop)?;
     let ms = manifiestos(hop)?;
     let mut mapa = Mapa::new(hop);
+    let info = appinfo::leer(&steam::carpeta(hop).join("appcache/appinfo.vdf"));
+    let es_juego =
+        |id: u32| !NO_JUEGOS.contains(&id) && info.get(&id).is_none_or(appinfo::App::es_juego);
     let mut juegos = Vec::new();
     let mut vistos = Vec::new();
     for m in &ms {
         vistos.push(m.appid);
-        let mut j = juego(hop, &c, m.appid, Some(m), uso.get(&m.appid).copied())?;
+        if !es_juego(m.appid) {
+            continue;
+        }
+        let mut j = juego(
+            hop,
+            &c,
+            m.appid,
+            Some(m),
+            uso.get(&m.appid).copied(),
+            info.get(&m.appid),
+        )?;
         if j.instalado {
             let e = mapa.evaluar(m.appid, &m.carpeta);
             j.veredicto = e.as_ref().and_then(|e| e.veredicto);
@@ -279,8 +296,8 @@ pub fn listar(hop: &Hop) -> Result<Biblioteca, ErrorBiblioteca> {
         juegos.push(j);
     }
     for (&id, &u) in &uso {
-        if !vistos.contains(&id) && !NO_JUEGOS.contains(&id) {
-            juegos.push(juego(hop, &c, id, None, Some(u))?);
+        if !vistos.contains(&id) && es_juego(id) {
+            juegos.push(juego(hop, &c, id, None, Some(u), info.get(&id))?);
         }
     }
     Ok(Biblioteca { juegos })
@@ -341,6 +358,7 @@ fn juego(
     appid: u32,
     m: Option<&Manifiesto>,
     uso: Option<(u64, Option<u64>)>,
+    info: Option<&appinfo::App>,
 ) -> Result<Juego, ErrorBiblioteca> {
     let (nombre, dev, genero) = metadatos(hop, c, appid)?;
     let marcas = state::marcas(c, appid)?;
@@ -353,6 +371,7 @@ fn juego(
             .map(|m| m.nombre.clone())
             .filter(|n| !n.is_empty())
             .or(nombre)
+            .or_else(|| info.and_then(|i| i.nombre.clone()))
             .unwrap_or_else(|| format!("App {appid}")),
         desarrollador: dev,
         genero,
@@ -369,6 +388,7 @@ fn juego(
         carpeta: m
             .filter(|_| instalado)
             .map(|m| m.carpeta.display().to_string()),
+        portada: info.and_then(|i| i.portada.clone()),
     })
 }
 

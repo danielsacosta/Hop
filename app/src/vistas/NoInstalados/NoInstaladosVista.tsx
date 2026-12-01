@@ -29,6 +29,7 @@ export function NoInstaladosVista({ estado, alEvento }: { estado: EstadoNoInstal
               key={j.appid}
               appid={j.appid}
               nombre={j.nombre}
+              portada={j.portada}
               estado={textoVeredicto(j)}
               veredicto={j.veredicto}
               alInstalar={j.veredicto === 'no_compatible' || estado.pedidos.includes(j.appid) ? undefined : () => alEvento({ tipo: 'instalar', appid: j.appid })}

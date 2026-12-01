@@ -62,6 +62,13 @@
       "description": "`true` si el «No compatible» es por un anticheat (5.6: «Anti-cheat: no compatible»).",
       "type": "boolean"
     },
+    "portada": {
+      "description": "URL de su portada, de `appinfo.vdf` de Steam (pedido del usuario: la imagen precisa; en\nlos juegos recientes la ruta lleva un hash). `None` si Steam no la conoce.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "tamano_bytes": {
       "type": "integer",
       "format": "uint64",

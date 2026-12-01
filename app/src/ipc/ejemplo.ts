@@ -22,6 +22,7 @@ function juego(appid: number, nombre: string, v: VeredictoJuego | null, extra: P
     por_anticheat: false,
     descarga: null,
     carpeta: `/Hop/Steam/steamapps/common/${nombre}`,
+    portada: null,
     ...extra,
   };
 }

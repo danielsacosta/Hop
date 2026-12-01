@@ -126,6 +126,83 @@ fn la_biblioteca_lee_manifiestos_tiempo_jugado_y_descargas() {
     );
 }
 
+/// `appinfo.vdf` v28 mínimo: por app (appid, [(clave, valor)]) dentro de `appinfo/common`; un
+/// valor que empieza con `{` es la sección `{"english": ruta}`.
+fn appinfo_v28(apps: &[(u32, &[(&str, &str)])]) -> Vec<u8> {
+    fn texto(o: &mut Vec<u8>, k: &str, v: &str) {
+        o.push(1);
+        o.extend(k.as_bytes());
+        o.push(0);
+        o.extend(v.as_bytes());
+        o.push(0);
+    }
+    fn seccion(o: &mut Vec<u8>, k: &str) {
+        o.push(0);
+        o.extend(k.as_bytes());
+        o.push(0);
+    }
+    let mut d = Vec::new();
+    d.extend(0x0756_4428u32.to_le_bytes());
+    d.extend(1u32.to_le_bytes());
+    for (id, campos) in apps {
+        let mut kv = Vec::new();
+        seccion(&mut kv, "appinfo");
+        seccion(&mut kv, "common");
+        for (k, v) in *campos {
+            if let Some(ruta) = v.strip_prefix('{') {
+                seccion(&mut kv, k);
+                texto(&mut kv, "english", ruta);
+                kv.push(8);
+            } else {
+                texto(&mut kv, k, v);
+            }
+        }
+        kv.extend([8, 8, 8]);
+        d.extend(id.to_le_bytes());
+        d.extend(((60 + kv.len()) as u32).to_le_bytes());
+        d.extend([0u8; 60]);
+        d.extend(kv);
+    }
+    d.extend(0u32.to_le_bytes());
+    d
+}
+
+#[test]
+fn nombre_tipo_y_portada_salen_de_appinfo_de_steam() {
+    // Pedido del usuario: nombre e imagen precisos; lo que no es un juego no se lista.
+    let f = con_steam(FakeHttp::default(), &[]);
+    let s = steam::carpeta(&f.hop);
+    // Hollow Knight (367520) pasa a ser una herramienta y Portal 2 (620), sin tienda, toma el
+    // nombre y la portada con hash de appinfo; Hades conserva el nombre de su manifiesto.
+    let d = appinfo_v28(&[
+        (367520, &[("name", "Herramienta"), ("type", "Tool")]),
+        (
+            620,
+            &[
+                ("name", "Portal 2"),
+                ("type", "Game"),
+                ("header_image", "{abc123/header.jpg"),
+            ],
+        ),
+        (1145360, &[("name", "Hades (appinfo)"), ("type", "game")]),
+    ]);
+    std::fs::create_dir_all(s.join("appcache")).unwrap();
+    std::fs::write(s.join("appcache/appinfo.vdf"), d).unwrap();
+    let b = library::listar(&f.hop).unwrap();
+    assert!(
+        b.juegos.iter().all(|j| j.appid != 367520),
+        "una herramienta no se lista"
+    );
+    let portal = b.juegos.iter().find(|j| j.appid == 620).unwrap();
+    assert_eq!(portal.nombre, "Portal 2");
+    assert_eq!(
+        portal.portada.as_deref(),
+        Some("https://shared.steamstatic.com/store_item_assets/steam/apps/620/abc123/header.jpg")
+    );
+    let hades = b.juegos.iter().find(|j| j.appid == 1145360).unwrap();
+    assert_eq!(hades.nombre, "Hades");
+}
+
 #[test]
 fn sin_red_los_juegos_sin_nombre_quedan_con_su_appid() {
     let f = con_steam(FakeHttp::default(), &[]);

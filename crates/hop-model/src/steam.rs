@@ -63,6 +63,9 @@ pub struct Juego {
     pub descarga: Option<Descarga>,
     /// Carpeta del juego, si está instalado.
     pub carpeta: Option<String>,
+    /// URL de su portada, de `appinfo.vdf` de Steam (pedido del usuario: la imagen precisa; en
+    /// los juegos recientes la ruta lleva un hash). `None` si Steam no la conoce.
+    pub portada: Option<String>,
 }
 
 /// `hop library list`.

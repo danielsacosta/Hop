@@ -321,7 +321,12 @@ por_anticheat: boolean, descarga: Descarga | null,
 /**
  * Carpeta del juego, si está instalado.
  */
-carpeta: string | null, };
+carpeta: string | null, 
+/**
+ * URL de su portada, de `appinfo.vdf` de Steam (pedido del usuario: la imagen precisa; en
+ * los juegos recientes la ruta lleva un hash). `None` si Steam no la conoce.
+ */
+portada: string | null, };
 
 export type Biblioteca = { juegos: Array<Juego>, };
 
