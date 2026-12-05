@@ -4,7 +4,7 @@
 # Uso: tools/control-fase3.sh [stack_id]
 set -uo pipefail
 source "$(dirname "$0")/control-comun.sh"
-stack="${1:-wine-11.21+dxvk-1.10.3}"
+stack="${1:-wine-11.21-hop2+dxvk-1.10.3}"
 compilar || { falla "cargo build"; fin; exit 1; }
 home_temporal fase3
 

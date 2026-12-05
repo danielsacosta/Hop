@@ -13,7 +13,7 @@ function corrida(extra: Record<string, unknown>) {
     run_id: 'run-1',
     exe: 'eldenring.exe',
     args: [],
-    stack_id: 'wine-11.21+dxvk-1.10.3',
+    stack_id: 'wine-11.21-hop2+dxvk-1.10.3',
     bottle_id: 'steam',
     inicio: 1796040000,
     fin: null,

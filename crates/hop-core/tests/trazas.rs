@@ -7,7 +7,7 @@ use hop_core::trazas;
 use hop_model::prueba::EstadoPrueba;
 use hop_testing::{FakeHttp, HopFalso, ProcesoFalso, stack_falso};
 
-const STACK: &str = "wine-11.21+dxvk-1.10.3";
+const STACK: &str = "wine-11.21-hop2+dxvk-1.10.3";
 
 fn png(color: [u8; 4]) -> Vec<u8> {
     let mut v = Vec::new();

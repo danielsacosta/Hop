@@ -77,10 +77,7 @@ pub fn entorno(p: &PerfilResuelto) -> BTreeMap<String, String> {
             .iter()
             .map(|(k, v)| format!("{k}={}", if v == "native" { "n,b" } else { "b,n" }))
             .collect();
-        e.insert(
-            "WINEDLLOVERRIDES".into(),
-            format!("mscoree,mshtml=;{}", o.join(";")),
-        );
+        e.insert("WINEDLLOVERRIDES".into(), o.join(";"));
     }
     e
 }

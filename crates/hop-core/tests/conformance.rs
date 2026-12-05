@@ -7,7 +7,7 @@ use hop_core::conformance::{self, Conteo, Linea};
 use hop_model::prueba::EstadoPrueba;
 use hop_testing::{FakeHttp, HopFalso, ProcesoFalso, stack_falso};
 
-const STACK: &str = "wine-11.21+dxvk-1.10.3";
+const STACK: &str = "wine-11.21-hop2+dxvk-1.10.3";
 
 #[test]
 fn lee_el_resumen_de_una_prueba_de_wine() {

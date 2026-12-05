@@ -1,6 +1,6 @@
 ---
 source: crates/hop-cli/tests/contrato.rs
-expression: "hop(&[\"conformance\", \"--stack\", \"wine-11.21+dxvk-1.10.3\", \"--suite\", \"dxgi\"])"
+expression: "hop(&[\"conformance\", \"--stack\", \"wine-11.21-hop2+dxvk-1.10.3\", \"--suite\", \"dxgi\"])"
 ---
 [
   0,
@@ -18,7 +18,7 @@ expression: "hop(&[\"conformance\", \"--stack\", \"wine-11.21+dxvk-1.10.3\", \"-
         "metricas": {},
         "nivel": "L2",
         "run_id": "",
-        "stack_id": "wine-11.21+dxvk-1.10.3"
+        "stack_id": "wine-11.21-hop2+dxvk-1.10.3"
       },
       {
         "arch": "x86_64",
@@ -32,10 +32,10 @@ expression: "hop(&[\"conformance\", \"--stack\", \"wine-11.21+dxvk-1.10.3\", \"-
         "metricas": {},
         "nivel": "L2",
         "run_id": "",
-        "stack_id": "wine-11.21+dxvk-1.10.3"
+        "stack_id": "wine-11.21-hop2+dxvk-1.10.3"
       }
     ],
     "schema_version": 1,
-    "stack_id": "wine-11.21+dxvk-1.10.3"
+    "stack_id": "wine-11.21-hop2+dxvk-1.10.3"
   }
 ]

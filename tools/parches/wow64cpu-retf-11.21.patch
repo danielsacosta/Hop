@@ -1,0 +1,56 @@
+Hop: transición 32->64 de wow64cpu con retorno lejano en vez de `ljmp *mem` (Wine 11.21).
+Bajo Rosetta 2 el salto lejano indirecto deja de cambiar de modo tras cientos de pasadas por el
+mismo camino y todo programa .NET de 32 bits se cuelga (bug 58197). Licencia: LGPL 2.1+ (Wine).
+
+--- a/dlls/wow64cpu/cpu.c	2026-12-05 15:10:34
++++ b/dlls/wow64cpu/cpu.c	2026-12-05 15:10:34
+@@ -31,13 +31,17 @@
+ WINE_DEFAULT_DEBUG_CHANNEL(wow);
+ 
+ #pragma pack(push,1)
++/* Hop: el cambio a 64 bits se hace con un retorno lejano (push cs; push destino; retf) en vez de
++ * `ljmp *mem`: bajo Rosetta 2, tras unas cientos de pasadas por el mismo camino, el salto lejano
++ * indirecto deja de cambiar de modo y el código de 64 bits corre en modo 32 (bug 58197: cuelga
++ * todo programa .NET de 32 bits). La pila queda igual que con ljmp. */
+ struct thunk_32to64
+ {
+-    BYTE  ljmp;   /* jump far, absolute indirect */
+-    BYTE  modrm;  /* address=disp32, opcode=5 */
+-    DWORD op;
++    BYTE  push_cs;  /* push imm32 */
++    DWORD cs;
++    BYTE  push_ip;  /* push imm32 */
+     DWORD addr;
+-    WORD  cs;
++    BYTE  retf;     /* lret */
+ };
+ struct thunk_opcodes
+ {
+@@ -335,17 +339,17 @@
+     cs32_sel = context_i386.SegCs;
+     ss32_sel = context_i386.SegSs;
+ 
+-    thunk->syscall_thunk.ljmp  = 0xff;
+-    thunk->syscall_thunk.modrm = 0x2d;
+-    thunk->syscall_thunk.op    = PtrToUlong( &thunk->syscall_thunk.addr );
+-    thunk->syscall_thunk.addr  = PtrToUlong( syscall_32to64 );
+-    thunk->syscall_thunk.cs    = cs64_sel;
++    thunk->syscall_thunk.push_cs = 0x68;
++    thunk->syscall_thunk.cs      = cs64_sel;
++    thunk->syscall_thunk.push_ip = 0x68;
++    thunk->syscall_thunk.addr    = PtrToUlong( syscall_32to64 );
++    thunk->syscall_thunk.retf    = 0xcb;
+ 
+-    thunk->unix_thunk.ljmp  = 0xff;
+-    thunk->unix_thunk.modrm = 0x2d;
+-    thunk->unix_thunk.op    = PtrToUlong( &thunk->unix_thunk.addr );
+-    thunk->unix_thunk.addr  = PtrToUlong( unix_call_32to64 );
+-    thunk->unix_thunk.cs    = cs64_sel;
++    thunk->unix_thunk.push_cs = 0x68;
++    thunk->unix_thunk.cs      = cs64_sel;
++    thunk->unix_thunk.push_ip = 0x68;
++    thunk->unix_thunk.addr    = PtrToUlong( unix_call_32to64 );
++    thunk->unix_thunk.retf    = 0xcb;
+ 
+     NtProtectVirtualMemory( GetCurrentProcess(), (void **)&thunk, &size, PAGE_EXECUTE_READ, &old_prot );
+     return STATUS_SUCCESS;

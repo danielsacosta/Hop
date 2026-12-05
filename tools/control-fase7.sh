@@ -6,7 +6,7 @@
 # Uso: tools/control-fase7.sh [stack_id]
 set -uo pipefail
 source "$(dirname "$0")/control-comun.sh"
-stack="${1:-wine-11.21+dxvk-1.10.3}"
+stack="${1:-wine-11.21-hop2+dxvk-1.10.3}"
 compilar && cargo build -q -p hop-telemetry || { falla "cargo build"; fin; exit 1; }
 cargo build -q --release --manifest-path probes/Cargo.toml --target x86_64-pc-windows-gnu || falla "sonda"
 home_temporal fase7

@@ -75,7 +75,7 @@ pub fn linea_base() -> LineaBase {
     toml::from_str(LINEA_BASE).unwrap_or_default()
 }
 
-/// Versión de Wine de un stack sin sufijo de parche (`wine-11.21-hop1+dxmt-0.80` → `11.21`).
+/// Versión de Wine de un stack sin sufijo de parche (`wine-11.21-hop2+dxmt-0.80` → `11.21`).
 fn version_wine(stack: &str) -> String {
     stack
         .trim_start_matches("wine-")

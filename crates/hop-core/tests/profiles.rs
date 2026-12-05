@@ -77,7 +77,7 @@ fn resuelve_base_juego_y_usuario_con_su_origen() {
     let (p, _) = profiles::actualizar(&f.hop, URL, &clave).unwrap();
     profiles::fijar(&f.hop, 1145360, "show_fps", "true").unwrap();
     let r = profiles::resolver(&f.hop, &p, 1145360).unwrap();
-    assert_eq!(r.stack, "wine-11.21+dxvk-1.10.3");
+    assert_eq!(r.stack, "wine-11.21-hop2+dxvk-1.10.3");
     assert_eq!(r.translator, Traductor::Dxvk);
     assert_eq!(r.translator_fallback, Some(Traductor::Dxmt));
     assert_eq!(r.env["DXVK_ASYNC"], "1");
@@ -104,7 +104,7 @@ fn el_motor_grafico_del_usuario_cambia_el_stack() {
     let r = profiles::resolver(&f.hop, &p, 1145360).unwrap();
     assert_eq!(
         (r.translator, r.stack.as_str()),
-        (Traductor::Dxmt, "wine-11.21-hop1+dxmt-0.80")
+        (Traductor::Dxmt, "wine-11.21-hop2+dxmt-0.80")
     );
     assert_eq!(r.origen["stack"], Capa::Usuario);
     profiles::restablecer(&f.hop, 1145360).unwrap();
@@ -117,7 +117,7 @@ fn el_motor_grafico_del_usuario_cambia_el_stack() {
 fn un_juego_sin_perfil_usa_la_capa_por_defecto() {
     let f = HopFalso::new().unwrap();
     let r = profiles::resolver(&f.hop, &Perfiles::default(), 42).unwrap();
-    assert_eq!(r.stack, "wine-11.21+dxvk-1.10.3");
+    assert_eq!(r.stack, "wine-11.21-hop2+dxvk-1.10.3");
     assert_eq!(r.origen["stack"], Capa::Defecto);
     assert!(r.vsync && !r.show_fps);
 }
@@ -148,7 +148,7 @@ fn el_traductor_sale_del_id_del_stack() {
     );
     // Un Wine parcheado lleva sufijo y sigue siendo el mismo traductor.
     assert_eq!(
-        profiles::traductor_de("wine-11.21-hop1+dxmt-0.80"),
+        profiles::traductor_de("wine-11.21-hop2+dxmt-0.80"),
         Some(Traductor::Dxmt)
     );
     assert_eq!(

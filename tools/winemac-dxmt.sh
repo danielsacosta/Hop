@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Compila el winemac.so de Wine 11.21 con tools/parches/winemac-dxmt-11.21.patch, que exporta
-# `macdrv_functions` para que DXMT cree su vista de Metal (stack wine-11.21-hop1+dxmt-0.80).
+# `macdrv_functions` para que DXMT cree su vista de Metal (stack wine-11.21-hop2+dxmt-0.80).
 # Deja winemac-dxmt-11.21-hop1.tar.gz (con x86_64-unix/winemac.so) y su sha256 para el catálogo.
 #
 # Necesita: Xcode Command Line Tools, Rosetta, bison 3 (`brew install bison`) y mingw-w64.

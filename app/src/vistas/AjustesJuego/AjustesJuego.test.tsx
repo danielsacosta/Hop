@@ -15,7 +15,7 @@ function montar() {
 }
 
 it('muestra los ajustes con los textos de 5.6', async () => {
-  usarIpcFalso({ stack_list: () => ({ stacks: [{ id: 'wine-11.21+dxvk-1.10.3' }] }) });
+  usarIpcFalso({ stack_list: () => ({ stacks: [{ id: 'wine-11.21-hop2+dxvk-1.10.3' }] }) });
   montar();
   expect(await screen.findByRole('heading', { name: 'Ajustes · Hades' })).toBeInTheDocument();
   expect(screen.getByText('Todo viene configurado. Cambia solo si algo falla.')).toBeInTheDocument();
@@ -35,7 +35,7 @@ it('muestra los ajustes con los textos de 5.6', async () => {
 });
 
 it('cada cambio va a la capa de usuario del perfil', async () => {
-  const llamadas = usarIpcFalso({ stack_list: () => ({ stacks: [{ id: 'wine-11.21+dxvk-1.10.3' }] }) });
+  const llamadas = usarIpcFalso({ stack_list: () => ({ stacks: [{ id: 'wine-11.21-hop2+dxvk-1.10.3' }] }) });
   montar();
   await screen.findByRole('heading', { name: 'Ajustes · Hades' });
   await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Motor gráfico' }), 'dxvk');

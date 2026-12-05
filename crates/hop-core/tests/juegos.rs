@@ -94,6 +94,8 @@ fn jugar_pide_el_juego_a_steam_y_lo_sigue_por_su_carpeta() {
         "el entorno de la partida"
     );
     assert_eq!(pedido.env["ROSETTA_ADVERTISE_AVX"], "1");
+    // pedido del usuario: los launchers (EA app y otros) necesitan Mono y Gecko.
+    assert!(!pedido.env.contains_key("WINEDLLOVERRIDES"));
     assert!(
         !pedido.env.contains_key("DXVK_HUD"),
         "show_fps está apagado por defecto"
@@ -227,7 +229,8 @@ fn las_opciones_de_v4_se_vuelven_entorno() {
     assert_eq!(e["DXVK_HUD"], "fps");
     assert_eq!(e["WINEMSYNC"], "1");
     assert_eq!(e["DXVK_CONFIG"], "dxgi.syncInterval = 0");
-    assert_eq!(e["WINEDLLOVERRIDES"], "mscoree,mshtml=;d3d11=n,b");
+    // pedido del usuario: sin apagar Mono ni Gecko, que necesitan los launchers.
+    assert_eq!(e["WINEDLLOVERRIDES"], "d3d11=n,b");
 }
 
 // P4: con DXVK, MoltenVK reporta los FPS al log; con otro traductor no se pide.

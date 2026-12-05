@@ -341,7 +341,13 @@ fn lanzar_steam(
     if !instalado(hop) {
         return Err(ErrorSteam::NoInstalado);
     }
+    // Pedido del usuario: si el stack del bottle salió del catálogo, pasa al que lo reemplaza
+    // (con el Steam viejo cerrado, que corre en su Wine).
     let b = bottles::leer(hop, "steam")?;
+    if bottles::reemplazo(&b.stack_id)?.is_some() && corriendo(hop)? {
+        cerrar_y_esperar(hop)?;
+    }
+    let b = bottles::al_stack_vigente(hop, "steam")?;
     let st = bottles::stack_de(hop, &b)?;
     // Un Steam abierto con el steamwebhelper de Valve sigue en negro: se reinicia con el envoltorio.
     if asegurar_webhelper(hop)? > 0 && corriendo(hop)? {

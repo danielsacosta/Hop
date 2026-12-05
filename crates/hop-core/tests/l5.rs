@@ -14,7 +14,7 @@ fn lee_el_script_de_ejemplo_de_11_6() {
         r#"
 appid = 12210
 recorded_by = "agent"
-stack = "wine-11.21+dxvk-1.10.3"
+stack = "wine-11.21-hop2+dxvk-1.10.3"
 
 [[step]]
 wait_for = "phash:9c3e000000000000"

@@ -19,9 +19,11 @@ pub fn wineserver(hop: &Hop, stack: &Stack) -> PathBuf {
     wine(hop, stack).with_file_name("wineserver")
 }
 
-/// Comando con el entorno base de Wine para `prefijo`: sin logs de depuración, sin pedir instalar
-/// Mono ni Gecko, y con AVX anunciado por Rosetta 2 (sin esto la CPU no informa AVX ni AVX2 y los
-/// juegos que los exigen no arrancan; lo demuestra la sonda `cpu.avx2`).
+/// Comando con el entorno base de Wine para `prefijo`: sin logs de depuración y con AVX anunciado
+/// por Rosetta 2 (sin esto la CPU no informa AVX ni AVX2 y los
+/// juegos que los exigen no arrancan; lo demuestra la sonda `cpu.avx2`). Mono y Gecko quedan
+/// encendidos: los trae el Wine del stack, `wineboot` los instala sin descargas y los launchers
+/// los necesitan (el instalador de la EA app corre acciones .NET; pedido del usuario).
 pub fn comando(programa: PathBuf, prefijo: &Path, args: &[&str]) -> CommandSpec {
     let mut c = CommandSpec {
         program: programa,
@@ -31,8 +33,6 @@ pub fn comando(programa: PathBuf, prefijo: &Path, args: &[&str]) -> CommandSpec 
     c.env
         .insert("WINEPREFIX".into(), prefijo.display().to_string());
     c.env.insert("WINEDEBUG".into(), "-all".into());
-    c.env
-        .insert("WINEDLLOVERRIDES".into(), "mscoree,mshtml=".into());
     c.env.insert("ROSETTA_ADVERTISE_AVX".into(), "1".into());
     c
 }

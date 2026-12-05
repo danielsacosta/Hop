@@ -1,5 +1,5 @@
 Hop: exporta macdrv_functions de winemac para DXMT en Wine 11.21.
-Basado en 0014-winemac-DXMT-export.patch de MacPorts (cw hack 22435 de crossover-sources-20251106),
+Basado en 0014-winemac-DXMT-export.patch de MacPorts,
 adaptado a los tipos y a macdrv_CreateClientSurface de Wine 11.21. Licencia: LGPL 2.1+ (Wine).
 
 --- a/dlls/winemac.drv/macdrv.h

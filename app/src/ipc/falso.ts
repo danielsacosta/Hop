@@ -9,8 +9,8 @@ export type Respuestas = Record<string, (args: Record<string, unknown>) => unkno
 export function respuestasDeEjemplo(): Respuestas {
   const accion = (accion: string) => () => ({ accion, detalle: '' });
   return {
-    stack_list: () => ({ stacks: [{ id: 'wine-11.21+dxvk-1.10.3' }] }),
-    stack_install: () => ({ stack: { id: 'wine-11.21+dxvk-1.10.3' }, ya_estaba: true }),
+    stack_list: () => ({ stacks: [{ id: 'wine-11.21-hop2+dxvk-1.10.3' }] }),
+    stack_install: () => ({ stack: { id: 'wine-11.21-hop2+dxvk-1.10.3' }, ya_estaba: true }),
     steam_status: () => ej.steam,
     steam_install: accion('install'),
     steam_login: accion('login'),

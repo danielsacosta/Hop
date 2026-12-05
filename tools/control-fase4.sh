@@ -9,13 +9,13 @@ compilar || { falla "cargo build"; fin; exit 1; }
 home_temporal fase4
 
 paso "grabar la traza de la sonda"
-if tools/traza-sonda.sh wine-11.21+dxvk-1.10.3 >/dev/null 2>&1; then bien "traza grabada con apitrace bajo Wine"; else falla "no se grabó la traza"; fi
+if tools/traza-sonda.sh wine-11.21-hop2+dxvk-1.10.3 >/dev/null 2>&1; then bien "traza grabada con apitrace bajo Wine"; else falla "no se grabó la traza"; fi
 [[ -z "$(ls "$HOME/Desktop/"*.trace 2>/dev/null)" ]] && bien "nada en el Escritorio del Mac" || falla "apitrace escribió en el Escritorio"
 
 paso "referencia y replay"
-e="$("$hop" trace run hop-probe-d3d11 --stack wine-11.21+dxvk-1.10.3 --referencia | json "d['estado']")"
+e="$("$hop" trace run hop-probe-d3d11 --stack wine-11.21-hop2+dxvk-1.10.3 --referencia | json "d['estado']")"
 [[ "$e" == verde ]] && bien "referencia guardada" || falla "referencia: $e"
-for st in wine-11.21+dxvk-1.10.3 wine-11.21-hop1+dxmt-0.80; do
+for st in wine-11.21-hop2+dxvk-1.10.3 wine-11.21-hop2+dxmt-0.80; do
   r="$("$hop" trace run hop-probe-d3d11 --stack "$st")"
   e="$(printf '%s' "$r" | json "d['estado']")"; det="$(printf '%s' "$r" | json "d['detalle']")"
   [[ "$e" == verde ]] && bien "$st: $det" || falla "$st: $e · $det"

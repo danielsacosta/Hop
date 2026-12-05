@@ -8,7 +8,7 @@ set -uo pipefail
 
 raiz="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$raiz"
-stack="${1:-wine-11.21+dxvk-1.10.3}"
+stack="${1:-wine-11.21-hop2+dxvk-1.10.3}"
 dev="$raiz/hop-home-dev"
 ok=0; mal=0
 paso() { printf '\n▶ %s\n' "$1"; }

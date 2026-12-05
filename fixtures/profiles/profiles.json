@@ -8,7 +8,7 @@
     "1145360": {
       "schema_version": 1,
       "appid": 1145360,
-      "stack": "wine-11.21+dxvk-1.10.3",
+      "stack": "wine-11.21-hop2+dxvk-1.10.3",
       "translator_fallback": "dxmt",
       "directx": 11,
       "env": { "WINEESYNC": "1" },

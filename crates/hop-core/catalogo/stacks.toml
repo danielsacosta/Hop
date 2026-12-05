@@ -2,14 +2,17 @@
 # Origen mientras no existan los releases propios de P10: los releases oficiales de cada pieza,
 # con el sha256 que publica GitHub para cada archivo.
 # El primero es el stack por defecto de un juego sin perfil (8.3).
-# DXMT 0.80 necesita que winemac exporte `macdrv_functions` (un hack de CrossOver). El stack DXMT
+# DXMT 0.80 necesita que winemac exporte `macdrv_functions` (no lo trae el Wine de Gcenx). El stack DXMT
 # usa el Wine de Gcenx con un winemac.so parcheado (tools/parches/winemac-dxmt-11.21.patch),
 # compilado con tools/winemac-dxmt.sh y publicado en los releases de Hop (P10). Es un stack nuevo
 # (`-hop1`) porque cambia el Wine (Regla 4); el wine-11.21+dxmt-0.80 sin parche no corría.
+# Los stacks `-hop2` traen además un wow64cpu.dll parcheado (tools/parches/wow64cpu-retf-11.21.patch,
+# compilado con tools/wow64cpu-retf.sh): sin él, bajo Rosetta 2 se cuelga todo programa .NET de 32
+# bits (bug 58197 de WineHQ), como el instalador de la EA app. Reemplazan a los de antes (Regla 4).
 
 [[stack]]
-id = "wine-11.21+dxvk-1.10.3"
-wine = "11.21"
+id = "wine-11.21-hop2+dxvk-1.10.3"
+wine = "11.21-hop2"
 traductor = "dxvk"
 version_traductor = "1.10.3"
 # MoltenVK viene dentro de Wine (lib/libMoltenVK.dylib); su versión queda en el manifiesto instalado.
@@ -33,9 +36,19 @@ fusionar = [
   ["dxvk/dxvk-macOS-async-v1.10.3-20230507-repack-builtin/i386-windows", "wine/Wine Devel.app/Contents/Resources/wine/lib/wine/i386-windows"],
 ]
 
+[[stack.componente]]
+nombre = "wow64cpu-retf"
+version = "11.21-hop2"
+url = "https://github.com/danielsacosta/Hop/releases/download/wow64cpu-retf-11.21-hop2/wow64cpu-retf-11.21-hop2.tar.gz"
+sha256 = "4b6e956031d1da160968df1e62f1b6ac2103107e22b426b9a4e990d1aa3a4c1a"
+destino = "wow64cpu-retf"
+fusionar = [
+  ["wow64cpu-retf/x86_64-windows", "wine/Wine Devel.app/Contents/Resources/wine/lib/wine/x86_64-windows"],
+]
+
 [[stack]]
-id = "wine-11.21-hop1+dxmt-0.80"
-wine = "11.21-hop1"
+id = "wine-11.21-hop2+dxmt-0.80"
+wine = "11.21-hop2"
 traductor = "dxmt"
 version_traductor = "0.80"
 wine_bin = "wine/Wine Devel.app/Contents/Resources/wine/bin/wine"
@@ -68,4 +81,14 @@ sha256 = "32541d28b5c075584d4f73098b6a7bc6ee8086cb3e38fbd20f272ae95f9a3c9a"
 destino = "winemac-dxmt"
 fusionar = [
   ["winemac-dxmt/x86_64-unix", "wine/Wine Devel.app/Contents/Resources/wine/lib/wine/x86_64-unix"],
+]
+
+[[stack.componente]]
+nombre = "wow64cpu-retf"
+version = "11.21-hop2"
+url = "https://github.com/danielsacosta/Hop/releases/download/wow64cpu-retf-11.21-hop2/wow64cpu-retf-11.21-hop2.tar.gz"
+sha256 = "4b6e956031d1da160968df1e62f1b6ac2103107e22b426b9a4e990d1aa3a4c1a"
+destino = "wow64cpu-retf"
+fusionar = [
+  ["wow64cpu-retf/x86_64-windows", "wine/Wine Devel.app/Contents/Resources/wine/lib/wine/x86_64-windows"],
 ]

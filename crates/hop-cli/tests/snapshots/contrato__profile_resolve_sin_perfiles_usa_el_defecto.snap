@@ -24,7 +24,7 @@ expression: "hop(&[\"profile\", \"resolve\", \"1145360\"])"
     "saves": [],
     "schema_version": 1,
     "show_fps": false,
-    "stack": "wine-11.21+dxvk-1.10.3",
+    "stack": "wine-11.21-hop2+dxvk-1.10.3",
     "translator": "dxvk",
     "translator_fallback": null,
     "translator_recomendado": "dxvk",

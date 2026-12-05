@@ -7,7 +7,7 @@
 set -euo pipefail
 
 raiz="$(cd "$(dirname "$0")/.." && pwd)"
-stack="${1:-wine-11.21+dxvk-1.10.3}"
+stack="${1:-wine-11.21-hop2+dxvk-1.10.3}"
 : "${HOP_HOME:?definí HOP_HOME}"
 hop="$raiz/target/debug/hop"
 cargo build -q -p hop-cli

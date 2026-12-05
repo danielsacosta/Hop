@@ -48,7 +48,7 @@ it('instala el stack y Steam si faltan, y Comenzar abre el login', async () => {
   await waitFor(() => expect(comenzar).toBeEnabled());
   const cmds = llamadas.map((l) => l.cmd).filter((c) => !c.startsWith('plugin:'));
   expect(cmds.slice(0, 4)).toEqual(['stack_list', 'stack_install', 'steam_status', 'steam_install']);
-  expect(llamadas.find((l) => l.cmd === 'stack_install')?.args).toEqual({ stackId: 'wine-11.21+dxvk-1.10.3' });
+  expect(llamadas.find((l) => l.cmd === 'stack_install')?.args).toEqual({ stackId: 'wine-11.21-hop2+dxvk-1.10.3' });
   await userEvent.click(comenzar);
   await waitFor(() => expect(llamadas.some((l) => l.cmd === 'steam_login')).toBe(true));
 });

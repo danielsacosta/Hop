@@ -30,6 +30,9 @@ fn crear_lanza_wineboot_en_su_prefijo_y_guarda_el_manifiesto() {
     assert_eq!(wb.env["WINEPREFIX"], b.prefijo);
     assert_eq!(wb.env["WINEDEBUG"], "-all");
     assert_eq!(wb.env["ROSETTA_ADVERTISE_AVX"], "1");
+    // pedido del usuario: wineboot instala Mono y Gecko (los trae el Wine del stack); sin ellos no
+    // corren los instaladores .NET de los launchers, como el de la EA app.
+    assert!(!wb.env.contains_key("WINEDLLOVERRIDES"), "{:?}", wb.env);
     assert_eq!(bottles::leer(&f.hop, "probe-1").unwrap(), b);
     let otro = bottles::crear(&f.hop, STACK, TipoBottle::Probe, None).unwrap();
     assert_eq!(otro.bottle_id, "probe-2");
@@ -146,4 +149,42 @@ fn borrar_cierra_wineserver_y_quita_la_carpeta() {
         bottles::leer(&f.hop, &b.bottle_id),
         Err(ErrorBottle::NoExiste(_))
     ));
+}
+
+// Pedido del usuario: un bottle cuyo stack salió del catálogo pasa al que lo reemplaza (mismo Wine
+// de base y mismo traductor, otro parche) y su prefijo se actualiza con `wineboot -u`.
+#[test]
+fn un_bottle_con_stack_retirado_pasa_al_que_lo_reemplaza() {
+    let f = HopFalso::new().unwrap();
+    stack_falso(&f.hop.home, "wine-11.21+dxvk-1.10.3").unwrap();
+    stack_falso(&f.hop.home, "wine-11.21-hop2+dxvk-1.10.3").unwrap();
+    bottles::crear(&f.hop, "wine-11.21+dxvk-1.10.3", TipoBottle::Steam, None).unwrap();
+    let b = bottles::al_stack_vigente(&f.hop, "steam").unwrap();
+    assert_eq!(b.stack_id, "wine-11.21-hop2+dxvk-1.10.3");
+    assert_eq!(bottles::leer(&f.hop, "steam").unwrap(), b);
+    let wb = f
+        .proc
+        .lanzados()
+        .into_iter()
+        .rev()
+        .find(|c| c.args.first().is_some_and(|a| a == "wineboot"))
+        .unwrap();
+    assert_eq!(wb.args, vec!["wineboot", "-u"]);
+    assert!(
+        wb.program
+            .ends_with("stacks/wine-11.21-hop2+dxvk-1.10.3/wine/bin/wine")
+    );
+    // Ya en un stack del catálogo, no vuelve a tocarlo.
+    let n = f.proc.lanzados().len();
+    assert_eq!(bottles::al_stack_vigente(&f.hop, "steam").unwrap(), b);
+    assert_eq!(f.proc.lanzados().len(), n);
+}
+
+#[test]
+fn un_stack_retirado_sin_reemplazo_deja_el_bottle_igual() {
+    let f = con_stack(|p| p);
+    let b = bottles::crear(&f.hop, STACK, TipoBottle::Probe, None).unwrap();
+    let n = f.proc.lanzados().len();
+    assert_eq!(bottles::al_stack_vigente(&f.hop, &b.bottle_id).unwrap(), b);
+    assert_eq!(f.proc.lanzados().len(), n);
 }

@@ -107,7 +107,7 @@ pub fn crear(
         partidas: Vec::new(),
     };
     std::fs::create_dir_all(&prefijo)?;
-    if let Err(e) = wineboot(hop, &stack, &prefijo) {
+    if let Err(e) = wineboot(hop, &stack, &prefijo, "-i") {
         let _ = std::fs::remove_dir_all(carpeta(hop, &b.bottle_id));
         return Err(e);
     }
@@ -115,8 +115,43 @@ pub fn crear(
     Ok(b)
 }
 
-fn wineboot(hop: &Hop, stack: &Stack, prefijo: &Path) -> Result<(), ErrorBottle> {
-    let c = wine::comando(wine::wine(hop, stack), prefijo, &["wineboot", "-i"]);
+/// Pedido del usuario: un bottle cuyo stack salió del catálogo pasa al que lo reemplazó (mismo Wine
+/// de base y mismo traductor, con otro parche de Hop: Regla 4), para que los arreglos del Wine nuevo
+/// lleguen también a los bottles que ya existen. Instala el stack nuevo si falta, actualiza el
+/// prefijo con `wineboot -u` (que además instala Mono y Gecko si faltan) y guarda el manifiesto.
+/// Con el stack aún en el catálogo, o sin reemplazo, deja el bottle como está.
+pub fn al_stack_vigente(hop: &Hop, id: &str) -> Result<Bottle, ErrorBottle> {
+    let mut b = leer(hop, id)?;
+    let Some(nuevo) = reemplazo(&b.stack_id)? else {
+        return Ok(b);
+    };
+    let (stack, _) = stacks::instalar(hop, &nuevo, &mut |_, _, _| {})?;
+    wineboot(hop, &stack, Path::new(&b.prefijo), "-u")?;
+    b.stack_id = stack.id;
+    guardar(hop, &b)?;
+    Ok(b)
+}
+
+/// El stack del catálogo que reemplaza a `stack_id`, si `stack_id` ya no está en él.
+pub fn reemplazo(stack_id: &str) -> Result<Option<String>, ErrorBottle> {
+    let catalogo = stacks::catalogo()?;
+    if catalogo.iter().any(|s| s.id == stack_id) {
+        return Ok(None);
+    }
+    let base = |id: &str| {
+        let (wine, traductor) = id.split_once('+')?;
+        let wine = wine.trim_start_matches("wine-").split('-').next()?;
+        Some((wine.to_string(), traductor.to_string()))
+    };
+    let viejo = base(stack_id);
+    Ok(catalogo
+        .into_iter()
+        .find(|s| viejo.is_some() && base(&s.id) == viejo)
+        .map(|s| s.id))
+}
+
+fn wineboot(hop: &Hop, stack: &Stack, prefijo: &Path, modo: &str) -> Result<(), ErrorBottle> {
+    let c = wine::comando(wine::wine(hop, stack), prefijo, &["wineboot", modo]);
     match wine::correr(hop, &c, TIMEOUT_WINEBOOT)? {
         Fin::Salio(0) => {}
         Fin::Salio(n) => return Err(ErrorBottle::Wineboot(n)),
@@ -231,7 +266,7 @@ pub fn restablecer(hop: &Hop, id: &str) -> Result<Bottle, ErrorBottle> {
     let prefijo = PathBuf::from(&b.prefijo);
     std::fs::remove_dir_all(&prefijo)?;
     std::fs::create_dir_all(&prefijo)?;
-    wineboot(hop, &stack, &prefijo)?;
+    wineboot(hop, &stack, &prefijo, "-i")?;
     if respaldo.exists() {
         copiar(&respaldo, &drive_c)?;
         std::fs::remove_dir_all(&respaldo)?;

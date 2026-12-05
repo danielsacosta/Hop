@@ -16,7 +16,7 @@ export interface EstadoBienvenida {
 export type EventoBienvenida = { tipo: 'comenzar' };
 
 /// Stack por defecto (primero del catálogo, 8.3).
-export const STACK = 'wine-11.21+dxvk-1.10.3';
+export const STACK = 'wine-11.21-hop2+dxvk-1.10.3';
 const SONDEO_MS = 3000;
 
 export function useBienvenida() {

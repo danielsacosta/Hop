@@ -554,3 +554,37 @@ fn el_envoltorio_de_otra_version_de_hop_se_reemplaza_sin_tocar_el_de_valve() {
         pe(0x8664)
     );
 }
+
+// Pedido del usuario: el bottle de Steam de antes pasa al stack que reemplaza al suyo antes de
+// abrir Steam (cerrándolo si corre con el Wine viejo), para que el arreglo del Wine le llegue.
+#[test]
+fn abrir_steam_pasa_su_bottle_al_stack_que_reemplaza_al_retirado() {
+    let f = HopFalso::con(
+        |fp| fp.con_procesos(&[(7, "C:\\Program Files (x86)\\Steam\\Steam.exe")]),
+        FakeHttp::default(),
+    )
+    .unwrap();
+    let (viejo, nuevo) = ("wine-11.21+dxvk-1.10.3", "wine-11.21-hop2+dxvk-1.10.3");
+    stack_falso(&f.hop.home, viejo).unwrap();
+    stack_falso(&f.hop.home, nuevo).unwrap();
+    hop_core::bottles::crear(&f.hop, viejo, hop_model::bottle::TipoBottle::Steam, None).unwrap();
+    copiar(
+        &hop_testing::fixtures().join("steam"),
+        &steam::carpeta(&f.hop),
+    );
+    std::fs::write(steam::carpeta(&f.hop).join("Steam.exe"), b"MZ").unwrap();
+    steam::login(&f.hop).unwrap();
+    let l = f.proc.lanzados();
+    let pos =
+        |pred: &dyn Fn(&hop_core::ports::CommandSpec) -> bool| l.iter().position(pred).unwrap();
+    let cierre = pos(&|c| c.args.last().is_some_and(|a| a == "-shutdown"));
+    let wb = pos(&|c| c.args == ["wineboot", "-u"]);
+    let abre = l.len() - 1;
+    assert!(cierre < wb && wb < abre, "{l:?}");
+    assert!(l[cierre].program.to_string_lossy().contains(viejo));
+    assert!(l[abre].program.to_string_lossy().contains(nuevo));
+    assert_eq!(
+        hop_core::bottles::leer(&f.hop, "steam").unwrap().stack_id,
+        nuevo
+    );
+}
